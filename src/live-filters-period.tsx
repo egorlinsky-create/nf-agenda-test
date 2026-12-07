@@ -577,7 +577,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     du: { title: 'До выполнения', body: dueBody },
   };
   const popChip = pop && chips.find((c) => c.key === pop.key);
-  // ---------- Меню периода (v27, 08.12): пресеты слева, календарь ДС (DateRangeFinance, 2 месяца) справа — как в Quicken, Bonsai, Shopify ----------
+  // ---------- Меню периода (v27, 08.12): пресеты слева, календарь ДС (DateRangeFinance, 1 месяц: у ДС заголовок только у первого месяца) справа — как в Upwork, Quicken, Bonsai ----------
   // Пресет задаёт шаг (день / неделя / месяц), клик по дню в календаре выбирает день / его неделю / его месяц. «Свой период» — два клика или ввод дат.
   // Выбор завершён — меню закрывается; «Свой период» закрывается после второй даты.
   const PREV_MONTH = isoD(new Date(DEMO_TODAY.getFullYear(), DEMO_TODAY.getMonth() - 1, 1));
@@ -594,9 +594,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const presetOn = (id: Preset) => (id === 'prevMonth' ? isPrevMonth(period) : id === 'month' ? period.kind === 'month' && !isPrevMonth(period) : period.kind === id);
   const choosePreset = (id: Preset) => {
     if (id === 'custom') {
-      // свой период начинается с того, что уже выбрано, — его видно в календаре и можно поправить
-      const r = period.kind === 'custom' ? [period.from, period.to] : (rangeOf(period) ?? ['', '']);
-      setPeriod((p) => ({ ...p, kind: 'custom', from: r[0], to: r[1] }));
+      // свой период начинается с чистого календаря: два клика — начало и конец, без «достраивания» прежнего интервала
+      if (period.kind !== 'custom') setPeriod((p) => ({ ...p, kind: 'custom', from: '', to: '' }));
       return;
     }
     if (id === 'prevMonth') setPeriod((p) => ({ ...p, kind: 'month', anchor: PREV_MONTH }));
@@ -622,7 +621,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     setPeriodMenu(null);
   };
   const periodPop = periodMenu && createPortal(
-    <div className="pf-cpop pf-period-pop pf-pcal" role="dialog" aria-label="Период списка" style={{ left: Math.max(8, Math.min(periodMenu.x, window.innerWidth - 760)), top: periodMenu.y }}>
+    <div className="pf-cpop pf-period-pop pf-pcal" role="dialog" aria-label="Период списка" style={{ left: Math.max(8, Math.min(periodMenu.x, window.innerWidth - 600)), top: periodMenu.y }}>
       <div className="pf-pcal-side">
         <div className="pf-copts" role="radiogroup" aria-label="Период">
           {PRESETS.map((o) => (
@@ -638,7 +637,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
           {period.kind === 'day' ? 'Нажмите на день' : period.kind === 'week' ? 'Нажмите на любой день — выберется его неделя' : period.kind === 'month' ? 'Нажмите на любой день — выберется его месяц'
             : period.kind === 'custom' ? 'Выберите начало и конец периода' : 'Нажмите на день, чтобы начать свой период'}
         </div>
-        <DateRangeFinance key={calKey} ctrl={calCtrl} months={2} viewNavsType="multi" locale={ru as Locale}
+        <DateRangeFinance key={calKey} ctrl={calCtrl} months={1} locale={ru as Locale}
           editableDateInputs={period.kind === 'custom'} dateDisplayFormat="dd.MM.yyyy" startDatePlaceholder="Начало" endDatePlaceholder="Конец"
           data={calRange ? { startDate: calRange[0] ? isoToDate(calRange[0]) : undefined, endDate: calRange[1] ? isoToDate(calRange[1]) : undefined } : undefined}
           onChange={onCal} />

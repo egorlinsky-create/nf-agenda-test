@@ -445,8 +445,12 @@
 
 /* v27 (08.12): меню периода — пресеты слева, календарь ДС на два месяца справа. Только токены ДС */
 .pf-cpop.pf-pcal { width: auto; max-width: calc(100vw - 16px); max-height: none; overflow: visible; flex-direction: row; gap: 0; padding: 0; }
-.pf-pcal-side { flex: none; width: 216px; padding: var(--n-dropDownSpacing2x); border-right: 1px solid var(--c-dropDownColorBorderDefault); }
+.pf-pcal-side { flex: none; width: 260px; padding: var(--n-dropDownSpacing2x); border-right: 1px solid var(--c-dropDownColorBorderDefault); }
 .pf-pcal-side .pf-copt { height: 40px; gap: var(--n-dropDownSpacing2x); }
 .pf-pcal-main { display: flex; flex-direction: column; gap: var(--n-dropDownSpacing2x); padding: var(--n-dropDownSpacing3x); min-width: 0; }
 .pf-pcal-hint { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }
-.pf-pcal-main .pf-period-rule { max-width: 520px; padding-top: var(--n-dropDownSpacing2x); border-top: 1px solid var(--c-dropDownColorBorderDefault); }
+.pf-pcal-main .pf-period-rule { max-width: 296px; padding-top: var(--n-dropDownSpacing2x); border-top: 1px solid var(--c-dropDownColorBorderDefault); }
+/* v27.1: в прототипе «сегодня» — демо-дата 10.11.2026, поэтому реальную текущую дату календаря ДС не выделяем */
+.pf-pcal .nfDateP-column_now .nfDateP-column__inner { background: none; box-shadow: none; color: inherit; font-weight: inherit; }
+.pf-pcal-side .pf-copt span:first-child { white-space: nowrap; }
+.pf-pcal-side .pf-copt-sub { white-space: nowrap; }
