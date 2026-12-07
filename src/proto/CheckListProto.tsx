@@ -92,8 +92,8 @@ export const CheckList = ({
   const activeItem = items.find((i) => i.id === activeId);
 
   return (
-    <div className={styles.root}>
-      <div className={styles.title}>
+    <div className={`${styles.root} proto-cl-section`}>
+      <div className={`${styles.title} proto-cl-head`}>
         {t('Чек-лист')}
         {totalCount > 0 && (
           <span className={styles.titleCount}>

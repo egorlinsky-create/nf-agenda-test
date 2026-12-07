@@ -150,7 +150,8 @@
 // UXU-54: в DS нет цвета тега для «Отложена» (Indigo — контрастный бейдж, в обводке текст белый) — временный вид в прототипе, пробел DS
 [class*="indigo"].stroke { color: #4338CA !important; background: #EEF2FF !important; border-color: #A5B4FC !important; }
 
-/* 07.12: текст пункта чек-листа. В продукте у заголовка пункта нет своих размера и цвета — он наследует 16px / normal / чёрный по умолчанию браузера.
-   Берём значения поля редактирования того же пункта из кода (CheckListItem.styles: titleEditor — 14px / 24px / #0F172A), чтобы при правке текст не «прыгал».
-   Выполненный пункт остаётся серым по правилу продукта ($root.active — специфичнее). */
-.proto-cl-title { font-size: 14px; line-height: 24px; color: var(--c-headersColorHeadingDefault, #0F172A); }
+/* 07.12: чек-лист по макету «2026 - Кабинет клиента» (lZNMLOMdUSImDiF8XUUfI9, кадр 18:83729).
+   В коде продукта у текста пункта нет своих размера и цвета (наследует 16px / normal / чёрный), заголовок 18/29, отступ секции 12px. */
+.proto-cl-title.proto-cl-title { font-size: 16px; line-height: 24px; color: var(--c-inputColorTextPrimaryDefault, #1E293B); } /* Body/M, colors/text/primary/body */
+.proto-cl-head.proto-cl-head { line-height: 20px; }            /* Heading/Subhead 18/20; паддинги 8px 0 — как в макете */
+.proto-cl-section.proto-cl-section { margin-top: 32px; }           /* Task's Body: gap 32px между секцией полей и чек-листом */
