@@ -1,0 +1,1 @@
+const c=(r,e,i,o)=>{if(r===void 0)return;const t=(typeof r=="string"?r:String(r)).trim();if(!t)return;const n=Number(t);return Number.isNaN(n)?void 0:""+n.toLocaleString("ru-RU",{style:"currency",currency:e||"RUB",maximumFractionDigits:i})};export{c as t};

@@ -1,0 +1,1 @@
+const $=(a="Электронная почта некорректна")=>n=>{if(!n)return;const o=String(n),r="A-Za-z0-9._%+-",t="A-Za-z0-9-",e=`(?!\\.)([${r}]+)`,s=`(?:[${t}](?:[${t}]*[${t}])?\\.)+[${t}]{2,}`;return new RegExp(`^${e}@${s}$`).test(o)?void 0:a};export{$ as e};
