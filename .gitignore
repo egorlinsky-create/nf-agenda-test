@@ -1,0 +1,6 @@
+node_modules/
+.vite/
+dist-test/
+*.log
+*.bak
+*.bak.*

@@ -1,0 +1,27 @@
+.nf-calendar-fields {
+  display: flex; gap: var(--n-inputSpacing3x); width: 100%; flex: 0 0 100%;
+  padding: 0; box-sizing: border-box;
+  &__field { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--n-inputSpacing2x); }
+  &__field--time { flex: 0 0 112px; } // Локальная ширина ЧЧ:ММ.
+  label { color: var(--c-inputColorTextPrimaryDefault); font-size: var(--n-inputFontBodySSize14px); line-height: var(--n-inputFontBodySLineHeight20px); }
+  input { box-sizing: border-box; width: 100%; min-width: 0; height: 40px; font-family: inherit; font-size: var(--n-inputFontBodyMSize16px); line-height: var(--n-inputFontBodyMLineHeight24px);
+    padding: var(--n-inputSpacing2x) var(--n-inputSpacing3x); border: 1px solid var(--c-inputColorBorderNeutralDefault);
+    border-radius: var(--n-inputBorderRadius2x); color: var(--c-inputColorTextPrimaryDefault); background: var(--c-inputColorBgDefault);
+    font-variant-numeric: tabular-nums; outline: none; }
+  input:hover { border-color: var(--c-inputColorBorderNeutralHover); }
+  input:focus { border-color: var(--c-inputColorBorderPrimaryDefault); box-shadow: 0 0 0 2px rgba(75,80,216,.25); } // Input, libs/styles/common/input.ts.
+  input[aria-invalid="true"] { border-color: var(--c-inputColorBorderDestructiveDefault); }
+  input:disabled { background: var(--c-inputColorBgDisable); cursor: not-allowed; }
+  input::placeholder { color: var(--c-inputColorTextSecondaryDefault); }
+  span[role="alert"] { color: var(--c-inputColorTextError); font-size: var(--n-inputFontLabelXSSize12px); line-height: var(--n-inputFontLabelXSLineHeight16px); }
+}
+.nfDateP-VD-content:has(> .nf-calendar-fields) {
+  display: grid; grid-template-columns: max-content max-content; width: max-content;
+  column-gap: var(--n-datePickerSpacing6x); row-gap: var(--n-inputSpacing3x);
+  > .nf-calendar-fields { grid-column: 1 / -1; width: 0; min-width: 100%; }
+}
+@media (max-width: 576px) {
+  .nfDateP-VD-content:has(> .nf-calendar-fields) { grid-template-columns: minmax(0, 1fr); max-width: 100%;
+    > .nf-calendar-fields { grid-column: 1; }
+  }
+}

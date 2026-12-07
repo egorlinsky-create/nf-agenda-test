@@ -1,0 +1,88 @@
+// ПРОТОТИП: таблица и подсказка в поле создания. Цвета — как в стилях раздела agenda
+.pa-invalid { box-shadow: 0 0 0 1px #EF4444 !important; border-color: #EF4444 !important; }
+// плашка ошибки — как в макете «Add-Item + ошибка»: фон bg/negative/default, иконка 16, текст 14/20 body, отступы 4 8 8 12
+.pa-error { display: flex; align-items: center; gap: 4px; margin: 8px -16px -12px; padding: 4px 8px 8px 12px; background: #FEE2E2; border-radius: 0 0 11px 11px; font-size: 14px; line-height: 20px; color: #1E293B;
+  svg { flex: none; } p { flex: 1; min-width: 0; margin: 0; } }
+.pa-date-bad > div > div > * { border-color: #FCA5A5 !important; background: none !important; }
+.pa-add { display: flex; button:disabled { pointer-events: none; } }
+.pa-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+// рамка и радиус как у карточки рядом (панель фильтров); высота по строкам, чтобы короткий список не растягивал пустую рамку
+.pt-wrap { flex: 0 1 auto; min-height: 0; overflow: auto; margin-top: 12px; border: 1px solid var(--c-cellColorBorderNeutralDefault, #E2E8F0); border-radius: var(--n-cardBorderRadius3x, 12px); }
+.pt-wrap .pt-table tbody tr:last-child td { border-bottom: 0; }
+// типографика и границы — как в TableFinance: шапка 14/16, значения 16/24 и 14/20, вес 400
+.pt-table { width: 100%; min-width: 2128px; border-collapse: separate; border-spacing: 0; table-layout: fixed; color: #1E293B; font-size: 14px; line-height: 20px;
+  th, td { background: #fff; border-right: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; text-align: left; }
+  th { position: sticky; top: 0; z-index: 2; padding: 0; background: #F1F5F9; font-size: 14px; line-height: 16px; font-weight: 400; }
+  td { height: 61px; padding: 4px 8px; vertical-align: middle; }
+  .pt-sticky { position: sticky; left: 0; z-index: 1; }
+  th.pt-sticky { z-index: 3; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover td { background: #F8FAFC; }
+  th.pt-col-active, tbody tr td.pt-col-active { background: #E0E7FF; }
+  .pt-drop-before { box-shadow: inset 3px 0 0 #4B50D8; }
+  .pt-drop-after { box-shadow: inset -3px 0 0 #4B50D8; } }
+.pt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; width: 100%; min-height: 40px; padding: 12px 8px; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
+button.pt-head { cursor: grab; touch-action: manipulation;
+  &:focus-visible { outline: 2px solid #797DE2; outline-offset: -2px; } }
+.pt-head-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt-grip { display: inline-flex; flex: none; color: #94A3B8; opacity: 0; transition: opacity 250ms cubic-bezier(.2, 0, 0, 1); }
+.pt-draggable:hover .pt-grip, button.pt-head:focus-visible .pt-grip { opacity: 1; }
+@media (hover: none) { .pt-grip { opacity: 1; } }
+.pt-ghost { display: inline-flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 40px; padding: 12px; border: 1px solid #A3A5EB; border-radius: 8px; background: #fff; box-shadow: 0 8px 16px rgba(0, 0, 0, .12); color: #1E293B; font-size: 14px; line-height: 16px; white-space: nowrap; cursor: grabbing; transform: rotate(1.5deg); }
+.pt-reset { display: flex; justify-content: flex-end; margin-top: 8px; }
+.pt-c-type { width: 92px; }
+.pt-c-status { width: 164px; }
+.pt-c-responsible { width: 188px; }
+.pt-c-participants { width: 140px; }
+.pt-c-planDue, .pt-c-factDue { width: 132px; }
+.pt-c-planMeet, .pt-c-factMeet { width: 156px; }
+.pt-c-content { width: 200px; }
+.pt-c-checklist { width: 96px; }
+.pt-c-links { width: 132px; }
+.pt-c-comments { width: 124px; }
+.pt-c-docs { width: 112px; }
+.pt-dash { color: var(--c-chipsColorTextNeutralDefault, #1E293B); opacity: .45; }
+.pt-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { .pt-grip { transition: none; } .pt-ghost { transform: none; } }
+.pt-title { font-size: 16px !important; line-height: 24px !important; display: block; max-width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+  &:focus-visible { outline: 2px solid #797DE2; outline-offset: 2px; } }
+.pt-id { display: block; color: #64748B; font-size: 14px; line-height: 20px; }
+.pt-inactive { opacity: .7; }
+.pt-person { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pt-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt-more { color: #64748B; }
+.pt-late { color: #EF4444; }
+.pf-view { flex: none; margin-left: auto; display: flex; align-items: center; height: 40px; }
+.pt-tag { display: flex; > * { flex: 0 0 auto; width: auto; } }
+.pe-status, .pe-people { display: inline-flex; min-width: 0; max-width: 100%; }
+.pe-people-btn { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; min-height: 32px; margin: -4px -8px; padding: 4px 8px; border: 1px solid transparent; border-radius: 8px; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  &:hover, &[aria-expanded='true'] { border-color: #E2E8F0; background: #F8FAFC; }
+  &:focus-visible { outline: 2px solid #797DE2; outline-offset: 1px; } }
+.pe-pop { position: fixed; z-index: 900; box-sizing: border-box; width: 328px; padding: 12px 16px 16px; border: 1px solid #E2E8F0; border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, .12); }
+.pe-pop-title { margin-bottom: 8px; color: #64748B; font-size: 14px; line-height: 16px; }
+.proto-card .pe-people { flex: 0 0 auto; max-width: 60%; }
+.proto-card .pe-people-btn span > span { flex: none; max-width: 280px; }
+.pt-name, .pt-table td:not(.pt-sticky) { font-size: 16px; line-height: 24px; }
+.pt-name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pt-head-label { white-space: normal; }
+// ручка ширины — по HeadColumn: зона 11 px, полоса при наведении
+.pt-resize { position: absolute; top: 0; right: 0; bottom: 0; width: 11px; cursor: ew-resize; touch-action: none; outline: none;
+  &::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 5px; background: #A3A5EB; opacity: 0; transition: opacity 200ms ease; }
+  &:hover::after, &:active::after, &:focus-visible::after { opacity: 1; } }
+.pt-head { padding-right: 14px; }
+.pt-table td:not(.pt-sticky) { overflow: hidden; }
+
+// настройка столбцов: колонка в конце таблицы, закреплена справа, как «Название» слева
+.pt-table .pt-gear-th { position: sticky; right: 0; z-index: 3; border-right: 0; }
+.pt-table .pt-gear-td { position: sticky; right: 0; z-index: 1; border-right: 0; padding: 0; }
+.pt-gear { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 40px; padding: 0; border: 0; background: none; color: #64748B; cursor: pointer; transition: color 250ms cubic-bezier(.2, 0, 0, 1), background-color 250ms cubic-bezier(.2, 0, 0, 1); }
+.pt-gear:hover, .pt-gear-open { color: #1D23CD; background: #E0E7FF; }
+.pt-gear:focus-visible { outline: 2px solid #A3A5EB; outline-offset: -2px; }
+.pt-gear-dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: #1D23CD; box-shadow: 0 0 0 2px #F1F5F9; }
+.pt-gear:hover .pt-gear-dot, .pt-gear-open .pt-gear-dot { box-shadow: 0 0 0 2px #E0E7FF; }
+.pt-menu { position: fixed; z-index: 1000; box-sizing: border-box; width: 272px; padding: 4px; background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; box-shadow: 0 8px 24px rgba(15, 23, 42, .12); color: #1E293B; }
+.pt-menu-item { display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 16px; line-height: 24px; text-align: left; color: inherit; cursor: pointer; }
+.pt-menu-item:hover:not(:disabled), .pt-menu-item:focus-visible { background: #F1F5F9; outline: none; }
+.pt-menu-item:disabled { color: #94A3B8; cursor: default; }
+.pt-menu-note { margin: 0; padding: 4px 12px 8px; font-size: 14px; line-height: 20px; color: #64748B; }

@@ -1,0 +1,91 @@
+// UXU-57 · правый блок «План / Статистика» (v4 по аудиту). Нет в DS — значения из токенов ЛК; шкала текста 12/14/20.
+.as-root { width: 100%; min-width: 0; overflow: hidden; display: flex; flex-direction: column; gap: 16px; height: 100%; min-height: 0; font-family: 'PT Root UI', sans-serif; color: #1E293B; }
+.as-anchor { position: relative; }
+
+// Шапка: стрелки 32×32, дата-кнопка по центру
+.as-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 52px; }
+.as-arrow-btn { display: flex; flex: none;
+  button { width: 32px !important; height: 32px !important; border-radius: 8px !important; color: #64748B; }
+  button:hover { background: #F1F5F9 !important; }
+  &.is-hidden { visibility: hidden; } }
+.as-arrow { display: inline-flex; &.is-prev { transform: rotate(-90deg); } &.is-next { transform: rotate(90deg); } &.is-up { transform: rotate(180deg); } }
+.as-date { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 2px 10px; border: 0; border-radius: 8px; background: none; font: inherit; color: #1E293B; cursor: pointer;
+  &:hover, &.is-open { background: #F1F5F9; }
+  &:focus-visible { outline: 2px solid #A5B4FC; }
+  .as-period-label { overflow: hidden; text-overflow: ellipsis; } }
+.as-date-cap { font-size: 12px; line-height: 16px; color: #64748B; }
+.as-date-row { display: inline-flex; align-items: center; gap: 6px; max-width: 200px; }
+.as-date-ic { display: flex; color: #4B50D8; flex: none; }
+.as-period-label { font-size: 20px; line-height: 28px; font-weight: 500; white-space: nowrap; &.is-year { flex: 1; text-align: center; } }
+.as-sum { margin-top: -8px; text-align: center; font-size: 12px; line-height: 16px; color: #64748B; }
+
+// Окно периода — по ширине блока
+.as-pop { position: absolute; z-index: 30; top: calc(100% + 8px); left: 0; right: 0; padding: 12px; border: 1px solid #CBD5E1; border-radius: 12px; background: #FFFFFF; box-shadow: 0 8px 16px rgba(15, 23, 42, .16); display: flex; flex-direction: column; gap: 12px; }
+.as-pop-cal { display: flex; justify-content: center; overflow: hidden; }
+.as-pop-foot { display: flex; justify-content: flex-end; border-top: 1px solid #E2E8F0; padding-top: 12px; }
+
+// Список
+.as-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.as-group + .as-group { margin-top: 8px; }
+.as-group-title { position: sticky; top: 0; z-index: 1; background: #FFFFFF; padding: 12px 8px 4px; font-size: 12px; line-height: 16px; color: #64748B;
+  &.is-today { color: #4B50D8; font-weight: 500; } }
+.as-row { display: flex; align-items: center; gap: 12px; width: 100%; height: 36px; padding: 0 8px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14px; line-height: 20px; color: #1E293B; text-align: left; cursor: pointer;
+  &:hover { background: #F1F5F9; }
+  &:focus-visible { outline: 2px solid #A5B4FC; outline-offset: -2px; }
+  &.is-active { background: rgba(75, 80, 216, .08); .as-name { color: #4B50D8; font-weight: 500; } }
+  &.is-done, &.is-cancel { .as-name { color: #94A3B8; } .as-type { opacity: .4; } }
+  &.is-cancel .as-name { text-decoration: line-through; } }
+.as-type { display: block; width: 3px; height: 16px; border-radius: 2px; flex: none;
+  &.is-meeting { background: #10B981; }
+  &.is-task { background: #4B50D8; } }
+.as-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-when { flex: none; font-size: 12px; line-height: 16px; color: #64748B; font-variant-numeric: tabular-nums;
+  &.is-late { color: #DC2626; }
+  &.is-ic { display: flex; color: #94A3B8; } }
+.as-over { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 36px; margin-bottom: 4px; padding: 0 8px; border: 0; border-radius: 8px; background: #FEF2F2; font: inherit; font-size: 14px; line-height: 20px; color: #DC2626; cursor: pointer;
+  &:hover { background: #FEE2E2; }
+  &:focus-visible { outline: 2px solid #FCA5A5; } }
+.as-none { padding: 8px 8px 4px; font-size: 12px; line-height: 16px; color: #94A3B8; }
+.as-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px 16px; text-align: center; }
+.as-empty-icon { display: flex; color: #94A3B8; }
+.as-empty-title { font-size: 14px; line-height: 20px; color: #64748B; }
+
+// Статистика
+.as-stats { display: flex; flex-direction: column; gap: 16px; overflow-y: auto; min-height: 0; }
+.as-card { border: 1px solid #CBD5E1; border-radius: 12px; padding: 12px; background: #FFFFFF; }
+.as-bars { display: flex; flex-direction: column; gap: 12px; }
+.as-total { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid #E2E8F0; font-size: 14px; color: #64748B; b { font-size: 20px; line-height: 28px; color: #1E293B; font-weight: 500; } }
+.as-bar-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; line-height: 16px; color: #475569;
+  span { display: inline-flex; align-items: center; gap: 8px; }
+  i { width: 6px; height: 6px; border-radius: 50%; }
+  b { font-size: 14px; color: #1E293B; font-weight: 500; } }
+.as-bar-track { margin-top: 6px; height: 4px; border-radius: 2px; background: #E2E8F0; overflow: hidden; }
+.as-bar-fill { height: 100%; border-radius: 2px; transition: width .3s ease; }
+.as-chart-head { display: flex; align-items: center; justify-content: space-between; }
+.as-chart-title { font-size: 14px; line-height: 20px; font-weight: 500; }
+.as-menu-wrap { position: relative; }
+.as-menu-btn { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 4px 6px; border-radius: 6px; font: inherit; font-size: 12px; line-height: 16px; color: #4B50D8; cursor: pointer;
+  &:hover { background: #F1F5F9; } svg { width: 12px; height: 12px; } }
+.as-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; display: flex; flex-direction: column; min-width: 140px; padding: 4px; border: 1px solid #CBD5E1; border-radius: 8px; background: #FFFFFF; box-shadow: 0 8px 16px rgba(15, 23, 42, .16); }
+.as-menu-item { border: 0; background: none; text-align: left; padding: 8px; border-radius: 6px; font: inherit; font-size: 14px; color: #1E293B; cursor: pointer;
+  &:hover { background: #F1F5F9; } &.on { color: #4B50D8; font-weight: 500; } }
+.as-chart-box { position: relative; height: 96px; margin-top: 8px; }
+
+// Подсветка записи в основном списке, пока открыта её карточка
+.proto-card-active { box-shadow: 0 0 0 2px #4B50D8 !important; }
+
+// 4 вида в окне 296 px: компактнее сегменты
+.as-pop .pf-seg-item { padding-left: 6px !important; padding-right: 6px !important; font-size: 12px !important; }
+
+// v5: общий период над вкладками, статистика — итоги периода
+.as-sum.is-note { color: #4B50D8; }
+.as-stats .as-sum, .as-root > .as-sum { margin-top: -4px; }
+.as-chart-step { font-size: 12px; line-height: 16px; color: #64748B; }
+.as-foot-note { font-size: 12px; line-height: 16px; color: #94A3B8; }
+
+// UXU-57: строка «Просрочено» — состояние фильтра списка
+.as-over { height: auto; min-height: 44px; padding: 6px 8px; text-align: left; }
+.as-over-text { display: flex; flex-direction: column; }
+.as-over-sub { font-size: 12px; line-height: 16px; color: #64748B; }
+.as-over.is-on { background: #FEE2E2; box-shadow: inset 0 0 0 1px #FCA5A5; .as-over-sub { color: #B91C1C; } }
+.as-over-x { display: flex; color: #DC2626; }

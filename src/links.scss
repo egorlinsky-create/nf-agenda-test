@@ -1,0 +1,60 @@
+// 03.11: «Связанные встречи и задачи» в реестрах УР и целей. Значения — токены НФ (Colors/*).
+.lk-stage { padding: 24px; display: flex; flex-direction: column; gap: 12px; font-size: 14px; line-height: 20px; color: #0F172A; }
+.lk-caption { font-size: 20px; line-height: 28px; font-weight: 500; }
+.lk-table { border: 1px solid #E2E8F0; border-radius: 12px; overflow: visible; background: #FFFFFF; }
+.lk-tr { display: grid; grid-template-columns: 160px 220px 180px 120px 190px 110px; border-top: 1px solid #E2E8F0; &:first-child { border-top: 0; } }
+.lk-th { background: #F8FAFC; color: #64748B; font-size: 13px; border-radius: 12px 12px 0 0; }
+.lk-td { position: relative; padding: 14px 12px; border-left: 1px solid #E2E8F0; min-width: 0; &:first-child { border-left: 0; } }
+.lk-clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-mdash { color: #94A3B8; }
+// счётчик — как ColumnDecisionInfo (linkName): пунктир, по клику список
+.lk-count { border: 0; background: none; padding: 0; font: inherit; color: #0F172A; cursor: pointer; border-bottom: 1px dashed #94A3B8;
+  &:hover, &.on { color: #4B50D8; border-bottom-color: #4B50D8; } }
+
+// поповер: под ячейкой, по её левому краю
+.lk-pop { position: absolute; top: calc(100% - 4px); left: 4px; z-index: 30; width: 440px; max-height: 460px; display: flex; flex-direction: column;
+  background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 12px; box-shadow: 0 12px 32px -8px rgba(15, 23, 42, .18), 0 2px 6px rgba(15, 23, 42, .06); overflow: hidden; }
+.lk-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px 8px; font-weight: 500; }
+.lk-head-overdue { font-size: 12px; font-weight: 400; color: #DC2626; }
+.lk-list { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 8px 8px; }
+.lk-item { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px 8px; border: 0; border-radius: 8px; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  & + & { box-shadow: 0 -1px 0 #F1F5F9; }
+  &:hover { background: #F8FAFC; box-shadow: none; }
+  &:hover + .lk-item { box-shadow: none; }
+  &:focus-visible { outline: 2px solid #A5B4FC; outline-offset: -2px; }
+  &.is-done .lk-title-text { color: #64748B; } }
+.lk-title { display: block; }
+.lk-type { margin-right: 6px; vertical-align: 1px; }
+.lk-title-text { display: inline; }
+// длинное название — максимум 2 строки
+.lk-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lk-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12px; line-height: 16px; color: #64748B; }
+.lk-overdue { color: #DC2626; }
+.lk-who { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.lk-sub { padding: 12px 8px 4px; font-size: 12px; line-height: 16px; color: #94A3B8; }
+.lk-group + .lk-group { margin-top: 4px; border-top: 1px solid #F1F5F9; }
+.lk-group-title { position: sticky; top: 0; z-index: 1; background: #FFFFFF; display: flex; gap: 6px; align-items: baseline; padding: 10px 8px 4px; font-size: 12px; line-height: 16px; color: #64748B; }
+.lk-ur { flex: none; font-weight: 500; color: #4B50D8; }
+.lk-foot { padding: 10px 16px 12px; border-top: 1px solid #F1F5F9; }
+.lk-link { color: #4B50D8; text-decoration: none; font-size: 13px; &:hover { text-decoration: underline; } }
+
+// Tag по умолчанию тянется по ширине блока — в строке названия и в ячейке он по содержимому
+.lk-type, .lk-tag-inline { display: inline-flex !important; width: auto !important; max-width: max-content; }
+
+// 03.11 (2): мини-превью по практикам Linear / Jira / GitHub — одна строка на пункт, тип группой
+.lk-pop { width: 400px; max-height: 420px; }
+.lk-list { padding: 4px 4px 4px; }
+.lk-group + .lk-group { margin-top: 4px; border-top: 1px solid #F1F5F9; }
+.lk-group-title { position: sticky; top: 0; z-index: 1; display: flex; align-items: baseline; gap: 6px; padding: 10px 12px 4px; background: #FFFFFF; font-size: 12px; line-height: 16px; color: #64748B; }
+.lk-group-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.lk-group-n { flex: none; color: #94A3B8; }
+.lk-row { display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: none; font: inherit; color: #0F172A; text-align: left; cursor: pointer;
+  &:hover { background: #F1F5F9; }
+  &:focus-visible { outline: 2px solid #A5B4FC; outline-offset: -2px; }
+  &.is-done .lk-name, &.is-done .lk-when { color: #94A3B8; }
+  &.is-overdue .lk-when { color: #DC2626; } }
+.lk-dot { display: block; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.lk-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lk-when { flex: none; font-size: 12px; line-height: 16px; color: #64748B; font-variant-numeric: tabular-nums; }
+.lk-foot { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; }
+.lk-foot-overdue { font-size: 12px; color: #DC2626; }

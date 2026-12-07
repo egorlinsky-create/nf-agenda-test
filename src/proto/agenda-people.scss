@@ -1,0 +1,8 @@
+.agenda-person-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.agenda-person-name small { white-space: nowrap; }
+.agenda-person-directory { display: grid; gap: 8px; padding: 16px; }
+.agenda-person-results { display: grid; gap: 8px; max-height: 224px; overflow: auto; }

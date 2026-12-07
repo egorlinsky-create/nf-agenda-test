@@ -1,0 +1,422 @@
+// ===== v4 (02.11): фильтры ЛК клиента. Значения — токены НФ (Colors/*): Primary #4B50D8, Indigo-50 #EEF2FF, Slate 50/100/200/400/500/900.
+.pf-controls { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.pf-row1 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; position: relative; width: 100%; }
+.pf-row1 > .pf-search { flex: 1 1 240px; min-width: 0; max-width: 320px; }
+.pf-btn-label { display: inline-flex; align-items: center; gap: 6px; }
+.pf-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #4B50D8; color: #FFFFFF; font-size: 12px; font-weight: 600; line-height: 18px; }
+.pf-filter-btn { position: relative; }
+// кнопка — переключатель панели: открыта = «нажата» (заливка и обводка основного цвета), закрыта с условиями = иконка основного цвета
+.pf-filter-btn.open button { border-color: var(--c-chipsColorBorderPrimaryDefault) !important; background: var(--c-chipsColorBgPrimaryDefault) !important; }
+.pf-filter-btn.open svg path, .pf-filter-btn.applied svg path { fill: var(--c-chipsColorIconPrimaryDefault); }
+.pf-filter-btn button { transition: background-color var(--pf-hover) var(--pf-out), border-color var(--pf-hover) var(--pf-out); }
+
+// Сегментед контрол
+.pf-seg { position: relative; display: inline-flex; align-items: stretch; gap: 0; padding: 3px; border-radius: 10px; background: #F1F5F9; isolation: isolate; box-sizing: border-box; }
+.pf-seg-full { display: flex; width: 100%; .pf-seg-item { flex: 1 1 0; } }
+.pf-seg-full.pf-seg-s .pf-seg-item { flex: 1 1 auto; }
+.pf-seg-thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; border-radius: 8px; background: #FFFFFF; z-index: -1;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .08), 0 2px 6px rgba(15, 23, 42, .06);
+  transition: transform .28s cubic-bezier(.3, 1.3, .5, 1), width .28s cubic-bezier(.3, 1.3, .5, 1); }
+.pf-seg-item { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; background: transparent; cursor: pointer;
+  font: inherit; color: #64748B; border-radius: 8px; white-space: nowrap; transition: color .2s;
+  svg path { fill: currentColor; }
+  &:hover:not(:disabled) { color: #0F172A; }
+  &.on { color: #0F172A; font-weight: 500; }
+  &.on .pf-seg-count { background: #EEF2FF; color: #4B50D8; }
+  &.pf-danger.on .pf-seg-count { background: #FEE2E2; color: #DC2626; }
+  &:disabled { color: #CBD5E1; cursor: default; }
+  &:focus-visible { outline: 2px solid #A5B4FC; outline-offset: 0; } }
+.pf-seg-m .pf-seg-item { height: 34px; padding: 0 16px; font-size: 14px; line-height: 20px; }
+.pf-seg-s .pf-seg-item { height: 28px; padding: 0 12px; font-size: 14px; line-height: 20px; }
+.pf-seg-count { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 18px; padding: 0 6px; border-radius: 9px; background: #E2E8F0; color: #64748B; font-size: 12px; font-weight: 500; transition: background .2s, color .2s; }
+
+// Ряд 3: аватары и «Просрочено»
+.pf-row3 { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pf-pile { display: flex; align-items: center; gap: 8px; }
+.pf-pile-label { font-size: 14px; color: #64748B; margin-right: 4px; }
+.pf-pile-item { position: relative; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; transition: transform .15s;
+  .pf-ava { box-shadow: 0 0 0 2px #FFFFFF; transition: box-shadow .15s; }
+  &:hover { transform: translateY(-2px); z-index: 2; .pf-tip { opacity: 1; transform: translate(-50%, 0); } }
+  &.on .pf-ava { box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px #4B50D8; } }
+.pf-pile-check { position: absolute; right: -4px; bottom: -4px; width: 16px; height: 16px; border-radius: 50%; background: #4B50D8; box-shadow: 0 0 0 2px #FFFFFF;
+  display: flex; align-items: center; justify-content: center; }
+.pf-tip { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translate(-50%, 4px); opacity: 0; pointer-events: none; white-space: nowrap;
+  background: #0F172A; color: #FFFFFF; font-size: 12px; line-height: 16px; padding: 4px 8px; border-radius: 6px; transition: opacity .15s, transform .15s; z-index: 5; }
+.pf-pile-more { margin-left: 2px; height: 28px; min-width: 28px; padding: 0 8px; border-radius: 14px; border: 1px dashed #CBD5E1; background: #FFFFFF; color: #64748B; font: inherit; font-size: 12px; cursor: pointer;
+  &:hover { border-color: #4B50D8; color: #4B50D8; }
+  &.on { border-style: solid; border-color: #4B50D8; background: #EEF2FF; color: #4B50D8; } }
+.pf-ava { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; flex-shrink: 0; font-weight: 600; line-height: 1; letter-spacing: .02em; user-select: none;
+  > * { width: 100% !important; height: 100% !important; } }
+.pf-overdue { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 14px; border: 1px solid #E2E8F0; background: #FFFFFF;
+  color: #0F172A; font: inherit; font-size: 14px; cursor: pointer; transition: all .15s;
+  .pf-dot { background: #EF4444; }
+  &:hover { border-color: #FCA5A5; }
+  &.on { background: #FEF2F2; border-color: #EF4444; color: #DC2626; .pf-overdue-n { color: #DC2626; } } }
+.pf-overdue-n { color: #94A3B8; font-size: 12px; }
+.pf-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; font-style: normal; }
+
+// Применённые
+.pf-applied { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pf-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 4px 0 10px; border-radius: 14px; background: var(--c-chipsColorBgPrimaryDefault); color: var(--c-chipsColorTextPrimaryDefault); animation: pf-pop var(--pf-pop) var(--pf-out); font-size: 14px; line-height: 16px;
+  > button { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; padding: 0;
+    svg path { fill: var(--c-chipsColorIconPrimaryDefault); } &:hover { background: var(--c-chipsColorBorderPrimaryDefault); } }
+  .pf-dot + .pf-dot { margin-left: -4px; } }
+.pf-chip-applied { cursor: pointer; transition: background-color var(--pf-hover) var(--pf-out); &:hover { background: var(--c-chipsColorBorderPrimaryDefault); } }
+.pf-chip:has(.pf-stack), .pf-chip:has(> .pf-ava) { padding-left: 4px; }
+.pf-stack { display: inline-flex; .pf-ava { box-shadow: 0 0 0 1.5px #EEF2FF; } .pf-ava + .pf-ava { margin-left: -3px; } }
+.pf-found { color: #64748B; font-size: 14px; margin-left: 4px; }
+.pf-link { border: 0; background: none; padding: 0; font: inherit; font-size: 14px; color: #4B50D8; cursor: pointer; &:hover { text-decoration: underline; } }
+
+// Панель
+.pf-anchor { position: relative; }
+// Панель привязана к кнопке «Фильтровать»: левый край по кнопке, отступ 4 px под ней
+.pf-panel { position: absolute; top: calc(100% + var(--n-dropDownSpacingX)); left: 0; z-index: 20; width: 420px; max-height: min(560px, calc(100vh - 220px)); display: flex; flex-direction: column;
+  background: var(--c-dropDownColorBgDefault); border-radius: var(--n-cardBorderRadius4x); border: 1px solid var(--c-dropDownColorBorderDefault); box-shadow: 0 12px 32px -8px rgba(15, 23, 42, .18), 0 2px 6px rgba(15, 23, 42, .06);
+  font-size: 14px; line-height: 20px; color: var(--c-headersColorHeadingDefault); overflow: hidden; animation: pf-in var(--pf-pop) var(--pf-out); }
+// Движение: токены навыка ui-motion-patterns (в DS токенов движения нет). Плотный интерфейс: пилюли — только цвет ≤160 мс, чипы и поповеры — pop.
+:root { --pf-out: cubic-bezier(.22, 1, .36, 1); --pf-hover: 160ms; --pf-pop: 180ms; }
+@keyframes pf-pop { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+.pf-range { animation: pf-in var(--pf-pop) var(--pf-out); display: flex; justify-content: center; }
+@keyframes pf-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-panel, .pf-group-body, .pf-range, .pf-chip { animation: none; }
+  .pf-pill, .pf-pill-n, .pf-chip-applied { transition: none; }
+  .pf-panel .pf-group-head .pf-chev { transition: none; }
+}
+.pf-panel-head { display: flex; justify-content: space-between; align-items: center; padding: var(--n-drawerSpacing4x) var(--n-drawerSpacing4x) var(--n-drawerSpacing2x); font-weight: 600; font-size: 16px; line-height: 24px; }
+.pf-panel .pf-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 12px; border-bottom: 1px solid var(--c-headersColorBorder); }
+.pf-panel-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 0 8px; }
+.pf-group + .pf-group { border-top: 1px solid var(--c-headersColorBorder); }
+.pf-group-head { display: flex; align-items: center; gap: 8px; width: 100%; height: 44px; margin: 0; padding: 0 16px; border: 0; background: none; font: inherit; cursor: pointer; border-radius: 0; color: var(--c-headersColorHeadingDefault); text-align: left;
+  transition: background-color var(--pf-hover, 160ms) var(--pf-out, ease);
+  &:hover:not(:disabled) { background: var(--c-dropDownColorBgNeutralHover); }
+  &:active:not(:disabled) { background: var(--c-chipsColorBgPrimaryDefault); }
+  &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: -2px; }
+  .pf-chev { display: inline-flex; margin-left: auto; transition: transform var(--pf-panel, 260ms) var(--pf-out, ease); path { fill: var(--c-dropDownColorIconDefault); } }
+  .pf-group-sum + .pf-chev { margin-left: 0; }
+  &.open .pf-chev { transform: rotate(180deg); } }
+.pf-group-title { font-weight: 600; font-size: 14px; line-height: 20px; }
+.pf-group-sum { margin-left: auto; min-width: 20px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 12px; font-weight: 500; line-height: 20px; padding: 0 6px; border-radius: 10px; color: var(--c-chipsColorTextPrimaryDefault); background: var(--c-chipsColorBgPrimaryDefault); }
+.pf-group-body { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; animation: pf-in var(--pf-pop) var(--pf-out); }
+.pf-wrap { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+.pf-pill { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; font: inherit; font-size: 14px; cursor: pointer;
+  border: 1px solid var(--c-chipsColorBorderNeutralDefault); background: var(--c-dropDownColorBgDefault); color: var(--c-chipsColorTextNeutralDefault);
+  transition: background-color var(--pf-hover) var(--pf-out), border-color var(--pf-hover) var(--pf-out), color var(--pf-hover) var(--pf-out);
+  &:hover:not(:disabled) { border-color: var(--c-chipsColorBorderPrimaryDefault); }
+  &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: 2px; }
+  &.on { border-color: var(--c-chipsColorBorderPrimaryDefault); background: var(--c-chipsColorBgPrimaryDefault); color: var(--c-chipsColorTextPrimaryDefault); .pf-pill-n { color: var(--c-chipsColorIconPrimaryDefault); } }
+  &:disabled { opacity: .45; cursor: default; } }
+.pf-pill-n { color: var(--c-chipsColorIconNeutralDefault); font-size: 12px; transition: color var(--pf-hover) var(--pf-out); }
+.pf-people { max-height: 248px; overflow: auto; margin: 0 -8px; padding: 0 8px; }
+.pf-people-title { position: sticky; top: 0; background: #FFFFFF; z-index: 1; font-size: 12px; line-height: 16px; color: #94A3B8; padding: 8px 0 4px; }
+.pf-person { display: flex; align-items: center; gap: 10px; width: calc(100% + 16px); margin: 0 -8px; height: 40px; padding: 0 8px; border: 0; border-radius: 8px; background: none; font: inherit; color: var(--c-headersColorHeadingDefault); cursor: pointer; text-align: left;
+  transition: background-color var(--pf-hover, 160ms) var(--pf-out, ease);
+  &:hover:not(:disabled):not(.on) { background: var(--c-dropDownColorBgNeutralHover); }
+  &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: -2px; }
+  &.on { background: var(--c-chipsColorBgPrimaryDefault); .pf-me { background: #FFFFFF; } .pf-check { background: var(--c-chipsColorTextPrimaryDefault); } }
+  &:disabled { opacity: .45; cursor: default; } }
+.pf-person-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-me { margin-left: 6px; font-size: 12px; color: #4B50D8; background: #EEF2FF; border-radius: 8px; padding: 1px 6px; }
+.pf-person-n { color: #94A3B8; font-size: 12px; }
+.pf-check { width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+.pf-mark { background: #E0E7FF; color: #3730A3; border-radius: 3px; padding: 0 1px; }
+.pf-nobody { padding: 16px 8px; color: #64748B; font-size: 14px; text-align: center; }
+.pf-panel-foot { display: flex; padding: 12px 16px 16px; border-top: 1px solid #F1F5F9; > * { flex: 1; } button { width: 100%; } }
+
+.pf-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 32px 16px 8px; text-align: center; color: #64748B; font-size: 14px; }
+.pf-empty-icon { width: 48px; height: 48px; border-radius: 50%; background: #EEF2FF; display: flex; align-items: center; justify-content: center; margin-bottom: 4px; svg path { fill: #4B50D8; } }
+.pf-empty-title { color: #0F172A; font-size: 16px; font-weight: 500; }
+.pf-empty button { margin-top: 8px; }
+
+// Check в @finance/icons — линия (stroke), цвет передаётся через color; толщина 2 для читаемости на круге 20 px
+.pf-check svg path, .pf-pile-check svg path { stroke-width: 2; }
+
+.pf-link:disabled { color: #94A3B8; cursor: default; text-decoration: none; }
+.pf-row1 { flex-wrap: nowrap; }
+.pf-group-head:disabled { cursor: default; color: #94A3B8; &:hover { background: none; } }
+.pf-group-off { margin-left: auto; font-size: 12px; color: #94A3B8; }
+
+// 03.11: вид сегментов как у Tabs Full border (Noboring): подложка Tab/Color/Bg/Bordered 30 %, обводка Tab/Color/Border/Neutral,
+// выбранный — белый с обводкой Tab/Color/Border/Primary/Default, без тени. Отступы внутри — свои.
+.pf-seg { background: rgba(203, 213, 225, .3); box-shadow: inset 0 0 0 1px #CBD5E1; }
+.pf-seg-thumb { box-shadow: inset 0 0 0 1px #797DE2; }
+.pf-seg-item.on { color: #1E293B; font-weight: 400; }
+
+// 03.11 (2): без обводки контейнера и без отступа вокруг пунктов; выбранный — вплотную к краям, скругление как у подложки
+.pf-seg { padding: 0; box-shadow: none; }
+.pf-seg-item { border-radius: 10px; }
+.pf-seg-thumb { top: 0; bottom: 0; left: 0; border-radius: 10px; }
+
+// 03.11: поиск на всю ширину, сортировка и «Фильтровать» прижаты вправо
+.pf-row1 > .pf-search { flex: 1 1 auto; max-width: none; min-width: 0; }
+.pf-panel { left: 0; right: auto; } // панель раскрывается от левого края кнопки «Фильтровать»: она не в крайнем правом положении, от правого края панель уходила под меню
+
+// UXU-54: выбранная сортировка в меню DS (ButtonGroup) — только начертание, без заливки
+.pf-sort-on { font-weight: 500; }
+
+
+// UXU-54: сегмент типа в строке — высота 40, как у поиска и кнопок
+.pf-kind { flex: none; display: flex; align-items: center; height: 40px;
+  .pf-seg { height: 40px; }
+  .pf-seg-item { height: 100%; } }
+
+// Поиск по названию свёрнут в лупу после «Фильтровать»; раскрытие — токены движения НФ (move 250ms, standard)
+.pf-row1 > .pf-search.pf-search-title { flex: 0 1 320px; min-width: 200px; animation: pf-search-open 250ms cubic-bezier(.2, 0, 0, 1); }
+@keyframes pf-search-open { from { flex-basis: 40px; min-width: 40px; } }
+.pf-loupe { flex: none; }
+.pf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .pf-row1 > .pf-search.pf-search-title { animation: none; } }
+// переключатель вида: иконка + подпись; на узкой области остаётся иконка, имя — для скринридера и в подсказке (title)
+// переключатель вида: сегментед из иконок; контейнер и сегменты 40 px, скругление 12 — как у квадратных кнопок (Button 40 → 12)
+.pf-seg-icon { height: 40px; border-radius: 12px; }
+.pf-seg-icon .pf-seg-item { width: 40px; height: 40px; padding: 0; border-radius: 12px; color: #64748B; }
+.pf-seg-icon .pf-seg-item.on { color: #1D23CD; } // синий как у «Фильтровать» (Button Secondary)
+.pf-seg-icon .pf-seg-thumb { border-radius: 12px; }
+.pf-seg-icon .pf-seg-item:focus-visible { outline: 2px solid #A3A5EB; outline-offset: -2px; }
+
+// очистка в поле поиска: на месте лупы компонента SearchInput (24×40, справа 12)
+.pf-search-title { position: relative; }
+.pf-search-title [class*="SearchInput-findIcon"] { display: none; }
+.pf-search-clear { position: absolute; top: 0; right: 12px; width: 24px; height: 40px; padding: 0; border: 0; background: none; display: flex; align-items: center; justify-content: center; color: #94A3B8; cursor: pointer; border-radius: 8px;
+  &:hover { color: #1E293B; }
+  &:focus-visible { outline: 2px solid #A3A5EB; outline-offset: -2px; } }
+
+// сброс столбцов: кнопка 40 px слева от переключателя вида; переключатель прижат вправо (margin-left: auto), поэтому ничего не сдвигается
+
+
+// Панель фильтров — колонка справа вместо «План / Статистика»; ширина меняется за --pf-panel, содержимое не перетекает
+:root { --pf-panel: 260ms; --pf-ease: cubic-bezier(.65, 0, .25, 1); }
+.pf-slot { flex: 0 0 0; width: 0; min-width: 0; margin-left: -16px; overflow: hidden; display: flex; flex-direction: column; min-height: 0;
+  transition: flex-basis var(--pf-panel) var(--pf-ease), margin-left var(--pf-panel) var(--pf-ease); }
+.pf-slot[data-open='true'] { flex-basis: 320px; margin-left: 0; }
+.pf-slot:not([data-open='true']) .pf-dock { visibility: hidden; transition: visibility 0s linear var(--pf-panel); }
+.pf-panel.pf-dock { position: static; width: 320px; flex: 1 1 auto; max-height: none; box-shadow: none; animation: none; }
+.pf-dot-badge { position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; pointer-events: none;
+  background: var(--c-chipsColorIconDestructiveDefault); box-shadow: 0 0 0 2px var(--c-dropDownColorBgDefault); animation: pf-pop var(--pf-pop) var(--pf-out); }
+@media (prefers-reduced-motion: reduce) { .pf-slot, .pf-dot-badge { transition: none; animation: none; } }
+
+
+// 04.12: панель и таблица — одна пара «карточек»: общий радиус (card 3x = 12 px) и общая обводка таблицы (cell/Border/Neutral)
+// Правый блок тулбара: кнопка панели | вид списка. Разделитель отделяет «рамку списка» от переключателя вида
+.pf-right { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+.pf-right .pf-view { margin-left: 0; }
+.pf-divider { width: 1px; height: 20px; background: var(--c-cellColorBorderNeutralDefault); }
+.pf-panel-title { display: inline-flex; align-items: center; gap: 8px; svg path { fill: var(--c-chipsColorIconNeutralDefault); } }
+.pf-panel-actions { display: inline-flex; align-items: center; gap: 12px; }
+.pf-panel-close { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer;
+  color: var(--c-chipsColorIconNeutralDefault); transition: background-color var(--pf-hover) var(--pf-out); &:hover { background: var(--c-dropDownColorBgNeutralHover); } &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: 1px; } }
+.pf-panel-close svg path { fill: currentColor; }
+// закреплённая панель — карточка по высоте содержимого, верх на уровне тулбара (под заголовком), а не растянутая колонка
+.pf-slot { padding-top: 56px; box-sizing: border-box; }
+.pf-slot:not([data-open='true']) { padding-top: 0; }
+.pf-panel.pf-dock { flex: 0 1 auto; align-self: stretch; border-radius: var(--n-cardBorderRadius3x); border-color: var(--c-cellColorBorderNeutralDefault);
+  .pf-panel-head { border-bottom: 1px solid var(--c-cellColorBorderNeutralDefault); padding-bottom: 12px; } }
+@media (prefers-reduced-motion: reduce) { .pf-filter-btn button, .pf-panel-close { transition: none; } }
+
+/* v23: панель — несколько открытых секций, единый список статусов, затухающие нулевые варианты */
+.pf-panel-titles { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pf-panel-sub { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault, #64748B); padding-left: 0; }
+.pf-opts { display: flex; flex-direction: column; gap: 12px; }
+.pf-sub { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault, #94A3B8); padding: 4px 0; }
+.pf-opt { display: flex; align-items: center; gap: 10px; width: calc(100% + 16px); margin: 0 -8px; height: 36px; padding: 0 8px; border: 0; border-radius: 8px; background: none; font: inherit; color: var(--c-headersColorHeadingDefault); cursor: pointer; text-align: left;
+  transition: background-color var(--pf-hover, 160ms) var(--pf-out, ease);
+  &:hover:not(:disabled):not(.on) { background: var(--c-dropDownColorBgNeutralHover, #F1F5F9); }
+  &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: -2px; }
+  &.on { background: var(--c-chipsColorBgPrimaryDefault); .pf-check { background: var(--c-chipsColorTextPrimaryDefault); } } }
+.pf-opt.off, .pf-person.off, .pf-pill:disabled { opacity: .45; cursor: default; }
+.pf-more { align-self: flex-start; margin-left: -8px; border: 0; background: none; padding: 4px 8px; font: inherit; font-size: 14px; color: var(--c-chipsColorTextPrimaryDefault); cursor: pointer; border-radius: 6px; &:hover { background: var(--c-chipsColorBgPrimaryDefault); } }
+@media (prefers-reduced-motion: reduce) { .pf-opt { transition: none; } }
+
+/* v23: дропдаун у каждой применённой чипсы */
+.pf-chip-wrap { position: relative; display: inline-flex; }
+.pf-chip-caret { display: inline-flex; margin-left: -2px; transition: transform var(--pf-hover, 160ms) var(--pf-out, ease); }
+.pf-chip-applied.open { background: var(--c-chipsColorBorderPrimaryDefault); color: #FFFFFF; .pf-chip-caret { transform: rotate(180deg); } svg path { fill: currentColor; } }
+.pf-chip-pop { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; width: 340px; max-height: min(460px, calc(100vh - 260px)); overflow: auto;
+  padding: 12px; background: #FFFFFF; border: 1px solid var(--c-dropDownColorBorderDefault, #CBD5E1); border-radius: var(--n-cardBorderRadius3x, 12px);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, .12); display: flex; flex-direction: column; gap: 10px; animation: pf-pop var(--pf-pop, 180ms) var(--pf-out, ease);
+  .pf-group-body { padding: 0; }
+  .pf-people { max-height: 220px; } }
+.pf-chip-pop-head { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault, #64748B); }
+@media (prefers-reduced-motion: reduce) { .pf-chip-pop, .pf-chip-caret { animation: none; transition: none; } }
+
+/* v23: плашки срока и содержания — сетка 2 колонки; выбранное одинаково у сегментов и плашек */
+.pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; .pf-pill { width: 100%; justify-content: space-between; min-width: 0; } }
+.pf-pill:disabled:not(.on) { opacity: .5; background: transparent; border-color: var(--c-cellColorBorderNeutralDefault); }
+.pf-grid .pf-pill { height: 36px; border-radius: 10px; }
+.pf-panel .pf-seg-thumb, .pf-chip-pop .pf-seg-thumb { background: var(--c-chipsColorBgPrimaryDefault); box-shadow: inset 0 0 0 1px var(--c-chipsColorBorderPrimaryDefault); }
+.pf-panel .pf-seg-item.on, .pf-chip-pop .pf-seg-item.on { color: var(--c-chipsColorTextPrimaryDefault); }
+.pf-panel .pf-seg, .pf-chip-pop .pf-seg { background: var(--c-dropDownColorBgNeutralHover, #F1F5F9); box-shadow: none; border-radius: 10px; }
+.pf-panel .pf-seg-item, .pf-chip-pop .pf-seg-item { height: 36px; }
+
+/* v23: срезы-вкладки и строка фильтров */
+.pf-views { display: flex; gap: 4px; border-bottom: 1px solid var(--c-cellColorBorderNeutralDefault); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+.pf-view-tab { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border: 0; background: none; font: inherit; font-size: 14px; color: var(--c-chipsColorIconNeutralDefault, #64748B); cursor: pointer; white-space: nowrap; border-radius: 8px 8px 0 0;
+  transition: color var(--pf-hover, 160ms) var(--pf-out, ease), background-color var(--pf-hover, 160ms) var(--pf-out, ease);
+  &::after { content: ''; position: absolute; left: 8px; right: 8px; bottom: 0; height: 2px; border-radius: 2px; background: transparent; transition: background-color var(--pf-hover, 160ms) var(--pf-out, ease); }
+  &:hover:not(.on) { background: var(--c-dropDownColorBgNeutralHover, #F1F5F9); color: var(--c-headersColorHeadingDefault); }
+  &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: -2px; }
+  &.on { color: var(--c-chipsColorTextPrimaryDefault); font-weight: 500; &::after { background: var(--c-chipsColorBorderPrimaryDefault); } } }
+.pf-view-n { font-size: 12px; color: var(--c-chipsColorIconNeutralDefault, #94A3B8); }
+.pf-view-tab.on .pf-view-n { color: var(--c-chipsColorIconPrimaryDefault); }
+.pf-chip.empty { background: transparent; color: var(--c-headersColorHeadingDefault); box-shadow: inset 0 0 0 1px var(--c-chipsColorBorderNeutralDefault, #CBD5E1); padding: 0 12px 0 8px; gap: 4px;
+  &:hover { background: var(--c-dropDownColorBgNeutralHover, #F1F5F9); }
+  .pf-plus { font-size: 16px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault, #64748B); } }
+.pf-chip.empty.open { background: var(--c-chipsColorBgPrimaryDefault); color: var(--c-chipsColorTextPrimaryDefault); box-shadow: inset 0 0 0 1px var(--c-chipsColorBorderPrimaryDefault); .pf-plus { color: inherit; } }
+.pf-bar-end { display: inline-flex; align-items: center; gap: 12px; margin-left: auto; }
+
+/* v23: строки выбора — настоящие чекбокс и радио слева; без цветных точек */
+.pf-list { gap: 0; .pf-opt { height: 34px; } }
+.pf-box, .pf-radio { flex: none; width: 16px; height: 16px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; background: var(--c-dropDownColorBgDefault, #FFFFFF);
+  box-shadow: inset 0 0 0 1.5px var(--c-chipsColorBorderNeutralDefault, #94A3B8); transition: background-color var(--pf-hover, 160ms) var(--pf-out, ease), box-shadow var(--pf-hover, 160ms) var(--pf-out, ease); }
+.pf-box { border-radius: 4px; svg path { stroke-width: 2; } }
+.pf-radio { border-radius: 50%; }
+.pf-opt.on .pf-box, .pf-person.on .pf-box { background: var(--c-chipsColorTextPrimaryDefault); box-shadow: none; }
+.pf-opt.on .pf-radio { box-shadow: inset 0 0 0 5px var(--c-chipsColorTextPrimaryDefault); }
+.pf-opt:hover:not(:disabled) .pf-box, .pf-opt:hover:not(:disabled) .pf-radio, .pf-person:hover:not(:disabled) .pf-box { box-shadow: inset 0 0 0 1.5px var(--c-chipsColorBorderPrimaryDefault); }
+.pf-opt.on:hover:not(:disabled) .pf-radio { box-shadow: inset 0 0 0 5px var(--c-chipsColorTextPrimaryDefault); }
+.pf-opt.on:hover:not(:disabled) .pf-box, .pf-person.on:hover:not(:disabled) .pf-box { box-shadow: none; }
+.pf-opt.on, .pf-person.on { background: none; .pf-person-name { font-weight: 500; } }
+.pf-opt.on:hover:not(:disabled), .pf-person.on:hover:not(:disabled) { background: var(--c-dropDownColorBgNeutralHover, #F1F5F9); }
+.pf-hint { margin-left: 6px; font-size: 12px; color: var(--c-chipsColorIconNeutralDefault, #94A3B8); font-weight: 400; }
+
+/* v23: тип статуса — читаемый бейдж, как тип в таблице, но нейтральный */
+.pf-type-tag { margin-left: 8px; padding: 1px 6px; border-radius: 6px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--c-headersColorHeadingDefault, #334155); background: var(--c-dropDownColorBgNeutralHover, #F1F5F9); box-shadow: inset 0 0 0 1px var(--c-cellColorBorderNeutralDefault, #E2E8F0); }
+.pf-chip-pop .pf-group-body { padding: 0; }
+
+/* v23: единая типографика фильтра. Шкала ДС: Labels/S 14/16, Body/S 14/20, XS 12/16.
+   Выпадашка чипса вынесена из панели (портал), поэтому размеры задаём явно, а не наследуем от страницы. */
+.pf-panel, .pf-chip-pop, .pf-bar-end, .pf-applied, .pf-views {
+  --pf-fs: 14px; --pf-lh: 20px; --pf-fs-xs: 12px; --pf-lh-xs: 16px;
+  --pf-ink: var(--c-headersColorHeadingDefault, #1E293B); --pf-mute: var(--c-chipsColorIconNeutralDefault, #64748B);
+  font-size: var(--pf-fs); line-height: var(--pf-lh); font-weight: 400; }
+/* 1. Основной текст: строки значений, сегменты, поиск */
+.pf-panel .pf-person-name, .pf-chip-pop .pf-person-name, .pf-panel .pf-seg-item, .pf-chip-pop .pf-seg-item,
+.pf-panel .pf-more, .pf-chip-pop .pf-more { font-size: var(--pf-fs); line-height: var(--pf-lh); }
+/* 2. Вторичное: счётчики, подписи, «Найдено», срезы-числа — один размер и один серый */
+.pf-person-n, .pf-view-n, .pf-panel-sub, .pf-sub, .pf-hint, .pf-chip-pop-head, .pf-people-title, .pf-group-off, .pf-pill-n, .pf-seg-count {
+  font-size: var(--pf-fs-xs); line-height: var(--pf-lh-xs); font-weight: 400; color: var(--pf-mute); }
+.pf-people-title { font-weight: 500; text-transform: none; letter-spacing: 0; }
+/* 3. Заголовки: панель 16/24, секции 14/20 жирнее, подзаголовок панели обычный */
+.pf-panel-titles > :first-child { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--pf-ink); }
+.pf-panel-sub { padding-left: 0; }
+.pf-group-title { font-size: var(--pf-fs); line-height: var(--pf-lh); font-weight: 600; color: var(--pf-ink); }
+/* 4. Срезы и строка итога */
+.pf-view-tab { font-size: var(--pf-fs); line-height: var(--pf-lh); font-weight: 500; }
+.pf-bar-end, .pf-found { font-size: var(--pf-fs); line-height: var(--pf-lh); color: var(--pf-mute); white-space: nowrap; }
+.pf-bar-end .pf-link, .pf-panel-head .pf-link { font-size: var(--pf-fs); line-height: var(--pf-lh); font-weight: 500; }
+/* 5. Чипсы: Labels/S, значение читается как часть чипса, а не как отдельный текст */
+.pf-chip { font-size: 14px; line-height: 16px; font-weight: 400; }
+.pf-chip-applied:not(.empty) { font-weight: 500; }
+.pf-chip-pop { min-width: 240px; }
+.pf-chip-pop-head { padding: 0 0 8px; font-weight: 500; }
+.pf-type-tag { font-size: var(--pf-fs-xs); line-height: var(--pf-lh-xs); }
+
+/* v23: статусы двумя блоками, без подписей типа в строках */
+.pf-block { display: flex; flex-direction: column; gap: 2px; }
+.pf-block + .pf-block { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--c-cellColorBorderNeutralDefault, #E2E8F0); }
+.pf-block-title { font-size: var(--pf-fs-xs, 12px); line-height: var(--pf-lh-xs, 16px); font-weight: 500; color: var(--pf-mute, #64748B); padding: 0 0 4px; }
+.pf-chip-pop .pf-block-title { padding-left: 0; }
+
+/* ===== v24 (04.12): панель по варианту команды (nf-agenda-filter-sidebar). Только токены ДС. ===== */
+.pf-side .pf-panel-body { display: flex; flex-direction: column; padding: 0 var(--n-cardSpacing4x) var(--n-cardSpacing4x); }
+.pf-side .pf-panel-title { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--c-headersColorHeadingDefault); }
+.pf-sec { display: flex; flex-direction: column; gap: var(--n-cardSpacing2x); padding: var(--n-cardSpacing4x) 0; }
+/* тело панели прокручивается: блоки внутри не сжимаются под её высоту */
+.pf-side .pf-sec, .pf-side .pf-sec > *, .pf-field, .pf-field-body > *, .pf-checks > * { flex-shrink: 0; }
+.pf-sec + .pf-sec { border-top: 1px solid var(--c-cellColorBorderNeutralDefault); }
+.pf-sec:last-child { padding-bottom: 0; }
+.pf-sec-title { font-size: var(--n-inputFontBodySSize14px); line-height: var(--n-inputFontBodySLineHeight20px); font-weight: 600; color: var(--c-headersColorHeadingDefault); }
+.pf-label { font-size: var(--n-inputFontBodySSize14px); line-height: var(--n-inputFontBodySLineHeight20px); color: var(--pf-mute); margin-top: var(--n-inputSpacingX); }
+.pf-label-xs { font-size: var(--n-inputFontLabelXSSize12px); line-height: var(--n-inputFontLabelXSLineHeight16px); color: var(--pf-mute); }
+
+/* Поле-аккордеон: рамка и радиус как у инпута ДС, значение — цветом ссылки */
+.pf-field { border: 1px solid var(--c-inputColorBorderNeutralDefault); border-radius: var(--n-inputBorderRadius2x); background: var(--c-inputColorBgDefault); overflow: hidden;
+  transition: border-color var(--pf-hover) var(--pf-out); }
+.pf-field:hover { border-color: var(--c-inputColorBorderNeutralHover); }
+.pf-field-head { display: flex; align-items: center; gap: var(--n-inputSpacing2x); width: 100%; height: 40px; padding: 0 var(--n-inputSpacing3x); border: 0; background: none; cursor: pointer; text-align: left;
+  font: inherit; font-size: var(--n-inputFontBodySSize14px); line-height: var(--n-inputFontBodySLineHeight20px); color: var(--c-inputColorTextPrimaryDefault);
+  transition: background-color var(--pf-hover) var(--pf-out); }
+.pf-field-head:hover { background: var(--c-inputColorBgNeutralHover); }
+.pf-field-head:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: -2px; }
+.pf-field.open .pf-field-head { background: var(--c-dropDownColorBgNeutralHover); border-bottom: 1px solid var(--c-inputColorBorderNeutralDefault); }
+.pf-field-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-field-val { flex: 0 1 auto; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--c-linkColorTextPrimaryDefault); }
+.pf-field-chev { display: inline-flex; flex: none; transition: transform var(--pf-hover) var(--pf-out); path { fill: var(--c-dropDownColorIconDefault); } }
+.pf-field.open .pf-field-chev { transform: rotate(180deg); }
+.pf-field-body { display: flex; flex-direction: column; gap: var(--n-inputSpacing2x); padding: var(--n-inputSpacing2x); animation: pf-in var(--pf-pop) var(--pf-out); }
+.pf-checks { display: flex; flex-direction: column; gap: 0; }
+.pf-checks-scroll { max-height: 240px; overflow: auto; }
+.pf-cb { width: 100%; box-sizing: border-box; justify-content: flex-start; color: var(--c-inputColorTextPrimaryDefault); }
+.pf-cb-person { display: inline-flex; align-items: center; gap: var(--n-inputSpacing2x); }
+.pf-side .pf-nobody { padding: var(--n-inputSpacing2x) var(--n-inputSpacingX); color: var(--pf-mute); }
+
+/* Период: два поля даты ДС в ряд */
+.pf-dates { display: grid; grid-template-columns: 1fr 1fr; gap: var(--n-inputSpacing2x); }
+.pf-date { display: flex; flex-direction: column; gap: var(--n-inputSpacingX); min-width: 0; }
+
+/* Тулбар: вид слева, действия справа; поле поиска раскрывается влево от сортировки */
+.pf-right .pf-search { width: 320px; max-width: 40vw; }
+.pf-row1 > .pf-view { margin-left: 0; }
+
+/* Применённое под тулбаром: «Название: значение ×», потом «Найдено N · Сбросить фильтры» */
+.pf-fchip { display: inline-flex; align-items: center; height: 32px; padding: 0 var(--n-chipsSpacingX) 0 var(--n-chipsSpacing2x); gap: var(--n-chipsSpacingX); border-radius: var(--n-chipsBorderRadius2x);
+  background: var(--c-chipsColorBgNeutralDefault); font-size: var(--n-chipsFontLabelSSize14px); line-height: var(--n-chipsFontLabelSLineHeight16px); animation: pf-pop var(--pf-pop) var(--pf-out); }
+.pf-fchip-main { display: inline-flex; align-items: center; gap: var(--n-chipsSpacingX); border: 0; background: none; padding: 0; font: inherit; cursor: pointer; color: var(--c-chipsColorTextNeutralDefault); }
+.pf-fchip-label { color: var(--pf-mute); }
+.pf-fchip-val { padding: 2px 6px; border-radius: 6px; background: var(--c-chipsColorBgPrimaryDefault); color: var(--c-chipsColorTextPrimaryDefault); }
+.pf-fchip-x { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer;
+  transition: background-color var(--pf-hover) var(--pf-out); path { fill: var(--c-chipsColorIconNeutralDefault); } &:hover { background: var(--c-dropDownColorBgNeutralHover); } }
+.pf-fchip-main:focus-visible, .pf-fchip-x:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: 1px; border-radius: 6px; }
+.pf-applied .pf-found { font-size: var(--n-inputFontBodySSize14px); line-height: var(--n-inputFontBodySLineHeight20px); color: var(--pf-mute); margin-left: var(--n-chipsSpacingX); }
+.pf-applied .pf-link { font-size: var(--n-inputFontBodySSize14px); line-height: var(--n-inputFontBodySLineHeight20px); color: var(--c-linkColorTextPrimaryDefault); }
+@media (prefers-reduced-motion: reduce) { .pf-field, .pf-field-chev, .pf-field-body, .pf-fchip { transition: none; animation: none; } }
+
+/* v24.1 (07.12): выпадашка применённого чипса — своя для каждого условия, под чипсом. Токены dropDown ДС */
+.pf-cpop { position: fixed; z-index: 1000; width: 280px; max-height: min(440px, calc(100vh - 160px)); overflow: auto; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: var(--n-dropDownSpacing2x); padding: var(--n-dropDownSpacing3x);
+  border: 1px solid var(--c-dropDownColorBorderDefault); border-radius: var(--n-dropDownBorderRadius3x); background: var(--c-dropDownColorBgDefault);
+  box-shadow: 0 4px 6px -2px rgba(15, 23, 42, .05), 0 12px 24px -4px rgba(15, 23, 42, .12);
+  --pf-mute: var(--c-chipsColorIconNeutralDefault); --pf-hover: 120ms; --pf-out: cubic-bezier(.2, 0, 0, 1);
+  font-size: var(--n-dropDownFontLabelSSize14px); line-height: 20px; color: var(--c-dropDownColorTextDefault); animation: pf-in 160ms cubic-bezier(.2, 0, 0, 1); }
+.pf-cpop-dates { width: 320px; overflow: visible; }
+.pf-cpop-title { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--pf-mute); }
+.pf-cpop-body { display: flex; flex-direction: column; gap: var(--n-dropDownSpacing2x); > * { flex-shrink: 0; } }
+.pf-cpop-foot { padding-top: var(--n-dropDownSpacing2x); border-top: 1px solid var(--c-dropDownColorBorderDefault); }
+.pf-cpop .pf-link { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--c-linkColorTextPrimaryDefault); }
+.pf-copts { display: flex; flex-direction: column; }
+.pf-copt { display: flex; align-items: center; height: 36px; padding: 0 var(--n-dropDownSpacing2x); border: 0; border-radius: var(--n-dropDownBorderRadius2x); background: none; cursor: pointer; text-align: left;
+  font: inherit; color: var(--c-dropDownColorTextDefault); transition: background-color 120ms cubic-bezier(.2, 0, 0, 1);
+  &:hover { background: var(--c-dropDownColorBgNeutralHover); }
+  &.on { color: var(--c-chipsColorTextPrimaryDefault); font-weight: 500; }
+  &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: -2px; } }
+.pf-fchip.open { box-shadow: inset 0 0 0 1px var(--c-chipsColorBorderPrimaryDefault); }
+@media (prefers-reduced-motion: reduce) { .pf-cpop { animation: none; } }
+
+/* v25 (07.12): версия «Период» — контрол периода в тулбаре, строка контекста, меню периода. Только токены ДС */
+.pf-period { display: inline-flex; align-items: center; gap: var(--n-inputSpacingX); margin-left: var(--n-inputSpacing2x); }
+.pf-period-btn { display: inline-flex; align-items: center; gap: var(--n-inputSpacing2x); height: 32px; padding: 0 var(--n-inputSpacing2x) 0 var(--n-inputSpacing3x);
+  border: 1px solid var(--c-inputColorBorderNeutralDefault); border-radius: var(--n-inputBorderRadius2x); background: var(--c-inputColorBgDefault); cursor: pointer;
+  font: inherit; font-size: var(--n-inputFontBodySSize14px); line-height: var(--n-inputFontBodySLineHeight20px); color: var(--c-inputColorTextPrimaryDefault);
+  transition: border-color 120ms cubic-bezier(.2, 0, 0, 1), background-color 120ms cubic-bezier(.2, 0, 0, 1);
+  &:hover { border-color: var(--c-inputColorBorderNeutralHover); background: var(--c-inputColorBgNeutralHover); }
+  &.open { border-color: var(--c-inputColorBorderPrimaryDefault); }
+  &.open .pf-field-chev { transform: rotate(180deg); }
+  &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: 1px; } }
+.pf-period-kind { color: var(--c-chipsColorIconNeutralDefault); }
+.pf-period-range { font-weight: 500; }
+.pf-period-arrow { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--n-inputBorderRadius2x); background: none; cursor: pointer;
+  transform: rotate(90deg); transition: background-color 120ms cubic-bezier(.2, 0, 0, 1);
+  path { fill: var(--c-dropDownColorIconDefault); }
+  &.next { transform: rotate(-90deg); }
+  &:hover { background: var(--c-dropDownColorBgNeutralHover); }
+  &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: 1px; } }
+.pf-period .pf-link { margin-left: var(--n-inputSpacing2x); font-size: 14px; line-height: 20px; font-weight: 500; color: var(--c-linkColorTextPrimaryDefault); border: 0; background: none; cursor: pointer; padding: 0; }
+.pf-period-note { display: flex; flex-wrap: wrap; gap: var(--n-inputSpacingX) var(--n-cardSpacing4x); font-size: 14px; line-height: 20px; color: var(--c-chipsColorIconNeutralDefault);
+  .pf-link { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--c-linkColorTextPrimaryDefault); border: 0; background: none; cursor: pointer; padding: 0; } }
+.pf-period-pop { width: 300px; }
+.pf-copt-sub { margin-left: auto; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--c-chipsColorIconNeutralDefault); }
+.pf-period-rule { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }
+.pf-side .pf-hint-line { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }
