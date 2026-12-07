@@ -87,6 +87,11 @@ const shiftPeriod = (p: Period, dir: 1 | -1): Period => {
   return p;
 };
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+const withTyped = (c: any, ref: { current: boolean }) => {
+  const orig = c.setValue.bind(c);
+  c.setValue = (v: Date | undefined, i: number) => { ref.current = true; try { orig(v, i); } finally { ref.current = false; } };
+  return c;
+};
 // свой период — как неделя: «4–18 ноября», «28 окт – 5 ноя», через год — «28 дек 2026 – 5 янв 2027»; год не пишем, если он демо-текущий
 const rangeText = (from: string, to: string) => {
   const f = from ? isoToDate(from) : null; const t = to ? isoToDate(to) : null;
@@ -625,9 +630,16 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     : period.kind === 'custom' ? (period.from || period.to ? [period.from, period.to] : null) : rangeOf(period);
   // при выборе своего периода календарь не пересоздаётся — иначе теряется фокус в полях ввода
   const calKey = pick ? 'pick' : period.kind === 'custom' ? 'custom' : `${period.kind}|${calRange?.join('|') ?? ''}`;
-  const calCtrl = useMemo(() => new ControllerRange(calRange?.[0] ? isoToDate(calRange[0]) : (rangeOf(period)?.[0] ? isoToDate(rangeOf(period)![0]) : DEMO_TODAY)), [calKey, !!periodMenu]); // eslint-disable-line react-hooks/exhaustive-deps
+  // ввод даты руками идёт через ctrl.setValue, клик по дню — через addValue: так отличаем одно от другого
+  const typedRef = useRef(false);
+  const calCtrl = useMemo(() => withTyped(new ControllerRange(calRange?.[0] ? isoToDate(calRange[0]) : (rangeOf(period)?.[0] ? isoToDate(rangeOf(period)![0]) : DEMO_TODAY)), typedRef), [calKey, !!periodMenu]); // eslint-disable-line react-hooks/exhaustive-deps
   const onCal = ({ startDate, endDate }: { startDate?: Date; endDate?: Date }) => {
     const s = startDate ? isoD(startDate) : ''; const e = endDate ? isoD(endDate) : '';
+    // дату ввели руками в любом пресете — это свой период: применяем сразу, меню не закрываем (можно дописать вторую дату)
+    if (typedRef.current && !pick && period.kind !== 'custom') {
+      if (s && e) setPeriod((p) => ({ ...p, kind: 'custom', from: s, to: e })); else setPick({ from: s, to: e });
+      return;
+    }
     if (pick || period.kind === 'custom') {
       const prev = pick ?? { from: period.from, to: period.to };
       if (s && e) {
@@ -670,7 +682,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
           <InfoTooltip type="info" size={16} position="bottomRight" info={DATE_RULE} />
         </div>
         <DateRangeFinance key={calKey} ctrl={calCtrl} months={1} locale={ru as Locale}
-          editableDateInputs={picking} dateDisplayFormat="dd.MM.yyyy" startDatePlaceholder="Начало" endDatePlaceholder="Конец"
+          editableDateInputs dateDisplayFormat="dd.MM.yyyy" startDatePlaceholder="Начало" endDatePlaceholder="Конец"
           data={calRange ? { startDate: calRange[0] ? isoToDate(calRange[0]) : undefined, endDate: calRange[1] ? isoToDate(calRange[1]) : undefined } : undefined}
           onChange={onCal} />
       </div>
