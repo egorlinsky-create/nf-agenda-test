@@ -670,7 +670,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
                   <span className="pf-pp-title">{o.label}</span>
                   <span className="pf-pp-sub">{subOf(o.id)}</span>
                 </span>
-                {on && <span className="pf-pp-check" aria-hidden="true"><Check width={16} height={16} /></span>}
+                {on && <span className="pf-pp-check" aria-hidden="true"><Check width={14} height={10} /></span>}
               </button>
             </React.Fragment>
           );

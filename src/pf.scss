@@ -455,7 +455,8 @@
 .pf-pp-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
 .pf-pp-title { font-size: var(--n-dropDownFontLabelSSize14px); line-height: 20px; font-weight: 500; color: var(--c-dropDownColorTextDefault); }
 .pf-pp-sub { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pf-pp-check { display: inline-flex; flex: none; path { fill: var(--c-dropDownColorIconPrimaryDefault); } }
+/* иконка Check — контурная (stroke), заливать нельзя: цвет через currentColor */
+.pf-pp-check { display: inline-flex; flex: none; width: 16px; justify-content: center; color: var(--c-dropDownColorIconPrimaryDefault); svg path { fill: none; stroke-width: 1.5; } }
 .pf-pp-sep { height: 1px; margin: var(--n-dropDownSpacingX) var(--n-dropDownSpacing2x); background: var(--c-dropDownColorBorderDefault); }
 .pf-pcal-main { display: flex; flex-direction: column; gap: var(--n-dropDownSpacing2x); width: 312px; box-sizing: border-box; padding: var(--n-dropDownSpacing3x) var(--n-dropDownSpacing4x); }
 .pf-pcal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--n-dropDownSpacing2x); min-height: 20px; }
