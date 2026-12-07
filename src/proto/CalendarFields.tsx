@@ -3,7 +3,7 @@ import React, { useContext, useEffect, useId, useState } from 'react';
 import { MainContext } from 'C:/NF/libs/toolkit/date-picker-finance/src/lib/contexts/MainContext';
 import { PickerContext } from 'C:/NF/libs/toolkit/date-picker-finance/src/lib/contexts/PickerContext';
 import { TimeContext } from 'C:/NF/libs/toolkit/date-picker-finance/src/lib/contexts/TimeContext';
-import '../../../assets/tokens.css';
+import '../assets/tokens.css';
 import './calendar-fields.scss';
 
 const pad = (n: number) => String(n).padStart(2, '0');

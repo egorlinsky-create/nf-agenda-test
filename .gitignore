@@ -4,3 +4,4 @@ dist-test/
 *.log
 *.bak
 *.bak.*
+build.log

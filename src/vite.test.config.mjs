@@ -1,4 +1,4 @@
-// Сборка для теста с ФД (07.12): статический сайт для GitHub Pages. Основа — vite.config.mjs стенда (компоненты из C:\NF, только чтение).
+// Сборка для теста с ФД (07.12): статический сайт для GitHub Pages, пишется прямо в ../docs. Основа — vite.config.mjs стенда (компоненты из C:\NF, только чтение).
 // Отличия: относительные пути (base './'), шрифт PT Root UI наружу не отдаём — вместо него Roboto, без параметров открывается «Встречи и задачи».
 import { mergeConfig } from 'vite';
 import path from 'node:path';
@@ -23,5 +23,5 @@ const defaultScene = {
 export default mergeConfig(base, {
   base: './',
   plugins: [fontSwap, defaultScene],
-  build: { outDir: 'dist-test', emptyOutDir: true, chunkSizeWarningLimit: 100000, sourcemap: false },
+  build: { outDir: path.resolve(import.meta.dirname, '../docs'), emptyOutDir: true, chunkSizeWarningLimit: 100000, sourcemap: false },
 });
