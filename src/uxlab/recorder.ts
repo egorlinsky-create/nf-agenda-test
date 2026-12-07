@@ -6,7 +6,7 @@ export type RecEvent = { k: string; d?: unknown };
 const INTERACTIVE = 'button,a[href],input,select,textarea,label,summary,[role=button],[role=option],[role=tab],[role=checkbox],[role=radio],[role=switch],[role=menuitem],[role=menuitemradio],[role=combobox],[contenteditable=true],[tabindex]:not([tabindex="-1"])';
 const OWN_CLASS = /^(pf|pt|proto|nf|ag)-[a-z0-9-]+$/i;
 
-const shortText = (el: Element) => (el.getAttribute('aria-label') || el.getAttribute('title') || (el as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+const shortText = (el: Element) => (el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('placeholder') || (el as HTMLElement).innerText || '').replace(/\s+/g, ' ').trim().slice(0, 40);
 
 // Устойчивое имя элемента: data-ux → роль/тег + свой класс + подпись. Хеш-классы JSS не используем — они меняются от сборки к сборке.
 export function uxId(target: Element | null): string {
@@ -36,10 +36,15 @@ export function startRecorder(emit: (e: RecEvent) => void, opts: { ignore: strin
   const idleMs = (opts.idleSec ?? 20) * 1000;
   const armIdle = () => { clearTimeout(idleTimer); idleTimer = window.setTimeout(() => emit({ k: 'idle', d: { sec: opts.idleSec ?? 20 } }), idleMs); };
 
+  let lastLabel: { el: HTMLLabelElement; t: number } | null = null;
   const onClick = (e: MouseEvent) => {
     armIdle();
     const target = e.target as Element | null;
     if (!target || target.closest(opts.ignore)) return;
+    // клик по подписи браузер повторяет на связанном поле — это одно действие, а не два
+    const label = target.closest('label');
+    if (label) lastLabel = { el: label, t: performance.now() };
+    else if (target.tagName === 'INPUT' && lastLabel && performance.now() - lastLabel.t < 100 && (lastLabel.el.contains(target) || lastLabel.el.htmlFor === target.id)) { lastLabel = null; return; }
     const vw = window.innerWidth; const vh = window.innerHeight;
     const miss = !isInteractive(target);
     emit({ k: 'click', d: { x: e.clientX, y: e.clientY, vw, vh, sy: Math.round(window.scrollY), id: uxId(target), miss } });

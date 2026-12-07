@@ -23,10 +23,10 @@ const mmss = (ms: number) => { const s = Math.max(0, Math.round(ms / 1000)); ret
 const screenKey = (s: Record<string, unknown> | undefined) => (s ? [s.view, s.panelOpen ? 'panel' : '', s.chip ?? '', s.periodMenu ? 'period' : ''].filter(Boolean).join('|') : '');
 
 // Засчитывается первое завершённое прохождение задания: повторное искажено тем, что участник уже знает ответ
-export function countedResults(sessions: Session[]): Map<string, TaskResult> {
+export function countedResults(sessions: Session[], practice = false): Map<string, TaskResult> {
   const out = new Map<string, TaskResult>();
   for (const s of sessions) {
-    if (s.practice) continue;
+    if (!!s.practice !== practice) continue;
     for (const r of s.tasks) if (r.outcome && r.outcome !== 'aborted' && r.seq != null && !out.has(r.task)) out.set(r.task, r);
   }
   return out;
@@ -67,9 +67,9 @@ export async function runStudy(study: Study, params: URLSearchParams): Promise<v
       sessions = mergeSessions(sessions, remote);
     } catch { /* сборщик недоступен — продолжаем по данным браузера */ }
   }
-  const done = countedResults(sessions);
+  const done = countedResults(sessions, practice);
   const remaining = order.filter((id) => !done.has(id));
-  const finished = sessions.some((s) => s.end === 'done' && !s.practice);
+  const finished = sessions.some((s) => s.end === 'done' && !!s.practice === practice);
 
   // ---------- текущая попытка ----------
   const t0 = performance.now();
@@ -148,8 +148,8 @@ export async function runStudy(study: Study, params: URLSearchParams): Promise<v
   // ---------- заметки модератора: N — заметка, P — проблема, Q — цитата ----------
   if (mod) {
     document.addEventListener('keydown', (e) => {
-      const tg = e.target as HTMLElement;
-      if (tg.closest('input,textarea,[contenteditable=true]') || e.ctrlKey || e.metaKey || e.altKey) return;
+      const tg = e.target as HTMLElement | null;
+      if (tg?.closest?.('input,textarea,[contenteditable=true],.uxl-note') || e.ctrlKey || e.metaKey || e.altKey) return;
       const type = ({ n: 'note', p: 'problem', q: 'quote' } as Record<string, string>)[e.key.toLowerCase()];
       if (!type) return;
       e.preventDefault();
@@ -173,7 +173,7 @@ export async function runStudy(study: Study, params: URLSearchParams): Promise<v
   const head = (i: number, n: number) => h('div', { class: 'uxl-head' }, h('span', {}, `Задание ${i} из ${n}`), mod ? h('span', { class: 'uxl-rec' }, practice ? 'практика' : 'запись') : null);
   const btn = (label: string, on: () => void, kind: 'primary' | 'secondary' | 'link' = 'primary', disabled = false) => h('button', { type: 'button', class: `uxl-btn uxl-${kind}`, onclick: on, disabled }, label);
 
-  if (finished && !practice) {
+  if (finished) {
     dim(false);
     show(h('p', { class: 'uxl-title' }, 'Тест уже пройден, спасибо!'), h('p', { class: 'uxl-muted' }, 'Можно свободно посмотреть прототип — действия больше не записываются.'), btn('Закрыть', () => root.remove(), 'secondary'));
     return;
@@ -184,7 +184,7 @@ export async function runStudy(study: Study, params: URLSearchParams): Promise<v
   const posOf = (id: string) => order.indexOf(id) + 1;
 
   function intro() {
-    const resumed = sessions.length > 0 && remaining.length < order.length;
+    const resumed = remaining.length < order.length;
     show(
       h('p', { class: 'uxl-title' }, study.title),
       h('p', {}, study.intro),
@@ -240,7 +240,8 @@ export async function runStudy(study: Study, params: URLSearchParams): Promise<v
     const task = curTask!;
     dim(true);
     const lead = outcome === 'success' && task.success ? 'Задание выполнено.' : outcome === 'timeout' ? 'Время на задание вышло — это нормально, переходим дальше.' : null;
-    if (task.ask) askView(task, lead); else seqView(lead);
+    // вопрос о найденном имеет смысл, только если участник дошёл до конца (не сдался и не упёрся в лимит)
+    if (task.ask && outcome !== 'giveup' && outcome !== 'timeout') askView(task, lead); else seqView(lead);
   }
 
   function askView(task: Task, lead: string | null) {

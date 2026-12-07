@@ -35,6 +35,7 @@ let study: Study = STUDIES[read(LS.study, '')] ?? Object.values(STUDIES)[0];
 let sessions: Session[] = [];
 let source = '';
 let variantFilter = 'all';
+let showPractice = false;
 const app = document.getElementById('app')!;
 
 // ---------- данные ----------
@@ -61,11 +62,11 @@ const alertBox = (m: string) => { alertMsg = m; };
 
 // ---------- рендер ----------
 function render() {
-  const real = sessions.filter((s) => !s.practice && (variantFilter === 'all' || s.variant === variantFilter));
+  const real = sessions.filter((s) => !!s.practice === showPractice && (variantFilter === 'all' || s.variant === variantFilter));
   const byPid = new Map<string, Session[]>();
   for (const s of real) byPid.set(s.pid, [...(byPid.get(s.pid) ?? []), s]);
   const results: { pid: string; variant: string; r: TaskResult }[] = [];
-  byPid.forEach((list, pid) => countedResults(list).forEach((r) => results.push({ pid, variant: list[0].variant, r })));
+  byPid.forEach((list, pid) => countedResults(list, showPractice).forEach((r) => results.push({ pid, variant: list[0].variant, r })));
 
   app.replaceChildren(...[
     header(),
@@ -87,6 +88,7 @@ function header() {
   const file = h('input', { type: 'file', accept: '.json', multiple: true, hidden: true, onchange: (e: Event) => load('files', (e.target as HTMLInputElement).files ?? undefined) });
   return h('header', { class: 'uxa-head' },
     h('h1', {}, 'uxlab · админка'), sel, vsel,
+    h('label', { class: 'uxa-muted' }, h('input', { type: 'checkbox', checked: showPractice, onchange: (e: Event) => { showPractice = (e.target as HTMLInputElement).checked; render(); } }), ' только пробные заходы'),
     h('div', { class: 'uxa-src' },
       study.collector ? h('input', { id: 'uxa-key', type: 'password', placeholder: 'Ключ сборщика', value: read(LS.key, '') }) : null,
       study.collector ? h('button', { onclick: () => load('remote') }, 'Загрузить со сборщика') : null,
@@ -118,7 +120,7 @@ function participants(byPid: Map<string, Session[]>) {
     const inv = invites.find((i) => i.pid === pid);
     const list = byPid.get(pid) ?? [];
     const variant = inv?.variant ?? list[0]?.variant ?? '?';
-    const doneN = countedResults(list).size;
+    const doneN = countedResults(list, showPractice).size;
     const status = list.some((s) => s.end === 'done') ? 'завершил' : list.length ? 'в процессе' : 'не начал';
     const last = list.at(-1)?.endedAt ?? list.at(-1)?.startedAt;
     const b = h('button', { class: 'uxa-sm' }, 'Ссылка');
@@ -156,7 +158,8 @@ function tasksTable(results: { pid: string; variant: string; r: TaskResult }[]) 
     const seq = avg(rs.map((r) => r.seq!).filter((x) => x != null));
     const time = median(ok.map((r) => (r.end ?? r.start) - r.start));
     const clicks = median(rs.map((r) => r.clicks));
-    const missRate = rs.reduce((a, r) => a + r.miss, 0) / Math.max(1, rs.reduce((a, r) => a + r.clicks, 0));
+    const allClicks = rs.reduce((a, r) => a + r.clicks, 0);
+    const missRate = allClicks ? rs.reduce((a, r) => a + r.miss, 0) / allClicks : NaN;
     const flag = n > 0 && (sr < study.thresholds.success || seq < study.thresholds.seq);
     return h('tr', { class: flag ? 'uxa-flag' : '' },
       h('td', {}, h('b', {}, t.id), ' ', t.text, t.variants ? h('span', { class: 'uxa-muted' }, ` (${t.variants.join(', ')})`) : null),
