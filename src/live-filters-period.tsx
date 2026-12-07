@@ -47,7 +47,10 @@ const isOpen = (a: any) => !['completed', 'cancelled'].includes(a.common.status)
 type Sort = 'due-asc' | 'due-desc' | 'created-desc' | 'created-asc';
 const SORT_LABEL: Record<Sort, string> = { 'due-asc': 'Сначала срочные', 'due-desc': 'Сначала несрочные', 'created-desc': 'Сначала новые', 'created-asc': 'Сначала старые' };
 const dueKey = (a: any) => { const s = a.common.type === 'meeting' ? a.meeting?.meetingStartAt : (a.common.status === 'postponed' ? a.task?.returnDate : a.task?.plannedDueDate); return s ? +new Date(s.length <= 10 ? `${s}T00:00:00` : s) : null; };
+// 07.12: открытые всегда сверху, выполненные и отменённые — внизу; внутри групп — выбранная сортировка
+const isClosed = (a: any) => ['completed', 'cancelled'].includes(a.common.status);
 const sortBy = (list: any[], sort: Sort) => [...list].sort((x, y) => {
+  if (isClosed(x) !== isClosed(y)) return isClosed(x) ? 1 : -1;
   if (sort.startsWith('due')) {
     const a = dueKey(x); const b = dueKey(y);
     if (a == null && b == null) return 0; if (a == null) return 1; if (b == null) return -1;
