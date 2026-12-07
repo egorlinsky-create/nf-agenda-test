@@ -11,6 +11,7 @@ export const fdFilters: Study = {
   variants: {
     A: { label: 'A — без периода', query: '' },
     B: { label: 'B — с периодом', query: 'v=period' },
+    C: { label: 'C — период + простая панель', query: 'v=min' },
   },
   post: 'umux',
   replay: true, // работает только когда указан сборщик (collector)
@@ -60,7 +61,7 @@ export const fdFilters: Study = {
     },
     {
       id: 'T6',
-      variants: ['B'],
+      variants: ['B', 'C'],
       text: 'Покажите задачи и встречи на следующую неделю.',
       hypothesis: ['H-period-nav'],
       start: { view: 'cards' },
@@ -69,7 +70,7 @@ export const fdFilters: Study = {
     },
     {
       id: 'T7',
-      variants: ['B'],
+      variants: ['B', 'C'],
       text: 'Посмотрите на список за эту неделю. Нажмите «Готово» и ответьте на вопрос.',
       hypothesis: ['Г1'],
       start: { view: 'cards' },

@@ -422,3 +422,23 @@
 .pf-copt-sub { margin-left: auto; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--c-chipsColorIconNeutralDefault); }
 .pf-period-rule { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }
 .pf-side .pf-hint-line { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }
+
+/* v26 (08.12): ?v=min — та же панель, но плоская: без рамок у полей, без заголовков разделов, линии между строками. Только токены ДС */
+.pf-min .pf-panel-head { border-bottom: 0; padding-bottom: var(--n-cardSpacing2x); }
+.pf-min.pf-side .pf-panel-body { padding: 0 var(--n-cardSpacing4x) var(--n-cardSpacing4x); gap: 0; }
+.pf-acc { flex-shrink: 0; border-top: 1px solid var(--c-cellColorBorderNeutralDefault); }
+.pf-acc:first-child { border-top: 0; }
+.pf-acc-head { display: flex; align-items: center; gap: var(--n-inputSpacing2x); width: 100%; min-height: 48px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left;
+  font: inherit; font-size: var(--n-inputFontBodySSize14px); line-height: var(--n-inputFontBodySLineHeight20px); color: var(--c-headersColorHeadingDefault); }
+.pf-acc-head:hover .pf-acc-title { color: var(--c-linkColorTextPrimaryDefault); }
+.pf-acc-head:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: 2px; border-radius: var(--n-inputBorderRadius2x); }
+.pf-acc-title { flex: 1 1 auto; min-width: 0; font-weight: 500; transition: color var(--pf-hover) var(--pf-out); }
+.pf-acc-val { flex: 0 1 auto; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--c-linkColorTextPrimaryDefault); }
+.pf-acc.open .pf-field-chev { transform: rotate(180deg); }
+.pf-acc-body { display: flex; flex-direction: column; gap: var(--n-inputSpacing2x); padding: 0 0 var(--n-cardSpacing3x); animation: pf-in var(--pf-pop) var(--pf-out); > * { flex-shrink: 0; } }
+.pf-acc-body .pf-checks-scroll { max-height: 264px; }
+.pf-acc-body .pf-copts { margin: 0 calc(-1 * var(--n-dropDownSpacing2x)); }
+.pf-acc-body .pf-copt { height: 36px; }
+.pf-acc-body .pf-cb { margin-left: calc(-1 * var(--n-inputSpacingX)); }
+.pf-acc-plain { display: flex; align-items: center; min-height: 48px; padding-top: var(--n-inputSpacingX); }
+@media (prefers-reduced-motion: reduce) { .pf-acc-body, .pf-acc-title { animation: none; transition: none; } }
