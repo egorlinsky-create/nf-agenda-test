@@ -246,8 +246,9 @@
 .pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; .pf-pill { width: 100%; justify-content: space-between; min-width: 0; } }
 .pf-pill:disabled:not(.on) { opacity: .5; background: transparent; border-color: var(--c-cellColorBorderNeutralDefault); }
 .pf-grid .pf-pill { height: 36px; border-radius: 10px; }
-.pf-panel .pf-seg-thumb, .pf-chip-pop .pf-seg-thumb { background: var(--c-chipsColorBgPrimaryDefault); box-shadow: inset 0 0 0 1px var(--c-chipsColorBorderPrimaryDefault); }
-.pf-panel .pf-seg-item.on, .pf-chip-pop .pf-seg-item.on { color: var(--c-chipsColorTextPrimaryDefault); }
+/* 07.12: активный пункт — белая заливка с тенью, как в ДС (без сиреневой заливки и рамки) */
+.pf-panel .pf-seg-thumb, .pf-chip-pop .pf-seg-thumb { background: var(--c-cardColorBgBasicWhite); box-shadow: 0 1px 2px rgba(15, 23, 42, .08), 0 2px 6px rgba(15, 23, 42, .06); }
+.pf-panel .pf-seg-item.on, .pf-chip-pop .pf-seg-item.on { color: var(--c-headersColorHeadingDefault); }
 .pf-panel .pf-seg, .pf-chip-pop .pf-seg { background: var(--c-dropDownColorBgNeutralHover, #F1F5F9); box-shadow: none; border-radius: 10px; }
 .pf-panel .pf-seg-item, .pf-chip-pop .pf-seg-item { height: 36px; }
 
