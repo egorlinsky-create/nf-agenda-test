@@ -6,8 +6,9 @@ import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import cl from 'classnames';
 import { Tag } from '@finance/toolkit/tag';
-import { UserLogo } from '@finance/toolkit/lib';
-import { DATE_TIME_UI_FORMAT, DATE_UI_FORMAT, getDate, getFullName } from '@finance/utils';
+import { UserLogo, Badge, BadgeColor } from '@finance/toolkit/lib';
+import { InfoTooltip } from '@finance/toolkit/info-tooltip';
+import { DATE_TIME_UI_FORMAT, DATE_UI_FORMAT, getDate, getDayText, getFullName } from '@finance/utils';
 import { AgendaList as CardsList } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/AgendaList/AgendaList';
 import { getActivityTypeMeta, getMeetingContentTypeTags } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/constants/activityMeta';
 import { Button, IButton } from '@finance/toolkit/button';
@@ -198,7 +199,19 @@ const Row = ({ activity, order, markOf }: { activity: any; order: ColumnKey[]; m
     const d = getDate(raw);
     return d ? format(d, withTime && String(raw).includes('T') ? DATE_TIME_UI_FORMAT : DATE_UI_FORMAT) : null;
   };
-  const late = indicators.isOverdue && common.status !== 'completed' && common.status !== 'cancelled';
+  // 07.12: просрочка как в карточке — дата обычным цветом + бейдж ДС «N дн.» с подсказкой (условия как в AgendaListItem)
+  const showOverdue = common.status !== 'completed' && common.status !== 'cancelled' && common.status !== 'postponed'
+    && indicators.isOverdue && indicators.overdueDays > 0;
+  const overdueBadge = showOverdue ? (
+    <InfoTooltip
+      info={isMeeting ? t('Просрочена дата встречи') : t('Просрочена дата выполнения')}
+      content={(
+        <span className="pt-overdue" onClick={(e) => e.stopPropagation()}>
+          <Badge color={BadgeColor.Negative}>{`${indicators.overdueDays} ${getDayText(indicators.overdueDays, true).trim()}`}</Badge>
+        </span>
+      )}
+    />
+  ) : null;
   const planDue = !isMeeting ? fmt(common.status === 'postponed' ? task?.returnDate : task?.plannedDueDate, false) : null;
   const tags: any[] = isMeeting ? getMeetingContentTypeTags(meeting?.contentTypes, t) : [];
   const checklist = indicators.checklist && indicators.checklist.total > 0 ? `${indicators.checklist.completed} из ${indicators.checklist.total}` : null;
@@ -225,9 +238,9 @@ const Row = ({ activity, order, markOf }: { activity: any; order: ColumnKey[]; m
       </td>
     ),
     participants: (mark) => <td {...mark}>{participants.length ? (isMeeting ? <PeopleControl activity={activity}>{avatars(participants)}</PeopleControl> : avatars(participants)) : dash}</td>,
-    planDue: (mark) => <td {...mark} className={cl(mark.className, { 'pt-late': late && !isMeeting })}>{planDue ? `${common.status === 'postponed' ? 'до ' : ''}${planDue}` : dash}{late && !isMeeting && <span className="pa-sr"> просрочено</span>}</td>,
+    planDue: (mark) => <td {...mark}>{planDue ? <span className="pt-date">{`${common.status === 'postponed' ? 'до ' : ''}${planDue}`}{!isMeeting && overdueBadge}</span> : dash}</td>,
     factDue: (mark) => <td {...mark}>{(!isMeeting && fmt(task?.actualDueDate, false)) || dash}</td>,
-    planMeet: (mark) => <td {...mark}>{(isMeeting && fmt(meeting?.meetingStartAt, true)) || dash}</td>,
+    planMeet: (mark) => <td {...mark}>{isMeeting && fmt(meeting?.meetingStartAt, true) ? <span className="pt-date">{fmt(meeting?.meetingStartAt, true)}{overdueBadge}</span> : dash}</td>,
     factMeet: (mark) => <td {...mark}>{(isMeeting && fmt(meeting?.meetingFactDate, true)) || dash}</td>,
     content: (mark) => <td {...mark}>{tags.length ? <span className="pt-tags">{tags.map((g) => <Tag key={g.value} color={g.color} size="small">{g.label}</Tag>)}</span> : dash}</td>,
     checklist: (mark) => <td {...mark}>{checklist ?? dash}</td>,

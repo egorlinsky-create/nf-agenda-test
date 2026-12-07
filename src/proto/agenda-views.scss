@@ -52,7 +52,9 @@ button.pt-head { cursor: grab; touch-action: manipulation;
 .pt-person { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .pt-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pt-more { color: #64748B; }
-.pt-late { color: #EF4444; }
+/* 07.12: просрочка в таблице — как в карточке: дата + бейдж «N дн.» (красный текст даты убран) */
+.pt-date { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.pt-overdue { display: inline-flex; }
 .pf-view { flex: none; margin-left: auto; display: flex; align-items: center; height: 40px; }
 .pt-tag { display: flex; > * { flex: 0 0 auto; width: auto; } }
 .pe-status, .pe-people { display: inline-flex; min-width: 0; max-width: 100%; }
