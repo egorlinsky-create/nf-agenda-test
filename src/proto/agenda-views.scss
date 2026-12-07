@@ -35,8 +35,10 @@ button.pt-head { cursor: grab; touch-action: manipulation;
 .pt-c-status { width: 164px; }
 .pt-c-responsible { width: 188px; }
 .pt-c-participants { width: 140px; }
-.pt-c-planDue, .pt-c-factDue { width: 132px; }
-.pt-c-planMeet, .pt-c-factMeet { width: 156px; }
+.pt-c-factDue { width: 132px; }
+.pt-c-planDue { width: 172px; } /* 07.12: дата + бейдж просрочки */
+.pt-c-factMeet { width: 156px; }
+.pt-c-planMeet { width: 200px; }
 .pt-c-content { width: 200px; }
 .pt-c-checklist { width: 96px; }
 .pt-c-links { width: 132px; }

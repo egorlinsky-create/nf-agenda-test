@@ -49,18 +49,18 @@ type WidthKey = 'title' | ColumnKey;
 type Widths = Record<WidthKey, number>;
 const KEYS: WidthKey[] = ['title', ...DEFAULT_ORDER];
 const DEFAULT_W: Widths = {
-  title: 260, type: 92, status: 164, responsible: 188, participants: 140, planDue: 132, factDue: 132, planMeet: 156, factMeet: 156,
+  title: 260, type: 92, status: 164, responsible: 188, participants: 140, planDue: 172, factDue: 132, planMeet: 200, factMeet: 156,
   content: 200, checklist: 96, links: 132, comments: 124, docs: 112,
 };
 const MIN_W: Widths = {
-  title: 160, type: 88, status: 148, responsible: 96, participants: 96, planDue: 96, factDue: 96, planMeet: 112, factMeet: 112,
+  title: 160, type: 88, status: 148, responsible: 96, participants: 96, planDue: 160, factDue: 96, planMeet: 188, factMeet: 112,
   content: 112, checklist: 80, links: 96, comments: 96, docs: 88,
 };
 const WIDTH_KEY = 'nf-proto-agenda-widths';
 const readWidths = (): Widths | null => {
   try {
     const saved = JSON.parse(localStorage.getItem(WIDTH_KEY) || 'null');
-    if (saved && KEYS.every((k) => Number.isFinite(saved[k]))) return saved;
+    if (saved && KEYS.every((k) => Number.isFinite(saved[k]))) return Object.fromEntries(KEYS.map((k) => [k, Math.max(saved[k], MIN_W[k])])) as Widths;
   } catch { /* ширина по умолчанию */ }
   return null;
 };
