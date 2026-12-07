@@ -1,6 +1,6 @@
 // ПРОТОТИП 04.12 (v24): фильтры «План встреч и задач» ЛК клиента — панель справа по варианту, который понравился команде
 // (nf-agenda-filter-sidebar.html). Разделы «Тип и статус», «Люди», «Сроки»; поля раскрываются на месте; применённое — чипсами под тулбаром.
-// Названия фильтров — как в продукте и в Figma UI-2026 `14637:66013`: Тип деятельности, Статус задачи / встречи, Ответственный, Участники,
+// Названия фильтров — как в продукте и в Figma UI-2026 `14637:66013`: Тип деятельности, Статус задач, Статус встреч (UXU-54 `14706:29763`), Ответственный, Участники,
 // Период выполнения, Просроченность («Только просроченные»), До выполнения. Компоненты ДС: Checkbox, DatePickerFinance, FinalSelect, SearchInput, Button, ButtonGroup.
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -222,7 +222,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const byId = (id: string) => users.find((x) => x.kratosId === id);
   const fullName = (u: any) => `${u.surname} ${u.name}`;
   // «Все» / одно значение / «первое +N» — как в варианте команды
-  const summary = (labels: string[]) => (!labels.length ? 'Все' : labels.length === 1 ? labels[0] : `${labels[0]} +${labels.length - 1}`);
+  const summary = (labels: string[], empty = 'Все') => (!labels.length ? empty : labels.length === 1 ? labels[0] : `${labels[0]} +${labels.length - 1}`);
   const statusLabels = (k: 'task' | 'meeting') => statusOpts(k).filter((o) => f.statuses.includes(`${k}:${o.value}`)).map((o) => o.label);
   const peopleLabels = (ids: string[]) => ids.map((id) => fullName(byId(id)));
   // смена типа снимает статусы другого типа (решение 11.11)
@@ -246,14 +246,14 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     );
   };
   const statusBody = (k: 'task' | 'meeting') => (
-    <div className="pf-checks" role="group" aria-label={k === 'task' ? 'Статус задачи' : 'Статус встречи'}>
+    <div className="pf-checks" role="group" aria-label={k === 'task' ? 'Статус задач' : 'Статус встреч'}>
       {statusOpts(k).map((o) => {
         const key = `${k}:${o.value}`;
         return <Checkbox key={key} className="pf-cb" checked={f.statuses.includes(key)} label={o.label} onChange={() => setF((p) => ({ ...p, statuses: toggle(p.statuses, key) }))} />;
       })}
     </div>
   );
-  const statusField = (k: 'task' | 'meeting') => fieldBox(k === 'task' ? 'taskStatus' : 'meetingStatus', k === 'task' ? 'Статус задачи' : 'Статус встречи', summary(statusLabels(k)), statusBody(k));
+  const statusField = (k: 'task' | 'meeting') => fieldBox(k === 'task' ? 'taskStatus' : 'meetingStatus', k === 'task' ? 'Статус задач' : 'Статус встреч', summary(statusLabels(k), 'Все статусы'), statusBody(k));
   const peopleBody = (k: 'owner' | 'participant') => {
     const prop = k === 'owner' ? 'owners' : 'participants';
     const ids = f[prop];
@@ -366,8 +366,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   );
   const chips: { key: string; label?: string; value?: string; field?: Field; remove: () => void }[] = [
     ...(f.kind !== 'all' ? [{ key: 'kind', label: 'Тип деятельности', value: KIND_CHIP[f.kind], remove: () => setKind('all') }] : []),
-    ...(statusLabels('task').length ? [{ key: 'ts', label: 'Статус задачи', value: summary(statusLabels('task')), field: 'taskStatus' as Field, remove: () => setF((p) => ({ ...p, statuses: p.statuses.filter((x) => !x.startsWith('task:')) })) }] : []),
-    ...(statusLabels('meeting').length ? [{ key: 'ms', label: 'Статус встречи', value: summary(statusLabels('meeting')), field: 'meetingStatus' as Field, remove: () => setF((p) => ({ ...p, statuses: p.statuses.filter((x) => !x.startsWith('meeting:')) })) }] : []),
+    ...(statusLabels('task').length ? [{ key: 'ts', label: 'Статус задач', value: summary(statusLabels('task')), field: 'taskStatus' as Field, remove: () => setF((p) => ({ ...p, statuses: p.statuses.filter((x) => !x.startsWith('task:')) })) }] : []),
+    ...(statusLabels('meeting').length ? [{ key: 'ms', label: 'Статус встреч', value: summary(statusLabels('meeting')), field: 'meetingStatus' as Field, remove: () => setF((p) => ({ ...p, statuses: p.statuses.filter((x) => !x.startsWith('meeting:')) })) }] : []),
     ...(f.owners.length ? [{ key: 'ow', label: 'Ответственный', value: summary(peopleLabels(f.owners)), field: 'owner' as Field, remove: () => setF((p) => ({ ...p, owners: [] })) }] : []),
     ...(f.participants.length ? [{ key: 'pa', label: 'Участники', value: summary(peopleLabels(f.participants)), field: 'participant' as Field, remove: () => setF((p) => ({ ...p, participants: [] })) }] : []),
     ...(period ? [{ key: 'pe', label: 'Период выполнения', value: period, remove: () => setF((p) => ({ ...p, from: '', to: '' })) }] : []),
@@ -449,8 +449,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
 
   const popBody: Record<string, { title: string; body: React.ReactNode; wide?: boolean }> = {
     kind: { title: 'Тип деятельности', body: kindBody },
-    ts: { title: 'Статус задачи', body: statusBody('task') },
-    ms: { title: 'Статус встречи', body: statusBody('meeting') },
+    ts: { title: 'Статус задач', body: statusBody('task') },
+    ms: { title: 'Статус встреч', body: statusBody('meeting') },
     ow: { title: 'Ответственный', body: peopleBody('owner') },
     pa: { title: 'Участники', body: peopleBody('participant') },
     pe: { title: 'Период выполнения', body: datesBody, wide: true },
