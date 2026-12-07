@@ -70,6 +70,17 @@ type Period = { kind: PKind; anchor: string; from: string; to: string };
 const isoD = (d: Date) => format(d, 'yyyy-MM-dd');
 const TODAY_ISO = isoD(DEMO_TODAY);
 const PERIOD0: Period = { kind: 'week', anchor: TODAY_ISO, from: '', to: '' };
+const PREV_LABEL: Record<PKind, string> = { day: 'Предыдущий день', week: 'Предыдущая неделя', month: 'Предыдущий месяц', custom: '', all: '' };
+const NEXT_LABEL: Record<PKind, string> = { day: 'Следующий день', week: 'Следующая неделя', month: 'Следующий месяц', custom: '', all: '' };
+const plural = (n: number, one: string, few: string, many: string) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many; };
+const PAST_OF: Record<PKind, string> = { day: 'с прошлых дней', week: 'с прошлых недель', month: 'с прошлых месяцев', custom: 'до начала периода', all: '' };
+// «Ищем только за ноябрь 2026» / «за 9–15 ноября» / «за 10 ноября» / «с 4 ноября»
+const searchScope = (p: Period) => {
+  const l = periodLabel(p);
+  if (p.kind === 'month') return `Ищем только за ${l.toLowerCase()}`;
+  if (p.kind === 'day') return `Ищем только за ${l.replace(/^[^,]+, /, '')}`;
+  return /^(с|по) /.test(l) ? `Ищем только ${l}` : `Ищем только за ${l}`;
+};
 const PKIND_LABEL: Record<PKind, string> = { day: 'День', week: 'Неделя', month: 'Месяц', custom: 'Свой период', all: 'За всё время' };
 const addDays = (iso: string, n: number) => { const d = isoToDate(iso); d.setDate(d.getDate() + n); return isoD(d); };
 const rangeOf = (p: Period): [string, string] | null => {
@@ -121,7 +132,7 @@ const periodDate = (a: any): string | null => {
   if (a.common.status === 'postponed') return day10(a.task?.returnDate ?? a.task?.plannedDueDate);
   return day10(a.task?.plannedDueDate);
 };
-const DATE_RULE = 'В период попадает: задача — по сроку, выполненная — по дате выполнения, встреча — по дате встречи.';
+const DATE_RULE = 'Открытые задачи попадают в период по сроку, отложенные — по дате возврата, выполненные и отменённые — по дате закрытия. Встречи — по дате встречи.';
 
 const matchPanel = (a: any, p: Panel) => {
   if (p.kind !== 'all' && a.common.type !== p.kind) return false;
@@ -491,16 +502,15 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         </div>
         <div className="pf-period" role="group" aria-label="Период списка">
           {['day', 'week', 'month'].includes(period.kind) && (
-            <button type="button" className="pf-period-arrow" aria-label="Предыдущий период" title="Предыдущий период" onClick={() => setPeriod((p) => shiftPeriod(p, -1))}><DownOutlined width={12} height={12} /></button>
+            <button type="button" className="pf-period-arrow" aria-label={PREV_LABEL[period.kind]} title={PREV_LABEL[period.kind]} onClick={() => setPeriod((p) => shiftPeriod(p, -1))}><DownOutlined width={12} height={12} /></button>
           )}
           <button type="button" className={cl('pf-period-btn', { open: !!periodMenu })} aria-haspopup="dialog" aria-expanded={!!periodMenu}
             onClick={(e) => { if (periodMenu) { setPeriodMenu(null); return; } const r = e.currentTarget.getBoundingClientRect(); setPeriodMenu({ x: r.left, y: r.bottom + 4 }); }}>
-            <span className="pf-period-kind">{PKIND_LABEL[period.kind]}</span>
-            {period.kind !== 'all' && <span className="pf-period-range">{periodLabel(period)}</span>}
+            <span className="pf-period-range" aria-label={`Период: ${PKIND_LABEL[period.kind]}, ${period.kind === 'all' ? 'без ограничений' : periodLabel(period)}`}>{period.kind === 'all' ? 'За всё время' : periodLabel(period)}</span>
             <span className="pf-field-chev"><DownOutlined width={12} height={12} /></span>
           </button>
           {['day', 'week', 'month'].includes(period.kind) && (
-            <button type="button" className="pf-period-arrow next" aria-label="Следующий период" title="Следующий период" onClick={() => setPeriod((p) => shiftPeriod(p, 1))}><DownOutlined width={12} height={12} /></button>
+            <button type="button" className="pf-period-arrow next" aria-label={NEXT_LABEL[period.kind]} title={NEXT_LABEL[period.kind]} onClick={() => setPeriod((p) => shiftPeriod(p, 1))}><DownOutlined width={12} height={12} /></button>
           )}
           {['day', 'week', 'month'].includes(period.kind) && !isCurrent && (
             <button type="button" className="pf-link" onClick={() => setPeriod((p) => ({ ...p, anchor: TODAY_ISO }))}>Сегодня</button>
@@ -543,12 +553,16 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       {range && (facet.carry > 0 || facet.noDate > 0 || !!query) && (
         <div className="pf-period-note" role="status">
           {facet.carry > 0 && (
-            <span>Просроченные из прошлых периодов: {facet.carry} · <button type="button" className="pf-link" onClick={() => setShowCarry((v) => !v)}>{showCarry ? 'Скрыть' : 'Показать'}</button></span>
+            <span>{showCarry
+              ? `В списке ${facet.carry} ${plural(facet.carry, 'просроченная задача', 'просроченные задачи', 'просроченных задач')} ${PAST_OF[period.kind]}`
+              : `${facet.carry} ${plural(facet.carry, 'просроченная задача', 'просроченные задачи', 'просроченных задач')} ${PAST_OF[period.kind]} ${plural(facet.carry, 'скрыта', 'скрыты', 'скрыты')}`} · <button type="button" className="pf-link" onClick={() => setShowCarry((v) => !v)}>{showCarry ? 'Скрыть' : 'Показать'}</button></span>
           )}
           {facet.noDate > 0 && (
-            <span>Без срока: {facet.noDate} · <button type="button" className="pf-link" onClick={() => setShowNoDate((v) => !v)}>{showNoDate ? 'Скрыть' : 'Показать'}</button></span>
+            <span>{showNoDate
+              ? `В списке ${facet.noDate} ${plural(facet.noDate, 'задача', 'задачи', 'задач')} без срока`
+              : `${facet.noDate} ${plural(facet.noDate, 'задача', 'задачи', 'задач')} без срока не ${plural(facet.noDate, 'попала', 'попали', 'попали')} в период`} · <button type="button" className="pf-link" onClick={() => setShowNoDate((v) => !v)}>{showNoDate ? 'Скрыть' : 'Показать'}</button></span>
           )}
-          {!!query && <span>Ищем в выбранном периоде · <button type="button" className="pf-link" onClick={() => setPeriod((p) => ({ ...p, kind: 'all' }))}>Искать за всё время</button></span>}
+          {!!query && period.kind !== 'all' && <span>{searchScope(period)} · <button type="button" className="pf-link" onClick={() => setPeriod((p) => ({ ...p, kind: 'all' }))}>Искать за всё время</button></span>}
         </div>
       )}
 
@@ -611,8 +625,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     const on = presetOn(id) && !pick;
     if (id === 'day' || id === 'week' || id === 'month') return periodLabel(on ? period : { ...PERIOD0, kind: id });
     if (id === 'prevMonth') return periodLabel({ ...PERIOD0, kind: 'month', anchor: PREV_MONTH });
-    if (id === 'custom') return period.kind === 'custom' && !pick && rangeOf(period) ? periodLabel(period) : 'Начало и конец в календаре';
-    return 'Без ограничений по датам';
+    if (id === 'custom') return period.kind === 'custom' && !pick && rangeOf(period) ? periodLabel(period) : 'Любые даты';
+    return 'Все встречи и задачи';
   };
   const PRESETS: { id: Preset; label: string; sep?: boolean }[] = [
     { id: 'day', label: 'День' }, { id: 'week', label: 'Неделя' }, { id: 'month', label: 'Месяц' }, { id: 'prevMonth', label: 'Прошлый месяц' },
@@ -654,9 +668,9 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     setPeriod((p) => ({ ...p, anchor: clicked }));
     setPeriodMenu(null);
   };
-  const hint = picking ? (pick?.from && !pick?.to ? 'Теперь выберите конец' : 'Выберите начало периода')
+  const hint = picking ? (pick?.from && !pick?.to ? 'Выберите дату окончания' : 'Выберите дату начала')
     : period.kind === 'day' ? 'Выберите день' : period.kind === 'week' ? 'Выберите неделю'
-    : period.kind === 'month' ? 'Выберите месяц' : 'Выберите начало периода';
+    : period.kind === 'month' ? 'Выберите месяц' : 'Выберите дату начала';
   const periodPop = periodMenu && createPortal(
     <div className="pf-cpop pf-period-pop pf-pcal" role="dialog" aria-label="Период списка" style={{ left: Math.max(8, Math.min(periodMenu.x, window.innerWidth - 600)), top: periodMenu.y }}>
       <div className="pf-pcal-side" role="radiogroup" aria-label="Период">
@@ -682,7 +696,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
           <InfoTooltip type="info" size={16} position="bottomRight" info={DATE_RULE} />
         </div>
         <DateRangeFinance key={calKey} ctrl={calCtrl} months={1} locale={ru as Locale}
-          editableDateInputs dateDisplayFormat="dd.MM.yyyy" startDatePlaceholder="Начало" endDatePlaceholder="Конец"
+          editableDateInputs dateDisplayFormat="dd.MM.yyyy" startDatePlaceholder="ДД.ММ.ГГГГ" endDatePlaceholder="ДД.ММ.ГГГГ"
           data={calRange ? { startDate: calRange[0] ? isoToDate(calRange[0]) : undefined, endDate: calRange[1] ? isoToDate(calRange[1]) : undefined } : undefined}
           onChange={onCal} />
       </div>
