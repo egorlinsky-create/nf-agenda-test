@@ -3,6 +3,7 @@
 import { IAgenda } from '@finance/personal-account/connectors/agenda/types';
 import { useStyles } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/AgendaItemDetails/AgendaItemDetails.styles';
 import cl from 'classnames';
+import { useLabels } from './meetingLabels';
 import type { PersonField } from './AgendaPeopleField';
 import {
   EditFieldDate,
@@ -28,7 +29,6 @@ import { Tag } from '@finance/toolkit/tag';
 import {
   getActivityTypeMeta,
   getActivityTypeOptions,
-  getMeetingContentTypeOptions,
 } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/constants/activityMeta';
 import {
   PRESENTATION_URL_MAX_LENGTH,
@@ -149,7 +149,9 @@ export const AgendaItemDetails = ({
   const decisionsRowRef = useRef<HTMLDivElement>(null);
 
   const typeOptions = useMemo(() => getActivityTypeOptions(t), [t]);
-  const contentTypeOptions = useMemo(() => getMeetingContentTypeOptions(t), [t]);
+  // 08.12: «Содержание встречи» — метки (базовые + свои, UI-2026 15698:30701)
+  const labels = useLabels();
+  const contentTypeOptions = useMemo(() => labels.map((l) => ({ label: l.name, value: l.id })), [labels]);
   const validatePresentationUrl = useMemo(
     () => httpUrl(t('Введите корректную ссылку (http:// или https://)')),
     [t]

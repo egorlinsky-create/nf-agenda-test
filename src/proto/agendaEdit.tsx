@@ -16,6 +16,7 @@ export const emitEdit = (id: number, patch: EditPatch) =>
 
 let directory: any[] = [];
 export const setDirectory = (users: any[]) => { directory = users; };
+export const getDirectory = () => directory;
 
 export const applyEdit = (a: any, p?: EditPatch) => {
   if (!p) return a;

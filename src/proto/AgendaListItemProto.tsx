@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import cl from 'classnames';
+import { labelTags } from './meetingLabels';
 import {
   UserLogo, Badge, BadgeColor,
 } from '@finance/toolkit/lib';
@@ -27,7 +28,6 @@ import {
 import {
   getActivityStatusMeta,
   getActivityTypeMeta,
-  getMeetingContentTypeTags,
 } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/constants/activityMeta';
 import { useIsRecentlyCreated } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/AgendaList/AgendaListItem/useIsRecentlyCreated';
 
@@ -81,7 +81,7 @@ export const AgendaListItem = ({
   );
 
   const contentTypeTags = useMemo(
-    () => (isMeeting ? getMeetingContentTypeTags(meeting?.contentTypes, t) : []),
+    () => (isMeeting ? labelTags(meeting?.contentTypes) : []),
     [isMeeting, meeting?.contentTypes, t]
   );
 

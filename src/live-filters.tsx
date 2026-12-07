@@ -152,15 +152,22 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   }, []);
   setDirectory(users);
   const all = useMemo(() => [...added, ...data].map((a) => applyEdit(a, edits[a.common.id])), [added, data, edits]);
-  const addActivity = async ({ type, title, date, contentTypes }: any) => {
+  // 08.12: быстрое создание по макетам UI-2026 — ответственный и статус у задачи (15415:7066, 15530:19028), метки у встречи
+  // Статус не выбран: только название → Черновик; есть дата → В работе; ответственный без даты → Запланирована. Выполнена: дата = факт и план
+  const addActivity = async ({ type, title, date, contentTypes, responsible, status, cancelReason }: any) => {
     const me = users.find((u) => u.kratosId === ME);
     const isMeeting = type === 'meeting';
     const start = date ? format(date, isMeeting ? "yyyy-MM-dd'T'HH:mm:ss" : 'yyyy-MM-dd') : null;
+    const st = isMeeting ? 'planned' : status ?? (start ? 'in_progress' : responsible ? 'planned' : 'draft');
+    const done = st === 'completed';
+    const open = !['completed', 'cancelled'].includes(st);
+    const diff = start ? Math.round((+isoToDate(start.slice(0, 10)) - +DEMO_TODAY) / 864e5) : null;
+    const overdue = !isMeeting && open && diff != null && diff < 0;
     setAdded((prev) => [{
-      common: { id: 1000 + prev.length, type, status: 'planned', workType: 'client', title, customerId: 1, createdBy: me, createdAt: new Date().toISOString(), decisions: [], participants: isMeeting ? [me] : [] },
-      task: isMeeting ? null : { responsible: me, plannedDueDate: start, participants: [] },
+      common: { id: 1000 + prev.length, type, status: st, workType: 'client', title, customerId: 1, createdBy: me, createdAt: new Date().toISOString(), decisions: [], participants: isMeeting ? [me] : [], ...(st === 'cancelled' ? { cancellationReason: cancelReason || 'Причина не указана' } : {}) },
+      task: isMeeting ? null : { responsible: responsible ?? null, plannedDueDate: start, ...(done ? { actualDueDate: start } : {}), participants: [] },
       meeting: isMeeting ? { participants: [me], meetingStartAt: start, meetingEndAt: null, contentTypes } : null,
-      indicators: { displayDate: start, displayDateType: 'planned', isOverdue: false, overdueDays: 0, daysLeft: null, dateChangesCount: 0, checklist: null, comments: null },
+      indicators: { displayDate: start, displayDateType: done ? 'actual' : 'planned', isOverdue: overdue, overdueDays: overdue ? -diff! : 0, daysLeft: open && diff != null && diff >= 0 ? diff : null, dateChangesCount: 0, checklist: null, comments: null },
       isNew: true, methods: {},
     }, ...prev]);
   };

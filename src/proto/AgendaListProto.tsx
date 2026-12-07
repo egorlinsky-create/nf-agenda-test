@@ -5,12 +5,13 @@ import { SortableContext, arrayMove, horizontalListSortingStrategy, sortableKeyb
 import { format } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import cl from 'classnames';
+import { labelTags } from './meetingLabels';
 import { Tag } from '@finance/toolkit/tag';
 import { UserLogo, Badge, BadgeColor } from '@finance/toolkit/lib';
 import { InfoTooltip } from '@finance/toolkit/info-tooltip';
 import { DATE_TIME_UI_FORMAT, DATE_UI_FORMAT, getDate, getDayText, getFullName } from '@finance/utils';
 import { AgendaList as CardsList } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/AgendaList/AgendaList';
-import { getActivityTypeMeta, getMeetingContentTypeTags } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/constants/activityMeta';
+import { getActivityTypeMeta } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/constants/activityMeta';
 import { Button, IButton } from '@finance/toolkit/button';
 import { Settings } from '@finance/icons';
 import { useAgendaView } from './agendaView';
@@ -213,7 +214,7 @@ const Row = ({ activity, order, markOf }: { activity: any; order: ColumnKey[]; m
     />
   ) : null;
   const planDue = !isMeeting ? fmt(common.status === 'postponed' ? task?.returnDate : task?.plannedDueDate, false) : null;
-  const tags: any[] = isMeeting ? getMeetingContentTypeTags(meeting?.contentTypes, t) : [];
+  const tags: any[] = isMeeting ? labelTags(meeting?.contentTypes) : [];
   const checklist = indicators.checklist && indicators.checklist.total > 0 ? `${indicators.checklist.completed} из ${indicators.checklist.total}` : null;
   const comments = indicators.comments?.unreadCount ? String(indicators.comments.unreadCount) : null;
   const inactive = common.status === 'completed' || common.status === 'cancelled';

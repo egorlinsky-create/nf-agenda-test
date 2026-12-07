@@ -90,3 +90,24 @@ button.pt-head { cursor: grab; touch-action: manipulation;
 .pt-menu-item:hover:not(:disabled), .pt-menu-item:focus-visible { background: #F1F5F9; outline: none; }
 .pt-menu-item:disabled { color: #94A3B8; cursor: default; }
 .pt-menu-note { margin: 0; padding: 4px 12px 8px; font-size: 14px; line-height: 20px; color: #64748B; }
+
+/* 08.12: чипы быстрого создания — Ответственный, Статус, метки «Содержание встречи» (UI-2026 15415:7066, 15530:19028, 15698:30701) */
+.pa-chip.pa-chip { max-width: 240px; }
+.pa-chip.is-open.is-open { background: var(--c-tagColorBgNeutral, #E2E8F0); }
+.pa-chip .pa-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pa-pop.pa-pop { padding: 8px; gap: 4px; }
+.pa-pop-search { padding: 0 0 4px; }
+.pa-pop-list { display: flex; flex-direction: column; max-height: 264px; overflow-y: auto; }
+.pa-opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14px; line-height: 20px; color: var(--c-inputColorTextPrimaryDefault, #1E293B); text-align: left; cursor: pointer; }
+.pa-opt:hover, .pa-opt:focus-visible { background: var(--c-dropdownColorBgHover, #F1F5F9); outline: none; }
+.pa-opt.on { font-weight: 500; }
+.pa-opt-person { min-height: 48px; }
+.pa-opt-body { display: flex; flex-direction: column; min-width: 0; }
+.pa-opt-body small { font-size: 12px; line-height: 16px; color: #64748B; }
+.pa-opt-muted { color: #64748B; }
+.pa-opt-create { color: var(--c-linkColorTextPrimaryDefault, #5B5FC7); }
+.pa-opt-check { padding: 6px 8px; cursor: default; }
+.pa-opt-check label { width: 100%; justify-content: flex-start; }
+.pa-opt-sep { height: 1px; margin: 4px 0; background: #E2E8F0; }
+.pa-opt-empty { padding: 8px; font-size: 14px; color: #64748B; }
+.pa-pop-note { padding: 4px 8px 0; font-size: 12px; line-height: 16px; color: #64748B; }

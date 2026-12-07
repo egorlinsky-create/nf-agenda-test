@@ -1,4 +1,5 @@
 // ПРОТОТИП: копия AgendaAddItem из C:/NF (только чтение) + подсказка про название. Подключается через protoSwap в vite.config.mjs
+// 08.12: у задачи чипы «Ответственный» и «Статус» (UI-2026 15415:7066, 15530:19028), у встречи — метки «Содержание встречи» (15698:30701)
 import { useTranslation } from 'react-i18next';
 import { useStyles } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/AgendaAddItem/AgendaAddItem.styles';
 import './agenda-views.scss';
@@ -6,8 +7,8 @@ import { Button, IButton } from '@finance/toolkit/button';
 import { TabsMini } from '@finance/toolkit/tabs-mini';
 import { Important, Plus } from '@finance/icons';
 import { DateSelector } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/DateSelector/DateSelector';
-import { MeetingContentSelector } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/MeetingContentSelector/MeetingContentSelector';
-import type { IAgenda } from '@finance/personal-account/connectors/agenda/types';
+import { LabelsChip, ResponsibleChip, StatusChip, type NewStatus } from './AddItemChips';
+import { getDirectory } from './agendaEdit';
 import { useTrackPersonalAccountGoal } from '@finance/personal-account/utils/analytics';
 import {
   useEffect, useMemo, useRef, useState,
@@ -22,7 +23,10 @@ export type AgendaAddItemPayload = {
   type: AddItemType;
   title: string;
   date?: Date;
-  contentTypes?: IAgenda.MeetingContentType[];
+  contentTypes?: string[];
+  responsible?: any | null;
+  status?: NewStatus | null;
+  cancelReason?: string;
 };
 
 interface IProps {
@@ -45,7 +49,10 @@ export const AgendaAddItem = ({
   const [activeType, setActiveType] = useState<AddItemType>('task');
   const [content, setContent] = useState('');
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
-  const [contentTypes, setContentTypes] = useState<IAgenda.MeetingContentType[]>([]);
+  const [contentTypes, setContentTypes] = useState<string[]>([]);
+  const [responsible, setResponsible] = useState<any | null>(null);
+  const [status, setStatus] = useState<NewStatus | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   // ПРОТОТИП: ошибку показываем только после попытки добавить («Добавить» или Enter), выбор даты или типа её не вызывает (NN/g: без преждевременных ошибок)
   const [touched, setTouched] = useState(false);
@@ -105,6 +112,9 @@ export const AgendaAddItem = ({
     setContent('');
     setSelectedDate(undefined);
     setContentTypes([]);
+    setResponsible(null);
+    setStatus(null);
+    setCancelReason('');
     setTouched(false);
   };
 
@@ -146,6 +156,9 @@ export const AgendaAddItem = ({
         title: normalizedTitle,
         date: selectedDate,
         contentTypes: activeType === 'meeting' ? contentTypes : undefined,
+        responsible: activeType === 'task' ? responsible : undefined,
+        status: activeType === 'task' ? status : undefined,
+        cancelReason: activeType === 'task' && status === 'cancelled' ? cancelReason : undefined,
       });
       resetForm();
     } catch {
@@ -209,12 +222,14 @@ export const AgendaAddItem = ({
               onClose={focusTitleField}
             />
           </div>
+          {activeType === 'task' && (
+            <>
+              <ResponsibleChip users={getDirectory()} value={responsible} onChange={setResponsible} onClose={focusTitleField} />
+              <StatusChip value={status} onChange={(s, reason) => { setStatus(s); setCancelReason(reason ?? ''); }} onClose={focusTitleField} />
+            </>
+          )}
           {activeType === 'meeting' && (
-            <MeetingContentSelector
-              value={contentTypes}
-              onChange={setContentTypes}
-              onClose={focusTitleField}
-            />
+            <LabelsChip value={contentTypes} onChange={setContentTypes} onClose={focusTitleField} />
           )}
         </div>
 
