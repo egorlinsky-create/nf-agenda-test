@@ -249,8 +249,9 @@
 /* 07.12: активный пункт — как в Tabs ДС (toolkit/tabs: activeTabIndicator) */
 .pf-panel .pf-seg-thumb, .pf-chip-pop .pf-seg-thumb { background: var(--c-tabColorBgDefault); box-shadow: inset 0 0 0 1px var(--c-tabColorBorderPrimaryDefault); } /* как Tabs ДС: белый индикатор с обводкой tabColorBorderPrimaryDefault, без тени */
 .pf-panel .pf-seg-item.on, .pf-chip-pop .pf-seg-item.on { color: var(--c-tabColorTextActive); }
-.pf-panel .pf-seg, .pf-chip-pop .pf-seg { background: var(--c-dropDownColorBgNeutralHover, #F1F5F9); box-shadow: none; border-radius: 10px; }
-.pf-panel .pf-seg-item, .pf-chip-pop .pf-seg-item { height: 36px; }
+.pf-panel .pf-seg, .pf-chip-pop .pf-seg { background: var(--c-tabColorBgBordered); box-shadow: inset 0 0 0 1px var(--c-tabColorBorderNeutral); border-radius: 12px; } /* Tabs ДС: контейнер с обводкой */
+.pf-panel .pf-seg-item, .pf-chip-pop .pf-seg-item { height: 40px; border-radius: 12px; }
+.pf-panel .pf-seg-thumb, .pf-chip-pop .pf-seg-thumb { border-radius: 12px; }
 
 /* v23: срезы-вкладки и строка фильтров */
 .pf-views { display: flex; gap: 4px; border-bottom: 1px solid var(--c-cellColorBorderNeutralDefault); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
