@@ -464,3 +464,19 @@
 /* в прототипе «сегодня» — демо-дата 10.11.2026, поэтому реальную текущую дату календаря ДС не выделяем */
 .pf-pcal .nfDateP-column_now .nfDateP-column__inner { background: none; box-shadow: none; color: inherit; font-weight: inherit; }
 @media (prefers-reduced-motion: reduce) { .pf-pp { transition: none; } }
+
+/* v29 (08.12): контрол периода по размеру как кнопки тулбара — высота 40, радиус 12, фон Secondary-кнопки ДС; стрелки внутри одного блока */
+.pf-period { gap: var(--n-inputSpacing2x); margin-left: 0; }
+.pf-period-box { display: inline-flex; align-items: center; height: 40px; border-radius: 12px; background: var(--c-buttonColorBgSecondaryDefault); overflow: hidden; }
+.pf-period-box .pf-period-btn { height: 40px; padding: 0 var(--n-inputSpacing3x); gap: var(--n-inputSpacing2x); border: 0; border-radius: 0; background: none; font-weight: 500;
+  color: var(--c-buttonColorTextSecondaryDefault);
+  .pf-field-chev path { fill: var(--c-buttonColorIconSecondaryDefault); }
+  &:hover { background: var(--c-buttonColorBgSecondaryHover); }
+  &.open { background: var(--c-buttonColorBgSecondaryActive); }
+  &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: -2px; } }
+.pf-period-box .pf-period-range { font-weight: 500; }
+.pf-period-box .pf-period-arrow { width: 40px; height: 40px; border-radius: 0;
+  path { fill: var(--c-buttonColorIconSecondaryDefault); }
+  &:hover { background: var(--c-buttonColorBgSecondaryHover); }
+  &:focus-visible { outline-offset: -2px; } }
+.pf-period > .pf-link { margin-left: var(--n-inputSpacingX); }

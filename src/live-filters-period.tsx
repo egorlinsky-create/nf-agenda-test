@@ -501,17 +501,19 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
             ]} />
         </div>
         <div className="pf-period" role="group" aria-label="Период списка">
+          <span className="pf-period-box">
           {['day', 'week', 'month'].includes(period.kind) && (
             <button type="button" className="pf-period-arrow" aria-label={PREV_LABEL[period.kind]} title={PREV_LABEL[period.kind]} onClick={() => setPeriod((p) => shiftPeriod(p, -1))}><DownOutlined width={12} height={12} /></button>
           )}
           <button type="button" className={cl('pf-period-btn', { open: !!periodMenu })} aria-haspopup="dialog" aria-expanded={!!periodMenu}
-            onClick={(e) => { if (periodMenu) { setPeriodMenu(null); return; } const r = e.currentTarget.getBoundingClientRect(); setPeriodMenu({ x: r.left, y: r.bottom + 4 }); }}>
+            onClick={(e) => { if (periodMenu) { setPeriodMenu(null); return; } const r = (e.currentTarget.parentElement ?? e.currentTarget).getBoundingClientRect(); setPeriodMenu({ x: r.left, y: r.bottom + 4 }); }}>
             <span className="pf-period-range" aria-label={`Период: ${PKIND_LABEL[period.kind]}, ${period.kind === 'all' ? 'без ограничений' : periodLabel(period)}`}>{period.kind === 'all' ? 'За всё время' : periodLabel(period)}</span>
             <span className="pf-field-chev"><DownOutlined width={12} height={12} /></span>
           </button>
           {['day', 'week', 'month'].includes(period.kind) && (
             <button type="button" className="pf-period-arrow next" aria-label={NEXT_LABEL[period.kind]} title={NEXT_LABEL[period.kind]} onClick={() => setPeriod((p) => shiftPeriod(p, 1))}><DownOutlined width={12} height={12} /></button>
           )}
+          </span>
           {['day', 'week', 'month'].includes(period.kind) && !isCurrent && (
             <button type="button" className="pf-link" onClick={() => setPeriod((p) => ({ ...p, anchor: TODAY_ISO }))}>Сегодня</button>
           )}
