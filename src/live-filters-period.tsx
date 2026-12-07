@@ -16,6 +16,7 @@ import { ArrowSort, Check, Close, DownOutlined, FilterAdjust, SearchOutlined } f
 import { Button, ButtonGroup, IButton } from '@finance/toolkit/button';
 import { Checkbox, UserLogo } from '@finance/toolkit/lib';
 import { DatePickerFinance, DateRangeFinance, ControllerRange } from '@finance/toolkit/date-picker-finance';
+import { InfoTooltip } from '@finance/toolkit/info-tooltip';
 import { FinalSelect } from '@finance/toolkit/final-select';
 import { ViewCards, ViewTable } from './proto/ViewIcons';
 import { applyEdit, setDirectory, type EditPatch } from './proto/agendaEdit';
@@ -86,13 +87,25 @@ const shiftPeriod = (p: Period, dir: 1 | -1): Period => {
   return p;
 };
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
+// свой период — как неделя: «4–18 ноября», «28 окт – 5 ноя», через год — «28 дек 2026 – 5 янв 2027»; год не пишем, если он демо-текущий
+const rangeText = (from: string, to: string) => {
+  const f = from ? isoToDate(from) : null; const t = to ? isoToDate(to) : null;
+  const yr = (d: Date) => (d.getFullYear() === DEMO_TODAY.getFullYear() ? '' : ` ${d.getFullYear()}`);
+  if (f && !t) return `с ${format(f, 'd MMMM', { locale: ru })}${yr(f)}`;
+  if (!f && t) return `по ${format(t, 'd MMMM', { locale: ru })}${yr(t)}`;
+  if (!f || !t) return '';
+  if (from === to) return `${format(f, 'd MMMM', { locale: ru })}${yr(f)}`;
+  if (f.getFullYear() !== t.getFullYear()) return `${format(f, 'd MMM yyyy', { locale: ru })} – ${format(t, 'd MMM yyyy', { locale: ru })}`;
+  if (f.getMonth() === t.getMonth()) return `${f.getDate()}–${format(t, 'd MMMM', { locale: ru })}${yr(t)}`;
+  return `${format(f, 'd MMM', { locale: ru })} – ${format(t, 'd MMM', { locale: ru })}${yr(t)}`;
+};
 const periodLabel = (p: Period) => {
   const r = rangeOf(p);
   if (!r) return p.kind === 'custom' ? 'Выберите даты' : 'Без ограничения по датам';
   const [f, t] = r.map(isoToDate);
   if (p.kind === 'day') return `${p.anchor === TODAY_ISO ? 'Сегодня' : cap(format(f, 'EEEEEE', { locale: ru }))}, ${format(f, 'd MMMM', { locale: ru })}`;
   if (p.kind === 'month') return cap(format(f, 'LLLL yyyy', { locale: ru }));
-  if (p.kind === 'custom') return `${p.from ? dmy(p.from) : '…'} – ${p.to ? dmy(p.to) : '…'}`;
+  if (p.kind === 'custom') return rangeText(p.from, p.to);
   return f.getMonth() === t.getMonth() ? `${f.getDate()}–${format(t, 'd MMMM', { locale: ru })}` : `${format(f, 'd MMM', { locale: ru })} – ${format(t, 'd MMM', { locale: ru })}`;
 };
 // «актуальная дата» записи для периода (Г1)
@@ -629,9 +642,9 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     setPeriod((p) => ({ ...p, anchor: clicked }));
     setPeriodMenu(null);
   };
-  const hint = picking ? (pick?.from && !pick?.to ? 'Теперь выберите конец периода' : 'Выберите начало периода')
-    : period.kind === 'day' ? 'Нажмите на день' : period.kind === 'week' ? 'Нажмите на день — выберется его неделя'
-    : period.kind === 'month' ? 'Нажмите на день — выберется его месяц' : 'Нажмите на день, чтобы задать свой период';
+  const hint = picking ? (pick?.from && !pick?.to ? 'Теперь выберите конец' : 'Выберите начало периода')
+    : period.kind === 'day' ? 'Выберите день' : period.kind === 'week' ? 'Выберите неделю'
+    : period.kind === 'month' ? 'Выберите месяц' : 'Выберите начало периода';
   const periodPop = periodMenu && createPortal(
     <div className="pf-cpop pf-period-pop pf-pcal" role="dialog" aria-label="Период списка" style={{ left: Math.max(8, Math.min(periodMenu.x, window.innerWidth - 600)), top: periodMenu.y }}>
       <div className="pf-pcal-side" role="radiogroup" aria-label="Период">
@@ -652,12 +665,14 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         })}
       </div>
       <div className="pf-pcal-main" translate="no">
-        <div className="pf-pcal-hint" role="status">{hint}</div>
+        <div className="pf-pcal-head">
+          <span className="pf-pcal-hint" role="status">{hint}</span>
+          <InfoTooltip type="info" size={16} position="bottomRight" info={DATE_RULE} />
+        </div>
         <DateRangeFinance key={calKey} ctrl={calCtrl} months={1} locale={ru as Locale}
           editableDateInputs={picking} dateDisplayFormat="dd.MM.yyyy" startDatePlaceholder="Начало" endDatePlaceholder="Конец"
           data={calRange ? { startDate: calRange[0] ? isoToDate(calRange[0]) : undefined, endDate: calRange[1] ? isoToDate(calRange[1]) : undefined } : undefined}
           onChange={onCal} />
-        <div className="pf-period-rule">{DATE_RULE}</div>
       </div>
     </div>,
     document.body,

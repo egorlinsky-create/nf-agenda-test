@@ -458,8 +458,8 @@
 .pf-pp-check { display: inline-flex; flex: none; path { fill: var(--c-dropDownColorIconPrimaryDefault); } }
 .pf-pp-sep { height: 1px; margin: var(--n-dropDownSpacingX) var(--n-dropDownSpacing2x); background: var(--c-dropDownColorBorderDefault); }
 .pf-pcal-main { display: flex; flex-direction: column; gap: var(--n-dropDownSpacing2x); width: 312px; box-sizing: border-box; padding: var(--n-dropDownSpacing3x) var(--n-dropDownSpacing4x); }
-.pf-pcal-hint { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--c-dropDownColorTextDefault); }
-.pf-pcal-main .pf-period-rule { margin-top: auto; padding-top: var(--n-dropDownSpacing2x); border-top: 1px solid var(--c-dropDownColorBorderDefault); }
+.pf-pcal-head { display: flex; align-items: center; justify-content: space-between; gap: var(--n-dropDownSpacing2x); min-height: 20px; }
+.pf-pcal-hint { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--c-dropDownColorTextDefault); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* в прототипе «сегодня» — демо-дата 10.11.2026, поэтому реальную текущую дату календаря ДС не выделяем */
 .pf-pcal .nfDateP-column_now .nfDateP-column__inner { background: none; box-shadow: none; color: inherit; font-weight: inherit; }
 @media (prefers-reduced-motion: reduce) { .pf-pp { transition: none; } }
