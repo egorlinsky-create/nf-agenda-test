@@ -24,9 +24,6 @@ import { LiveFilters, makeDemo } from './live-filters';
 import { LiveFilters as LiveFiltersPeriod } from './live-filters-period';
 const V = new URLSearchParams(location.search).get('v');
 const PERIOD_V = V === 'period';
-// версия «Период + простая панель» (08.12): ?scene=agenda-live&v=min
-import { LiveFilters as LiveFiltersMin } from './live-filters-min';
-const MIN_V = V === 'min';
 import { CardLiveScene } from './proto/CardLive';
 import { AgendaNotifBell } from './proto/AgendaNotifs';
 
@@ -372,7 +369,7 @@ export const isProtoScene = (scene: string) => /^(flt-|card-|notif|agenda-)/.tes
 export const ProtoContent = ({ scene }: { scene: string }) => (
   <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'stretch', gap: 16, width: '100%', height: '100%', minHeight: 0 }}>
     <div style={{ flex: '1 1 540px', minWidth: 540, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      {scene === 'flt-live' || scene === 'agenda-live' ? (MIN_V ? <LiveFiltersMin {...DEMO_ALL} /> : PERIOD_V ? <LiveFiltersPeriod {...DEMO_ALL} /> : <LiveFilters {...DEMO_ALL} />) : <ListScene scene={scene.startsWith('flt-') ? scene : 'flt-quick'} />}
+      {scene === 'flt-live' || scene === 'agenda-live' ? (PERIOD_V ? <LiveFiltersPeriod {...DEMO_ALL} /> : <LiveFilters {...DEMO_ALL} />) : <ListScene scene={scene.startsWith('flt-') ? scene : 'flt-quick'} />}
     </div>
     {scene === 'agenda-live'
       // справа вместо «План / Статистика» — панель фильтров (её рисует LiveFilters через портал), открывается иконкой в тулбаре

@@ -423,7 +423,7 @@
 .pf-period-rule { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }
 .pf-side .pf-hint-line { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }
 
-/* v26 (08.12): ?v=min — та же панель, но плоская: без рамок у полей, без заголовков разделов, линии между строками. Только токены ДС */
+/* v26 (08.12): версия «Период» — панель плоская: без рамок у полей, без заголовков разделов, линии между строками. Только токены ДС */
 .pf-min .pf-panel-head { border-bottom: 0; padding-bottom: var(--n-cardSpacing2x); }
 .pf-min.pf-side .pf-panel-body { padding: 0 var(--n-cardSpacing4x) var(--n-cardSpacing4x); gap: 0; }
 .pf-acc { flex-shrink: 0; border-top: 1px solid var(--c-cellColorBorderNeutralDefault); }

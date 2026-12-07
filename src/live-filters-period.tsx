@@ -1,3 +1,5 @@
+// 08.12 (v26): панель фильтров упрощена — плоские аккордеоны без рамок внутри, разделители-линии, значение в заголовке только когда выбрано
+// (рефы: Linear, Attio, Baymard). Прежняя панель с разделами и полями в рамках — тег period-v1.
 // ВЕРСИЯ «ПЕРИОД» 07.12 (v25, отдельный файл; основной вариант — live-filters.tsx). Период — контекст списка в тулбаре: день / неделя / месяц / свой / всё время.
 // Правило попадания (Г1): открытая задача — по плановому сроку, отложенная — по дате возврата, выполненная/отменённая — по факту, встреча — по дате встречи.
 // ПРОТОТИП 04.12 (v24): фильтры «План встреч и задач» ЛК клиента — панель справа по варианту, который понравился команде
@@ -26,7 +28,7 @@ import { uxState, onUxReset } from './uxlab/bus';
 type Tab = 'all' | 'task' | 'meeting';
 // «До выполнения» — значения из варианта команды
 type Due = 'any' | 'today' | '7' | '30';
-type Field = 'taskStatus' | 'meetingStatus' | 'owner' | 'participant';
+type Field = 'kind' | 'taskStatus' | 'meetingStatus' | 'owner' | 'participant';
 type Panel = { kind: Tab; statuses: string[]; owners: string[]; participants: string[]; from: string; to: string; overdue: boolean; due: Due };
 const EMPTY: Panel = { kind: 'all', statuses: [], owners: [], participants: [], from: '', to: '', overdue: false, due: 'any' };
 const ME = '5';
@@ -238,8 +240,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   }, []);
   useEffect(() => { window.dispatchEvent(new CustomEvent('proto:overdue-state', { detail: f.overdue })); }, [f.overdue]);
   // раскрытые поля запоминаются; по умолчанию все свёрнуты, как в варианте команды
-  const FIELD_KEY = 'nf-proto-filter-fields';
-  const [openF, setOpenF] = useState<Field[]>(() => { try { const v = JSON.parse(localStorage.getItem(FIELD_KEY) ?? 'null'); if (Array.isArray(v)) return v as Field[]; } catch (e) { /* нет доступа */ } return []; });
+  const FIELD_KEY = 'nf-proto-min-fields';
+  const [openF, setOpenF] = useState<Field[]>(() => { try { const v = JSON.parse(localStorage.getItem(FIELD_KEY) ?? 'null'); if (Array.isArray(v)) return v as Field[]; } catch (e) { /* нет доступа */ } return ['kind', 'taskStatus', 'meetingStatus']; });
   useEffect(() => { try { localStorage.setItem(FIELD_KEY, JSON.stringify(openF)); } catch (e) { /* без сохранения */ } }, [openF]);
   const toggleF = (k: Field) => setOpenF((o) => (o.includes(k) ? o.filter((x) => x !== k) : [...o, k]));
   const [peopleQ, setPeopleQ] = useState<Record<string, string>>({});
@@ -305,17 +307,19 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const isApplied = f.kind !== 'all' || f.statuses.length > 0 || f.owners.length > 0 || f.participants.length > 0 || !!fPeriod || f.overdue || f.due !== 'any';
   const reset = () => { setF(EMPTY); setPeopleQ({}); };
 
-  // ---------- Поле-аккордеон: название слева, значение справа, раскрывается на месте ----------
+  // ---------- Аккордеон без рамки: строка-заголовок «Название · значение ⌄», тело раскрывается под ней; между строками — линия ----------
+  const EMPTY_VALS = ['Все', 'Все статусы', ''];
   const fieldBox = (k: Field, title: string, value: string, body: React.ReactNode) => {
     const on = openF.includes(k);
+    const set = !EMPTY_VALS.includes(value);
     return (
-      <div className={cl('pf-field', { open: on })} key={k}>
-        <button type="button" className="pf-field-head" aria-expanded={on} onClick={() => toggleF(k)}>
-          <span className="pf-field-title">{title}</span>
-          <span className="pf-field-val">{value}</span>
+      <div className={cl('pf-acc', { open: on, set })} key={k}>
+        <button type="button" className="pf-acc-head" aria-expanded={on} onClick={() => toggleF(k)}>
+          <span className="pf-acc-title">{title}</span>
+          {set && <span className="pf-acc-val">{value}</span>}
           <span className="pf-field-chev"><DownOutlined width={12} height={12} /></span>
         </button>
-        {on && <div className="pf-field-body">{body}</div>}
+        {on && <div className="pf-acc-body">{body}</div>}
       </div>
     );
   };
@@ -351,8 +355,11 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const dateOf = (iso: string) => (iso ? isoToDate(iso) : undefined);
   const isoOf = (d?: Date) => (d ? format(d, 'yyyy-MM-dd') : '');
   const kindBody = (
-    <Segmented<Tab> full size="s" ariaLabel="Тип деятельности" value={f.kind} onChange={setKind}
-      items={(['all', 'task', 'meeting'] as Tab[]).map((v) => ({ value: v, label: KIND_LABEL[v] }))} />
+    <div className="pf-copts" role="radiogroup" aria-label="Тип деятельности">
+      {(['all', 'task', 'meeting'] as Tab[]).map((v) => (
+        <button key={v} type="button" role="radio" aria-checked={f.kind === v} className={cl('pf-copt', { on: f.kind === v })} onClick={() => setKind(v)}>{KIND_LABEL[v]}</button>
+      ))}
+    </div>
   );
   const datesBody = (
     <div className="pf-dates" translate="no">
@@ -369,7 +376,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const overdueBody = <Checkbox className="pf-cb" checked={f.overdue} label="Только просроченные" onChange={() => setF((p) => ({ ...p, overdue: !p.overdue }))} />;
 
   const panel = (slot || open) && (
-    <div className={cl('pf-panel pf-side', { 'pf-dock': !!slot })} data-proto="filter-panel" role="region" aria-label="Фильтры">
+    <div className={cl('pf-panel pf-side pf-min', { 'pf-dock': !!slot })} data-proto="filter-panel" role="region" aria-label="Фильтры">
       <div className="pf-panel-head">
         <span className="pf-panel-title">Фильтры</span>
         <span className="pf-panel-actions">
@@ -378,23 +385,12 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         </span>
       </div>
       <div className="pf-panel-body">
-        <section className="pf-sec" aria-label="Тип и статус">
-          <div className="pf-sec-title">Тип и статус</div>
-          <div className="pf-label">Тип деятельности</div>
-          {kindBody}
-          {f.kind !== 'meeting' && statusField('task')}
-          {f.kind !== 'task' && statusField('meeting')}
-        </section>
-        <section className="pf-sec" aria-label="Люди">
-          <div className="pf-sec-title">Люди</div>
-          {peopleField('owner')}
-          {peopleField('participant')}
-        </section>
-        <section className="pf-sec" aria-label="Сроки">
-          <div className="pf-sec-title">Сроки</div>
-          {overdueBody}
-          <div className="pf-hint-line">Период выбирается в тулбаре над списком</div>
-        </section>
+        {fieldBox('kind', 'Тип деятельности', f.kind === 'all' ? '' : KIND_LABEL[f.kind], kindBody)}
+        {f.kind !== 'meeting' && statusField('task')}
+        {f.kind !== 'task' && statusField('meeting')}
+        {peopleField('owner')}
+        {peopleField('participant')}
+        <div className="pf-acc pf-acc-plain">{overdueBody}</div>
       </div>
     </div>
   );
