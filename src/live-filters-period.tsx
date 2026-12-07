@@ -15,7 +15,7 @@ import { SearchInput } from 'C:/NF/libs/personal-account/connectors/common/filte
 import { ArrowSort, Close, DownOutlined, FilterAdjust, SearchOutlined } from '@finance/icons';
 import { Button, ButtonGroup, IButton } from '@finance/toolkit/button';
 import { Checkbox, UserLogo } from '@finance/toolkit/lib';
-import { DatePickerFinance } from '@finance/toolkit/date-picker-finance';
+import { DatePickerFinance, DateRangeFinance, ControllerRange } from '@finance/toolkit/date-picker-finance';
 import { FinalSelect } from '@finance/toolkit/final-select';
 import { ViewCards, ViewTable } from './proto/ViewIcons';
 import { applyEdit, setDirectory, type EditPatch } from './proto/agendaEdit';
@@ -577,34 +577,73 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     du: { title: 'До выполнения', body: dueBody },
   };
   const popChip = pop && chips.find((c) => c.key === pop.key);
-  const choosePeriod = (kind: PKind) => {
-    setPeriod((p) => ({ ...p, kind, anchor: kind === 'custom' || kind === 'all' ? p.anchor : (p.kind === kind ? p.anchor : TODAY_ISO) }));
-    if (kind !== 'custom') setPeriodMenu(null);
+  // ---------- Меню периода (v27, 08.12): пресеты слева, календарь ДС (DateRangeFinance, 2 месяца) справа — как в Quicken, Bonsai, Shopify ----------
+  // Пресет задаёт шаг (день / неделя / месяц), клик по дню в календаре выбирает день / его неделю / его месяц. «Свой период» — два клика или ввод дат.
+  // Выбор завершён — меню закрывается; «Свой период» закрывается после второй даты.
+  const PREV_MONTH = isoD(new Date(DEMO_TODAY.getFullYear(), DEMO_TODAY.getMonth() - 1, 1));
+  const isPrevMonth = (p: Period) => p.kind === 'month' && p.anchor.slice(0, 7) === PREV_MONTH.slice(0, 7);
+  type Preset = 'day' | 'week' | 'month' | 'prevMonth' | 'custom' | 'all';
+  const PRESETS: { id: Preset; label: string; sub?: string }[] = [
+    { id: 'day', label: 'День', sub: periodLabel({ ...PERIOD0, kind: 'day' }) },
+    { id: 'week', label: 'Неделя', sub: periodLabel({ ...PERIOD0, kind: 'week' }) },
+    { id: 'month', label: 'Месяц', sub: periodLabel({ ...PERIOD0, kind: 'month' }) },
+    { id: 'prevMonth', label: 'Прошлый месяц', sub: periodLabel({ ...PERIOD0, kind: 'month', anchor: PREV_MONTH }) },
+    { id: 'custom', label: 'Свой период' },
+    { id: 'all', label: 'За всё время' },
+  ];
+  const presetOn = (id: Preset) => (id === 'prevMonth' ? isPrevMonth(period) : id === 'month' ? period.kind === 'month' && !isPrevMonth(period) : period.kind === id);
+  const choosePreset = (id: Preset) => {
+    if (id === 'custom') {
+      // свой период начинается с того, что уже выбрано, — его видно в календаре и можно поправить
+      const r = period.kind === 'custom' ? [period.from, period.to] : (rangeOf(period) ?? ['', '']);
+      setPeriod((p) => ({ ...p, kind: 'custom', from: r[0], to: r[1] }));
+      return;
+    }
+    if (id === 'prevMonth') setPeriod((p) => ({ ...p, kind: 'month', anchor: PREV_MONTH }));
+    else setPeriod((p) => ({ ...p, kind: id, anchor: p.kind === id && !(id === 'month' && isPrevMonth(p)) ? p.anchor : TODAY_ISO }));
+    setPeriodMenu(null);
+  };
+  const calRange: [string, string] | null = period.kind === 'custom' ? (period.from || period.to ? [period.from, period.to] : null) : rangeOf(period);
+  // у «Своего периода» календарь не пересоздаётся — иначе теряется фокус в полях ввода
+  const calKey = period.kind === 'custom' ? 'custom' : `${period.kind}|${calRange?.join('|') ?? ''}`;
+  const calCtrl = useMemo(() => new ControllerRange(calRange?.[0] ? isoToDate(calRange[0]) : DEMO_TODAY), [calKey, !!periodMenu]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onCal = ({ startDate, endDate }: { startDate?: Date; endDate?: Date }) => {
+    const s = startDate ? isoD(startDate) : ''; const e = endDate ? isoD(endDate) : '';
+    if (period.kind === 'custom') {
+      const done = !!s && !!e && !(period.from && period.to);
+      setPeriod((p) => ({ ...p, from: s, to: e }));
+      if (done) setPeriodMenu(null);
+      return;
+    }
+    if (period.kind === 'all' || !calRange) { setPeriod((p) => ({ ...p, kind: 'custom', from: s || e, to: '' })); return; }
+    // день / неделя / месяц: какой день нажали — тот, что изменился относительно текущего интервала
+    const clicked = !s ? calRange[0] : !e ? calRange[1] : s !== calRange[0] ? s : e !== calRange[1] ? e : s;
+    setPeriod((p) => ({ ...p, anchor: clicked }));
+    setPeriodMenu(null);
   };
   const periodPop = periodMenu && createPortal(
-    <div className="pf-cpop pf-cpop-dates pf-period-pop" role="dialog" aria-label="Период списка" style={{ left: periodMenu.x, top: periodMenu.y }}>
-      <div className="pf-cpop-title">Период списка</div>
-      <div className="pf-copts" role="radiogroup" aria-label="Период">
-        {(['day', 'week', 'month', 'custom', 'all'] as PKind[]).map((k) => (
-          <button key={k} type="button" role="radio" aria-checked={period.kind === k} className={cl('pf-copt', { on: period.kind === k })} onClick={() => choosePeriod(k)}>
-            <span>{PKIND_LABEL[k]}</span>
-            {k !== 'custom' && k !== 'all' && <span className="pf-copt-sub">{periodLabel({ ...PERIOD0, kind: k })}</span>}
-          </button>
-        ))}
-      </div>
-      {period.kind === 'custom' && (
-        <div className="pf-dates" translate="no">
-          <label className="pf-date"><span className="pf-label-xs">Дата с</span>
-            <DatePickerFinance input locale={ru as Locale} dateDisplayFormat="dd.MM.yyyy" placeholder="ДД.ММ.ГГГГ" date={dateOf(period.from)} maxDate={dateOf(period.to)}
-              onChange={(d) => setPeriod((p) => ({ ...p, from: isoOf(d) }))} />
-          </label>
-          <label className="pf-date"><span className="pf-label-xs">Дата по</span>
-            <DatePickerFinance input locale={ru as Locale} dateDisplayFormat="dd.MM.yyyy" placeholder="ДД.ММ.ГГГГ" date={dateOf(period.to)} minDate={dateOf(period.from)}
-              onChange={(d) => setPeriod((p) => ({ ...p, to: isoOf(d) }))} />
-          </label>
+    <div className="pf-cpop pf-period-pop pf-pcal" role="dialog" aria-label="Период списка" style={{ left: Math.max(8, Math.min(periodMenu.x, window.innerWidth - 760)), top: periodMenu.y }}>
+      <div className="pf-pcal-side">
+        <div className="pf-copts" role="radiogroup" aria-label="Период">
+          {PRESETS.map((o) => (
+            <button key={o.id} type="button" role="radio" aria-checked={presetOn(o.id)} className={cl('pf-copt', { on: presetOn(o.id) })} onClick={() => choosePreset(o.id)}>
+              <span>{o.label}</span>
+              {o.sub && <span className="pf-copt-sub">{o.sub}</span>}
+            </button>
+          ))}
         </div>
-      )}
-      <div className="pf-cpop-foot pf-period-rule">{DATE_RULE}</div>
+      </div>
+      <div className="pf-pcal-main" translate="no">
+        <div className="pf-pcal-hint">
+          {period.kind === 'day' ? 'Нажмите на день' : period.kind === 'week' ? 'Нажмите на любой день — выберется его неделя' : period.kind === 'month' ? 'Нажмите на любой день — выберется его месяц'
+            : period.kind === 'custom' ? 'Выберите начало и конец периода' : 'Нажмите на день, чтобы начать свой период'}
+        </div>
+        <DateRangeFinance key={calKey} ctrl={calCtrl} months={2} viewNavsType="multi" locale={ru as Locale}
+          editableDateInputs={period.kind === 'custom'} dateDisplayFormat="dd.MM.yyyy" startDatePlaceholder="Начало" endDatePlaceholder="Конец"
+          data={calRange ? { startDate: calRange[0] ? isoToDate(calRange[0]) : undefined, endDate: calRange[1] ? isoToDate(calRange[1]) : undefined } : undefined}
+          onChange={onCal} />
+        <div className="pf-period-rule">{DATE_RULE}</div>
+      </div>
     </div>,
     document.body,
   );
