@@ -21,6 +21,7 @@ import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import type { Locale } from 'date-fns/locale/types';
 import { AgendaView, useAgendaView } from './proto/agendaView';
+import { uxState, onUxReset } from './uxlab/bus';
 
 type Tab = 'all' | 'task' | 'meeting';
 // «До выполнения» — значения из варианта команды
@@ -442,6 +443,16 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     ...(f.participants.length ? [{ key: 'pa', label: 'Участники', value: summary(peopleLabels(f.participants)), field: 'participant' as Field, remove: () => setF((p) => ({ ...p, participants: [] })) }] : []),
     ...(f.overdue ? [{ key: 'od', label: undefined, value: 'Только просроченные', remove: () => setF((p) => ({ ...p, overdue: false })) }] : []),
   ];
+
+  // uxlab: состояние экрана для тестирования и сброс к старту задания (без ?t= в адресе ничего не делает)
+  useEffect(() => {
+    uxState({ variant: 'B', kind: f.kind, statuses: f.statuses, owners: f.owners, participants: f.participants, from: f.from, to: f.to, overdue: f.overdue, periodKind: period.kind, periodFrom: range?.[0] ?? null, periodTo: range?.[1] ?? null, periodMenu: !!periodMenu, carryShown: showCarry, noDateShown: showNoDate,
+      active: chips.length, query, view, sort, panelOpen: open, chip: pop?.key ?? null, search: searchOpen, count: shown.length });
+  });
+  useEffect(() => onUxReset((s: any) => {
+    setF({ ...EMPTY, ...(s.filters ?? {}) }); setPeopleQ({}); setQuery(''); setSearchOpen(false); setPop(null); setOpen(false); setSort('due-asc'); setPeriod(s.period ?? PERIOD0); setPeriodMenu(null); setShowCarry(true); setShowNoDate(false);
+    if (s.view) setView(s.view);
+  }), []);
 
   const controls = (
     <div className="pf-controls">

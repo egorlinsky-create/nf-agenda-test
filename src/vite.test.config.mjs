@@ -15,7 +15,8 @@ const fontSwap = {
 const defaultScene = {
   name: 'default-scene',
   transformIndexHtml(html) {
-    const boot = "<script>(function(){var q=new URLSearchParams(location.search);if(!q.get('scene')){q.set('scene','agenda-live');history.replaceState(null,'','?'+q.toString()+location.hash);}})();</script>";
+    // в режиме теста (?t=) участник всегда начинает с чистого прототипа: убираем запомненные вид, период, ширины колонок
+    const boot = "<script>(function(){var q=new URLSearchParams(location.search);if(!q.get('scene')){q.set('scene','agenda-live');history.replaceState(null,'','?'+q.toString()+location.hash);}if(q.has('t')){try{Object.keys(localStorage).forEach(function(k){if(k.indexOf('nf-proto-')===0)localStorage.removeItem(k);});}catch(e){}}})();</script>";
     return html.replace('<title>real-render</title>', '<title>НФ · Встречи и задачи — прототип</title><meta name="robots" content="noindex">' + boot);
   },
 };
@@ -23,5 +24,9 @@ const defaultScene = {
 export default mergeConfig(base, {
   base: './',
   plugins: [fontSwap, defaultScene],
-  build: { outDir: path.resolve(import.meta.dirname, '../docs'), emptyOutDir: true, chunkSizeWarningLimit: 100000, sourcemap: false },
+  build: {
+    outDir: path.resolve(import.meta.dirname, '../docs'), emptyOutDir: true, chunkSizeWarningLimit: 100000, sourcemap: false,
+    // uxlab: вторая страница — админка исследований (…/admin.html)
+    rollupOptions: { input: { main: path.resolve(import.meta.dirname, 'index.html'), admin: path.resolve(import.meta.dirname, 'admin.html') } },
+  },
 });

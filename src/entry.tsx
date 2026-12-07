@@ -123,3 +123,5 @@ const App = () => (
 
 createRoot(document.getElementById('root')!).render(<App />);
 if (!import.meta.env.VITE_SCENE) document.title = `ready:${scene}`;
+// uxlab: режим тестирования включается параметром ?t=<исследование>; без него модуль не загружается
+if (params.has('t')) void import('./uxlab').then((m) => m.boot());
