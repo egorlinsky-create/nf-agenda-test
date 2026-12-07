@@ -190,7 +190,7 @@ export const CheckListItem = ({
           <InfoTooltip
             classNameWrap={styles.titleTooltip}
             content={(
-              <div ref={titleRef} className={styles.title}>
+              <div ref={titleRef} className={cl(styles.title, 'proto-cl-title')}>
                 {editValue}
               </div>
             )}

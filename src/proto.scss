@@ -149,3 +149,8 @@
 
 // UXU-54: в DS нет цвета тега для «Отложена» (Indigo — контрастный бейдж, в обводке текст белый) — временный вид в прототипе, пробел DS
 [class*="indigo"].stroke { color: #4338CA !important; background: #EEF2FF !important; border-color: #A5B4FC !important; }
+
+/* 07.12: текст пункта чек-листа. В продукте у заголовка пункта нет своих размера и цвета — он наследует 16px / normal / чёрный по умолчанию браузера.
+   Берём значения поля редактирования того же пункта из кода (CheckListItem.styles: titleEditor — 14px / 24px / #0F172A), чтобы при правке текст не «прыгал».
+   Выполненный пункт остаётся серым по правилу продукта ($root.active — специфичнее). */
+.proto-cl-title { font-size: 14px; line-height: 24px; color: var(--c-headersColorHeadingDefault, #0F172A); }
