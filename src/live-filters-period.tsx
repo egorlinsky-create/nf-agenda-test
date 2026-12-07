@@ -545,7 +545,15 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   );
 
   const popBody: Record<string, { title: string; body: React.ReactNode; wide?: boolean }> = {
-    kind: { title: 'Тип деятельности', body: kindBody },
+    // в панели — вкладки, в выпадашке чипса — список, как в макете 14706:29763
+    kind: { title: 'Тип деятельности', body: (
+      <div className="pf-copts" role="radiogroup" aria-label="Тип деятельности">
+        {(['task', 'meeting'] as Tab[]).map((v) => (
+          <button key={v} type="button" role="radio" aria-checked={f.kind === v} className={cl('pf-copt', { on: f.kind === v })}
+            onClick={() => { setKind(v); setPop(null); }}>{KIND_CHIP[v]}</button>
+        ))}
+      </div>
+    ) },
     ts: { title: 'Статус задач', body: statusBody('task') },
     ms: { title: 'Статус встреч', body: statusBody('meeting') },
     ow: { title: 'Ответственный', body: peopleBody('owner') },
