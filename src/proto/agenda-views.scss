@@ -166,3 +166,6 @@ button.pg-toggle { cursor: pointer; }
 
 // v38: внутри «дата + плашка просрочки» 8 px (меньше внешних 12 между блоками футера)
 .proto-card [class*='footerRightItem'] { gap: 8px; }
+
+// v39: выпадашки привязаны к кнопке нижним краем, если раскрыты вверх
+.pe-pop { max-height: calc(100vh - 16px); }

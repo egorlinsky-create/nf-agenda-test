@@ -22,16 +22,19 @@ export const isPeriodVariant = () => typeof window !== 'undefined' && new URLSea
 
 // выпадашка у триггера: fixed, закрывается кликом мимо, Esc и прокруткой списка
 const usePop = (width: number, height: number, alignRight = false) => {
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  // v39: у нижнего края окна выпадашка раскрывается вверх и крепится нижним краем к кнопке (а не по расчётной высоте) — не отрывается от места клика
+  const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number; maxHeight: number } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const toggle = () => {
     if (pos) { setPos(null); return; }
     const r = trigger.current!.getBoundingClientRect();
-    const left = alignRight ? r.right - width : r.left;
-    const below = r.bottom + 4;
-    const top = below + height > window.innerHeight - 8 ? Math.max(8, r.top - 4 - height) : below;
-    setPos({ left: Math.max(8, Math.min(left, window.innerWidth - width - 8)), top });
+    const left = Math.max(8, Math.min(alignRight ? r.right - width : r.left, window.innerWidth - width - 8));
+    const below = window.innerHeight - r.bottom - 12;
+    const above = r.top - 12;
+    setPos(below >= Math.min(height, 240) || below >= above
+      ? { left, top: r.bottom + 4, maxHeight: Math.max(160, Math.min(height, below - 4)) }
+      : { left, bottom: window.innerHeight - r.top + 4, maxHeight: Math.max(160, Math.min(height, above - 4)) });
   };
   const close = (focus = true) => { setPos(null); if (focus) trigger.current?.focus(); };
   useEffect(() => {

@@ -125,14 +125,16 @@ export const PeopleControl = ({ activity, children }: { activity: any; children:
   const field: PersonField = isMeeting ? 'participants' : 'responsible';
   const title = isMeeting ? 'Участники встречи' : 'Ответственный';
   const users: any[] = (isMeeting ? activity.meeting?.participants : [activity.task?.responsible])?.filter(Boolean) ?? [];
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const close = () => { setPos(null); trigger.current?.focus(); };
   const toggle = () => {
     if (pos) { setPos(null); return; }
     const r = trigger.current!.getBoundingClientRect();
-    setPos({ left: Math.max(8, Math.min(r.left, window.innerWidth - 336)), top: Math.max(8, Math.min(r.bottom + 4, window.innerHeight - 360)) });
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - 336));
+    // v39: внизу окна раскрываем вверх от кнопки, а не по расчётной высоте — не отрывается от места клика
+    setPos(window.innerHeight - r.bottom >= 360 ? { left, top: r.bottom + 4 } : { left, bottom: window.innerHeight - r.top + 4 });
   };
   useEffect(() => {
     if (!pos) return undefined;

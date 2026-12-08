@@ -8,6 +8,7 @@
 //  R5 текст не вылезает из контейнера без многоточия
 //  R7 прокрутка: колесо над списком сдвигает карточки, если они не помещаются в окно
 //  R8 внешнее > внутреннего: зазор между блоками футера карточки больше зазора внутри блока; заголовки строк панели фильтров одного размера
+//  R9 выпадашка у кнопки: зазор между кнопкой и выпадашкой ≤ 12 px и у верха, и у низа окна
 //  R6 ритм групп: от заголовка группы до её первой карточки меньше, чем от последней карточки до следующего заголовка
 const { chromium } = require('playwright');
 const URL0 = process.argv[2] || 'http://localhost:8765/?scene=agenda-live&v=period';
@@ -105,6 +106,22 @@ const hoverCheck = () => {
   for (const sel of ['.pe-people-btn', '.pe-date-btn', '.pe-links-btn']) {
     const t = p.locator('.proto-card').nth(1).locator(sel).first(); if (!(await t.count())) continue;
     await t.click(); await p.waitForTimeout(500); add(await p.evaluate(scan, sel)); await p.keyboard.press('Escape'); await p.mouse.click(5, 5); await p.waitForTimeout(200);
+  }
+  // R9: те же выпадашки у нижнего края окна (карточка прокручена вниз)
+  for (const sel of ['.pe-people-btn', '.pe-date-btn', '.pe-links-btn']) {
+    const cards = p.locator('.proto-card'); const n = await cards.count();
+    for (const idx of [0, n - 1]) {
+      const t = cards.nth(idx).locator(sel).first(); if (!(await t.count())) continue;
+      await t.scrollIntoViewIfNeeded(); await p.evaluate((i) => { const c = document.querySelectorAll('.proto-card')[i]; const sc = c.closest('[class*=AgendaList-root],.pg-cards') || document.scrollingElement; c.scrollIntoView({ block: i === 0 ? 'start' : 'end' }); }, idx);
+      await p.waitForTimeout(250); await t.click(); await p.waitForTimeout(450);
+      const gap = await p.evaluate((q) => {
+        const pop = document.querySelector('.pe-pop'); const btn = document.querySelector(`.proto-card ${q}[aria-expanded="true"]`); if (!pop || !btn) return null;
+        const a = pop.getBoundingClientRect(); const b = btn.getBoundingClientRect();
+        return Math.round(Math.max(a.top - b.bottom, b.top - a.bottom));
+      }, sel);
+      if (gap !== null && gap > 12) add([`[${sel}] R9 выпадашка оторвана от кнопки на ${gap} px (карточка ${idx === 0 ? 'вверху' : 'внизу'} списка)`]);
+      await p.keyboard.press('Escape'); await p.mouse.click(5, 5); await p.waitForTimeout(200);
+    }
   }
   await b.close();
   console.log(found.size ? [...found].join('\n') : 'Нарушений нет'); process.exitCode = found.size ? 1 : 0;
