@@ -248,6 +248,16 @@ export const AgendaListItem = ({
               {contentTypeTag.label}
             </Tag>
           ))}
+          {/* ПРОТОТИП 08.12: УР в карточке (обратная связь ФД: «нужно видеть в списке задач УР»); первое УР и «+N» */}
+          {!!common.decisions?.length && (
+            <Tag
+              color={TagColor.Neutral}
+              size="small"
+              classNames={styles.labelTag}
+            >
+              {`УР: ${common.decisions[0].title.length > 32 ? `${common.decisions[0].title.slice(0, 31)}…` : common.decisions[0].title}${common.decisions.length > 1 ? ` +${common.decisions.length - 1}` : ''}`}
+            </Tag>
+          )}
           {isRecentlyCreated && (
             <Tag
               color={TagColor.Indigo}

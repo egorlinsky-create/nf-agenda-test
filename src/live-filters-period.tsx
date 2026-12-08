@@ -18,6 +18,7 @@ import { Checkbox, UserLogo } from '@finance/toolkit/lib';
 import { DatePickerFinance, DateRangeFinance, ControllerRange } from '@finance/toolkit/date-picker-finance';
 import { InfoTooltip } from '@finance/toolkit/info-tooltip';
 import { useLabels, labelName } from './proto/meetingLabels';
+import { DECISIONS, OBJECTIVES, decisionById, isClosedDecision, demoDecisionsFor } from './proto/demoDecisions';
 import { FinalSelect } from '@finance/toolkit/final-select';
 import { ViewCards, ViewTable } from './proto/ViewIcons';
 import { applyEdit, setDirectory, type EditPatch } from './proto/agendaEdit';
@@ -30,15 +31,14 @@ import { uxState, onUxReset } from './uxlab/bus';
 type Tab = 'all' | 'task' | 'meeting';
 // «До выполнения» — значения из варианта команды
 type Due = 'any' | 'today' | '7' | '30';
-type Field = 'kind' | 'taskStatus' | 'meetingStatus' | 'owner' | 'participant' | 'labels' | 'materials';
-type Mat = 'any' | 'yes' | 'no';
-type Panel = { kind: Tab; statuses: string[]; owners: string[]; participants: string[]; from: string; to: string; overdue: boolean; due: Due; labels: string[]; materials: Mat };
-const EMPTY: Panel = { kind: 'all', statuses: [], owners: [], participants: [], from: '', to: '', overdue: false, due: 'any', labels: [], materials: 'any' };
-// v30 (08.12): атрибуты. «Содержание встречи» — метки (есть в продукте: contentTypes), «Материалы» — презентация или ссылки на инструменты УУ,
-// «Без ответственного» в «Ответственном» и «Без содержания» в метках — чтобы найти неразобранное.
+type Field = 'kind' | 'taskStatus' | 'meetingStatus' | 'owner' | 'participant' | 'labels' | 'decisions';
+type Panel = { kind: Tab; statuses: string[]; owners: string[]; participants: string[]; from: string; to: string; overdue: boolean; due: Due; labels: string[]; decisions: string[] };
+const EMPTY: Panel = { kind: 'all', statuses: [], owners: [], participants: [], from: '', to: '', overdue: false, due: 'any', labels: [], decisions: [] };
+// v30–v31 (08.12): атрибуты. «Содержание встречи» — метки (в продукте: contentTypes); «Цели и УР» — несколько УР, выбор цели = все её УР,
+// «Без УР», поиск без учёта регистра, завершённые и отменённые УР спрятаны (обратная связь ФД, «Требования к ДК»: Фильтрация 3, 8; Встречи/задачи 5, 7; Удобство ввода 4).
+// «Без ответственного», «Без содержания», «Без УР» — чтобы найти неразобранное.
 const NONE = '__none';
-const MAT_LABEL: Record<Mat, string> = { any: 'Все', yes: 'С материалами', no: 'Без материалов' };
-const materialsOf = (a: any): number => a.indicators?.materials ?? 0;
+const decisionIdsOf = (a: any): string[] => (a.common?.decisions ?? []).map((d: any) => String(d.id));
 const ME = '5';
 const toggle = (arr: string[], v: string) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 const responsibleOf = (a: any): string[] => [a.task?.responsible?.kratosId].filter(Boolean);
@@ -154,7 +154,10 @@ const matchPanel = (a: any, p: Panel) => {
     const ct: string[] = a.meeting?.contentTypes ?? [];
     if (!p.labels.some((l) => (l === NONE ? !ct.length : ct.includes(l)))) return false;
   }
-  if (p.materials !== 'any' && (materialsOf(a) > 0) !== (p.materials === 'yes')) return false;
+  if (p.decisions.length) {
+    const ids = decisionIdsOf(a);
+    if (!p.decisions.some((x) => (x === NONE ? !ids.length : ids.includes(x)))) return false;
+  }
   if (p.participants.length && !participantsOf(a).some((id) => p.participants.includes(id))) return false;
   if (p.from || p.to) {
     const iso = dueIso(a);
@@ -352,10 +355,13 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const peopleLabels = (ids: string[]) => ids.map((id) => (id === NONE ? 'Без ответственного' : fullName(byId(id))));
   const labelList = useLabels();
   const labelLabels = (ids: string[]) => ids.map((id) => (id === NONE ? 'Без содержания' : labelName(id)));
+  const decisionLabels = (ids: string[]) => ids.map((id) => (id === NONE ? 'Без УР' : decisionById(Number(id))?.title ?? `УР №${id}`));
+  const [decQ, setDecQ] = useState('');
+  const [showClosed, setShowClosed] = useState(false);
   // смена типа снимает статусы другого типа (решение 11.11)
   const setKind = (kind: Tab) => setF((p) => ({ ...p, kind, statuses: kind === 'all' ? p.statuses : p.statuses.filter((x) => x.startsWith(`${kind}:`)), labels: kind === 'task' ? [] : p.labels, owners: kind === 'meeting' ? p.owners.filter((x) => x !== NONE) : p.owners }));
   const fPeriod = f.from || f.to ? `${f.from ? dmy(f.from) : '…'} – ${f.to ? dmy(f.to) : '…'}` : '';
-  const isApplied = f.kind !== 'all' || f.statuses.length > 0 || f.owners.length > 0 || f.participants.length > 0 || !!fPeriod || f.overdue || f.due !== 'any' || f.labels.length > 0 || f.materials !== 'any';
+  const isApplied = f.kind !== 'all' || f.statuses.length > 0 || f.owners.length > 0 || f.participants.length > 0 || !!fPeriod || f.overdue || f.due !== 'any' || f.labels.length > 0 || f.decisions.length > 0;
   const reset = () => { setF(EMPTY); setPeopleQ({}); };
 
   // ---------- Аккордеон без рамки: строка-заголовок «Название · значение ⌄», тело раскрывается под ней; между строками — линия ----------
@@ -438,17 +444,54 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         onChange={() => setF((p) => ({ ...p, labels: toggle(p.labels, NONE) }))} />
     </div>
   );
-  const materialsBody = (
-    <>
-      <div className="pf-copts" role="radiogroup" aria-label="Материалы">
-        {(['any', 'yes', 'no'] as Mat[]).map((v) => (
-          <button key={v} type="button" role="radio" aria-checked={f.materials === v} className={cl('pf-copt', { on: f.materials === v })}
-            onClick={() => setF((p) => ({ ...p, materials: v }))}>{MAT_LABEL[v]}</button>
-        ))}
-      </div>
-      <div className="pf-acc-note">Материалы — презентация к встрече или ссылки на инструменты УУ</div>
-    </>
-  );
+  // Цели и УР: группы по целям, у цели свой чекбокс = все её УР; закрытые УР спрятаны, при поиске видны с пометкой статуса
+  const DEC_CLOSED_LABEL: Record<string, string> = { completed: 'выполнено', cancelled: 'отменено' };
+  const decisionsBody = (() => {
+    const q = decQ.trim().toLocaleLowerCase('ru');
+    const closedCount = DECISIONS.filter(isClosedDecision).length;
+    const groups = [...OBJECTIVES.map((o) => ({ id: o.id as number | null, title: o.title })), { id: null, title: 'Без цели' }]
+      .map((g) => {
+        const goalHit = !!q && g.id !== null && g.title.toLocaleLowerCase('ru').includes(q);
+        const decs = DECISIONS.filter((d) => d.objectiveId === g.id)
+          .filter((d) => (q ? goalHit || d.title.toLocaleLowerCase('ru').includes(q) : showClosed || !isClosedDecision(d)));
+        return { ...g, decs };
+      })
+      .filter((g) => g.decs.length);
+    const setMany = (ids: string[], on: boolean) => setF((p) => ({ ...p, decisions: on ? [...new Set([...p.decisions, ...ids])] : p.decisions.filter((x) => !ids.includes(x)) }));
+    return (
+      <>
+        <SearchInput searchValue={decQ} setSearchValue={setDecQ} placeholder="Поиск по целям и УР" />
+        <div className="pf-checks pf-checks-scroll" role="group" aria-label="Цели и УР">
+          {!q && (
+            <Checkbox className="pf-cb" checked={f.decisions.includes(NONE)} label="Без УР"
+              onChange={() => setF((p) => ({ ...p, decisions: toggle(p.decisions, NONE) }))} />
+          )}
+          {groups.map((g) => {
+            const ids = g.decs.map((d) => String(d.id));
+            const all = ids.every((x) => f.decisions.includes(x));
+            return (
+              <div className="pf-dgroup" key={g.id ?? 'none'} role="group" aria-label={g.title}>
+                {g.id !== null
+                  ? <Checkbox className="pf-cb pf-dgoal" checked={all} label={g.title} onChange={() => setMany(ids, !all)} />
+                  : <div className="pf-dgoal-plain">{g.title}</div>}
+                {g.decs.map((d) => (
+                  <Checkbox key={d.id} className="pf-cb pf-dsub" checked={f.decisions.includes(String(d.id))}
+                    label={<span className="pf-dlabel">{d.title}{isClosedDecision(d) && <span className="pf-dstatus"> · {DEC_CLOSED_LABEL[d.status]}</span>}</span>}
+                    onChange={() => setF((p) => ({ ...p, decisions: toggle(p.decisions, String(d.id)) }))} />
+                ))}
+              </div>
+            );
+          })}
+          {!groups.length && <div className="pf-nobody">Ничего не нашли</div>}
+        </div>
+        {!q && closedCount > 0 && (
+          <button type="button" className="pf-link pf-dmore" onClick={() => setShowClosed((v) => !v)}>
+            {showClosed ? 'Скрыть выполненные и отменённые УР' : `Показать выполненные и отменённые УР · ${closedCount}`}
+          </button>
+        )}
+      </>
+    );
+  })();
   const overdueBody = <Checkbox className="pf-cb" checked={f.overdue} label="Только просроченные" onChange={() => setF((p) => ({ ...p, overdue: !p.overdue }))} />;
 
   const panel = (slot || open) && (
@@ -467,7 +510,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         {peopleField('owner')}
         {peopleField('participant')}
         {f.kind !== 'task' && fieldBox('labels', 'Содержание встречи', summary(labelLabels(f.labels), ''), labelsBody)}
-        {fieldBox('materials', 'Материалы', f.materials === 'any' ? '' : MAT_LABEL[f.materials], materialsBody)}
+        {fieldBox('decisions', 'Цели и УР', summary(decisionLabels(f.decisions), ''), decisionsBody)}
         <div className="pf-acc pf-acc-plain">{overdueBody}</div>
       </div>
     </div>
@@ -523,13 +566,13 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     ...(f.owners.length ? [{ key: 'ow', label: 'Ответственный', value: summary(peopleLabels(f.owners)), field: 'owner' as Field, remove: () => setF((p) => ({ ...p, owners: [] })) }] : []),
     ...(f.participants.length ? [{ key: 'pa', label: 'Участники', value: summary(peopleLabels(f.participants)), field: 'participant' as Field, remove: () => setF((p) => ({ ...p, participants: [] })) }] : []),
     ...(f.labels.length ? [{ key: 'lb', label: 'Содержание встречи', value: summary(labelLabels(f.labels)), field: 'labels' as Field, remove: () => setF((p) => ({ ...p, labels: [] })) }] : []),
-    ...(f.materials !== 'any' ? [{ key: 'mt', label: undefined, value: MAT_LABEL[f.materials], field: 'materials' as Field, remove: () => setF((p) => ({ ...p, materials: 'any' })) }] : []),
+    ...(f.decisions.length ? [{ key: 'dc', label: 'Цели и УР', value: summary(decisionLabels(f.decisions)), field: 'decisions' as Field, remove: () => setF((p) => ({ ...p, decisions: [] })) }] : []),
     ...(f.overdue ? [{ key: 'od', label: undefined, value: 'Только просроченные', remove: () => setF((p) => ({ ...p, overdue: false })) }] : []),
   ];
 
   // uxlab: состояние экрана для тестирования и сброс к старту задания (без ?t= в адресе ничего не делает)
   useEffect(() => {
-    uxState({ variant: 'B', labels: f.labels, materials: f.materials, kind: f.kind, statuses: f.statuses, owners: f.owners, participants: f.participants, from: f.from, to: f.to, overdue: f.overdue, periodKind: period.kind, periodFrom: range?.[0] ?? null, periodTo: range?.[1] ?? null, periodMenu: !!periodMenu, carryShown: showCarry, noDateShown: showNoDate,
+    uxState({ variant: 'B', labels: f.labels, decisions: f.decisions, kind: f.kind, statuses: f.statuses, owners: f.owners, participants: f.participants, from: f.from, to: f.to, overdue: f.overdue, periodKind: period.kind, periodFrom: range?.[0] ?? null, periodTo: range?.[1] ?? null, periodMenu: !!periodMenu, carryShown: showCarry, noDateShown: showNoDate,
       active: chips.length, query, view, sort, panelOpen: open, chip: pop?.key ?? null, search: searchOpen, count: shown.length });
   });
   useEffect(() => onUxReset((s: any) => {
@@ -660,7 +703,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     pe: { title: 'Период выполнения', body: datesBody, wide: true },
     od: { title: 'Просроченность', body: overdueBody },
     lb: { title: 'Содержание встречи', body: labelsBody },
-    mt: { title: 'Материалы', body: materialsBody },
+    dc: { title: 'Цели и УР', body: decisionsBody },
     du: { title: 'До выполнения', body: dueBody },
   };
   const popChip = pop && chips.find((c) => c.key === pop.key);
@@ -827,10 +870,10 @@ export const makeDemo = (seed: any[]) => {
       ? { ...a.meeting, meetingFactDate: `${String(a.meeting.meetingStartAt).slice(0, 14)}10:00` } : a.meeting;
     const indicators = { ...a.indicators,
       checklist: a.indicators.checklist ?? (id % 4 === 0 && a.common.type === 'task' ? { completed: id % 3, total: 4 } : null),
-      comments: a.indicators.comments ?? (id % 5 === 1 ? { unreadCount: 1 + (id % 3) } : null),
-      // материалы: презентация у встреч с «Презентацией отчетности» + ссылки на инструменты УУ у части записей
-      materials: a.indicators.materials ?? ((a.meeting?.contentTypes ?? []).includes('reportPresentation') ? 1 : 0) + (id % 3 === 0 ? 1 + (id % 2) : 0) };
-    return { ...a, task, meeting, indicators };
+      comments: a.indicators.comments ?? (id % 5 === 1 ? { unreadCount: 1 + (id % 3) } : null) };
+    // демо: УР у двух третей записей, у части — два
+    const common = a.common.decisions?.length ? a.common : { ...a.common, decisions: demoDecisionsFor(id) };
+    return { ...a, common, task, meeting, indicators };
   };
   return { users, data: [...seed, ...extra].map(fix).map(withFacts) };
 };

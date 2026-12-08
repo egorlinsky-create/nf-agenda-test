@@ -481,5 +481,12 @@
   &:focus-visible { outline-offset: -2px; } }
 .pf-period > .pf-link { margin-left: var(--n-inputSpacingX); }
 
-/* v30 (08.12): атрибуты — пояснение под вариантами «Материалов» */
-.pf-acc-note { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }
+
+/* v31 (08.12): «Цели и УР» — цель жирнее, её УР с отступом; закрытые УР с пометкой статуса */
+.pf-dgroup { display: flex; flex-direction: column; gap: var(--n-inputSpacing2x); }
+.pf-dgroup + .pf-dgroup { padding-top: var(--n-inputSpacing2x); }
+.pf-dgoal { font-weight: 500; }
+.pf-dgoal-plain { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--c-dropDownColorTextDefault); }
+.pf-dsub { padding-left: var(--n-inputSpacing4x); }
+.pf-dstatus { color: var(--c-chipsColorIconNeutralDefault); }
+.pf-dmore { align-self: flex-start; }
