@@ -113,3 +113,21 @@ button.pt-head { cursor: grab; touch-action: manipulation;
 .pa-opt-sep { height: 1px; margin: 4px 0; background: #E2E8F0; }
 .pa-opt-empty { padding: 8px; font-size: 14px; color: #64748B; }
 .pa-pop-note { padding: 4px 8px 0; font-size: 12px; line-height: 16px; color: #64748B; }
+
+/* 08.12: группы списка в версии «Период» — «Просрочено», дни, «Без срока». Только токены ДС */
+.pg-cards { display: flex; flex-direction: column; gap: var(--n-cardSpacing4x, 16px); margin-top: 12px; }
+.pg-section { display: flex; flex-direction: column; gap: var(--n-cardSpacing2x, 8px); }
+.pg-head { display: flex; align-items: center; gap: var(--n-cardSpacing2x, 8px); min-height: 32px; position: sticky; left: 0; }
+.pg-toggle { display: inline-flex; align-items: center; gap: var(--n-cardSpacing2x, 8px); padding: 0; border: 0; background: none; font: inherit; text-align: left; }
+button.pg-toggle { cursor: pointer; }
+.pg-title { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--c-cellColorTextPrimaryDefault, #1E293B); }
+.pg-negative { color: var(--c-cellColorTextNegativeDefault, #EF4444); }
+.pg-badge { font-size: 12px; line-height: 16px; font-weight: 500; padding: 2px 8px; border-radius: 80px; color: var(--c-badgeColorTextPrimary); background: var(--c-badgeColorBgNeutralDefault, #F1F5F9); }
+.pg-count { font-size: 14px; line-height: 20px; color: var(--c-badgeColorTextNeutral, #64748B); }
+.pg-note { font-size: 14px; line-height: 20px; color: var(--c-badgeColorTextNeutral, #64748B); }
+.pg-note::before { content: '·'; margin-right: var(--n-cardSpacing2x, 8px); }
+.pg-chev { display: inline-flex; color: var(--c-badgeColorTextNeutral, #64748B); transition: transform .15s; }
+.pg-chev-closed { transform: rotate(-90deg); }
+.pg-info { display: inline-flex; }
+.pt-table .pg-row td { padding: var(--n-cardSpacing4x, 16px) 12px var(--n-cardSpacing2x, 8px); background: var(--c-cardColorBgNeutralDefault, #FFFFFF); cursor: default; }
+.pt-table .pg-row:first-child td { padding-top: var(--n-cardSpacing2x, 8px); }

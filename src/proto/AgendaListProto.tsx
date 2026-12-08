@@ -13,7 +13,8 @@ import { DATE_TIME_UI_FORMAT, DATE_UI_FORMAT, getDate, getDayText, getFullName }
 import { AgendaList as CardsList } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/AgendaList/AgendaList';
 import { getActivityTypeMeta } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/constants/activityMeta';
 import { Button, IButton } from '@finance/toolkit/button';
-import { Settings } from '@finance/icons';
+import { Settings, DownOutlined } from '@finance/icons';
+import { useAgendaGroups, toggleAgendaGroup, type AgendaGroup } from './agendaGroups';
 import { useAgendaView } from './agendaView';
 import { PeopleControl, StatusControl } from './agendaEdit';
 import './agenda-views.scss';
@@ -262,8 +263,32 @@ const Row = ({ activity, order, markOf }: { activity: any; order: ColumnKey[]; m
   );
 };
 
+// 08.12: заголовок группы (версия «Период»): «Просрочено · 14», «Вт, 10 ноября · Сегодня», «Без срока · 3»
+const GroupHead = ({ g, count }: { g: AgendaGroup; count: number }) => {
+  const body = (
+    <>
+      {g.collapsible && <span className={cl('pg-chev', { 'pg-chev-closed': g.collapsed })} aria-hidden="true"><DownOutlined width={12} height={12} /></span>}
+      <span className={cl('pg-title', { 'pg-negative': g.tone === 'negative' })}>{g.title}</span>
+      {g.badge && <span className="pg-badge">{g.badge}</span>}
+      <span className="pg-count">{count}</span>
+      {g.note && <span className="pg-note">{g.note}</span>}
+    </>
+  );
+  return (
+    <div className="pg-head" data-ux={`group.${g.key}`}>
+      {g.collapsible
+        ? <button type="button" className="pg-toggle" aria-expanded={!g.collapsed} onClick={() => toggleAgendaGroup(g.key)}>{body}</button>
+        : <span className="pg-toggle pg-static">{body}</span>}
+      {g.info && <span className="pg-info" onClick={(e) => e.stopPropagation()}><InfoTooltip type="info" size={16} position="bottomRight" info={g.info} /></span>}
+    </div>
+  );
+};
+
 export const AgendaList = ({ activities }: { activities: any[] }) => {
   const [view] = useAgendaView();
+  const groups = useAgendaGroups();
+  const byId = new Map(activities.map((a) => [a.common.id, a]));
+  const grouped = groups?.map((g) => ({ g, items: g.ids.map((id) => byId.get(id)).filter(Boolean) as any[] })).filter((x) => x.items.length) ?? null;
   const [order, setOrder] = useState<ColumnKey[]>(readOrder);
   const [drag, setDrag] = useState<{ active: ColumnKey; over: ColumnKey } | null>(null);
   const sensors = useSensors(
@@ -288,7 +313,19 @@ export const AgendaList = ({ activities }: { activities: any[] }) => {
   const changed = order.join() !== DEFAULT_ORDER.join() || widths !== null;
   const reset = () => { save(DEFAULT_ORDER); setWidths(null); storeWidths(null); };
 
-  if (view === 'cards') return <CardsList activities={activities} />;
+  if (view === 'cards') {
+    if (!grouped) return <CardsList activities={activities} />;
+    return (
+      <div className="pg-cards">
+        {grouped.map(({ g, items }) => (
+          <section key={g.key} className="pg-section" aria-label={`${g.title}, ${items.length}`}>
+            <GroupHead g={g} count={items.length} />
+            {!g.collapsed && <CardsList activities={items} />}
+          </section>
+        ))}
+      </div>
+    );
+  }
   if (!activities.length) return null;
   return (
     <>
@@ -324,7 +361,16 @@ export const AgendaList = ({ activities }: { activities: any[] }) => {
                 <th className="pt-gear-th" style={{ width: GEAR_W }}><ColumnsMenu changed={changed} onReset={reset} /></th>
               </tr>
             </thead>
-            <tbody>{activities.map((a) => <Row key={a.common.id} activity={a} order={order} markOf={markOf} />)}</tbody>
+            <tbody>
+              {grouped
+                ? grouped.map(({ g, items }) => (
+                  <React.Fragment key={g.key}>
+                    <tr className="pg-row"><td colSpan={order.length + 2}><GroupHead g={g} count={items.length} /></td></tr>
+                    {!g.collapsed && items.map((a) => <Row key={a.common.id} activity={a} order={order} markOf={markOf} />)}
+                  </React.Fragment>
+                ))
+                : activities.map((a) => <Row key={a.common.id} activity={a} order={order} markOf={markOf} />)}
+            </tbody>
           </table>
           <DragOverlay dropAnimation={null}>
             {drag && <div className="pt-ghost"><Grip />{LABEL[drag.active]}</div>}

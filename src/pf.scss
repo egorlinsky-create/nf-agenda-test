@@ -490,3 +490,15 @@
 .pf-dsub { padding-left: var(--n-inputSpacing4x); }
 .pf-dstatus { color: var(--c-chipsColorIconNeutralDefault); }
 .pf-dmore { align-self: flex-start; }
+
+/* v29 (08.12): «Только просроченные» — тоггл (Noboring DS · Switchers / Toggle) первой строкой панели, вместо чекбокса внизу */
+.pf-switch-row { display: flex; align-items: center; gap: var(--n-inputSpacing2x); width: 100%; min-height: 48px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; font: inherit; color: var(--c-switchersColorTextDefault); }
+.pf-switch-text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
+.pf-switch-label { font-size: 16px; line-height: 24px; }
+.pf-switch-sub { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }
+.pf-switch { width: 36px; height: 20px; flex-shrink: 0; border-radius: var(--n-switchersBorderRadiusMax); background: var(--c-switchersColorBgUnselectedToggleDefault); position: relative; transition: background .15s;
+  &::after { content: ''; position: absolute; top: 2px; left: 2px; width: var(--n-switchersSizes4x); height: var(--n-switchersSizes4x); border-radius: 50%; background: var(--c-switchersColorIconDefault); transition: left .15s; } }
+.pf-switch-row:hover .pf-switch { background: var(--c-switchersColorBgUnselectedToggleHover); }
+.pf-switch-row[aria-checked='true'] .pf-switch { background: var(--c-switchersColorBgSelectedDefault); &::after { left: 18px; } }
+.pf-switch-row[aria-checked='true']:hover .pf-switch { background: var(--c-switchersColorBgSelectedHover); }
+.pf-switch-row:focus-visible { outline: 2px solid var(--c-switchersColorBorderPrimaryHover); outline-offset: 2px; border-radius: var(--n-switchersBorderRadius2x); }

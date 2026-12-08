@@ -27,6 +27,7 @@ import { ru } from 'date-fns/locale';
 import type { Locale } from 'date-fns/locale/types';
 import { AgendaView, useAgendaView } from './proto/agendaView';
 import { uxState, onUxReset } from './uxlab/bus';
+import { setAgendaGroups, type AgendaGroup } from './proto/agendaGroups';
 
 type Tab = 'all' | 'task' | 'meeting';
 // «До выполнения» — значения из варианта команды
@@ -80,7 +81,6 @@ const PERIOD0: Period = { kind: 'week', anchor: TODAY_ISO, from: '', to: '' };
 const PREV_LABEL: Record<PKind, string> = { day: 'Предыдущий день', week: 'Предыдущая неделя', month: 'Предыдущий месяц', custom: '', all: '' };
 const NEXT_LABEL: Record<PKind, string> = { day: 'Следующий день', week: 'Следующая неделя', month: 'Следующий месяц', custom: '', all: '' };
 const plural = (n: number, one: string, few: string, many: string) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many; };
-const PAST_OF: Record<PKind, string> = { day: 'с прошлых дней', week: 'с прошлых недель', month: 'с прошлых месяцев', custom: 'до начала периода', all: '' };
 // «Ищем только за ноябрь 2026» / «за 9–15 ноября» / «за 10 ноября» / «с 4 ноября»
 const searchScope = (p: Period) => {
   const l = periodLabel(p);
@@ -324,20 +324,59 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   }, [all, query]);
   const range = rangeOf(period);
   const isCurrent = !!range && range[0] <= TODAY_ISO && TODAY_ISO <= range[1];
+  // v29 (08.12): список периода разбит на группы — «Просрочено», дни периода, «Без срока».
+  // Каждая запись стоит под той датой, по которой попала в период; в карточке показана эта же дата (план, возврат или факт).
   const facet = useMemo(() => {
-    const byPanel = base.filter((a) => matchPanel(a, f));
-    if (!range) return { list: byPanel, inRange: byPanel.length, carry: 0, noDate: 0 };
-    let carry = 0; let noDate = 0; let inRange = 0;
-    const list = byPanel.filter((a) => {
+    const byPanel = base.filter((a) => matchPanel(a, f)).map((a) => {
+      if (a.common.type !== 'task') return a;
       const d = periodDate(a);
-      if (!d) { noDate += 1; return showNoDate; }
-      if (d >= range[0] && d <= range[1]) { inRange += 1; return true; }
-      if (isCurrent && isOpen(a) && d < range[0]) { carry += 1; return showCarry; }
-      return false;
+      if (!d || String(a.indicators?.displayDate ?? '').slice(0, 10) === d) return a;
+      const fact = ['completed', 'cancelled'].includes(a.common.status) && !!a.task?.actualDueDate;
+      return { ...a, indicators: { ...a.indicators, displayDate: d, displayDateType: fact ? 'actual' : 'planned' } };
     });
-    return { list, inRange, carry, noDate };
-  }, [base, f, range?.[0], range?.[1], isCurrent, showCarry, showNoDate]);
-  const shown = useMemo(() => sortBy(facet.list, sort), [facet, sort]);
+    if (!range) return { list: sortBy(byPanel, sort), groups: null as AgendaGroup[] | null, total: byPanel.length, visible: byPanel.length, carry: 0, noDate: 0 };
+    const over: any[] = []; const noDate: any[] = []; const days = new Map<string, any[]>();
+    for (const a of byPanel) {
+      const d = periodDate(a);
+      // «Только просроченные» — за любые даты; в текущем периоде просроченные открытые всегда собраны наверху
+      if (isOpen(a) && a.indicators.isOverdue && (f.overdue || isCurrent)) { over.push(a); continue; }
+      if (!d) { noDate.push(a); continue; }
+      if (d >= range[0] && d <= range[1]) { if (!days.has(d)) days.set(d, []); days.get(d)!.push(a); }
+    }
+    const dayKeys = [...days.keys()].sort();
+    if (sort === 'due-desc') dayKeys.reverse();
+    const overOpen = showCarry || f.overdue;
+    const groups: AgendaGroup[] = [];
+    const list: any[] = [];
+    const push = (g: Omit<AgendaGroup, 'ids'>, items: any[]) => {
+      if (!items.length) return;
+      const sorted = sortBy(items, sort);
+      groups.push({ ...g, ids: sorted.map((a) => a.common.id) });
+      list.push(...sorted);
+    };
+    push({ key: 'overdue', title: 'Просрочено', tone: 'negative', collapsible: !f.overdue, collapsed: !overOpen,
+      note: f.overdue ? 'за любые даты' : 'срок прошёл, ещё не выполнены',
+      info: 'Задачи со сроком в прошлом, которые ещё не выполнены и не отменены. Они стоят наверху любого текущего периода, пока их не закроют или не перенесут на новую дату.' }, over);
+    for (const d of dayKeys) {
+      const day = isoToDate(d);
+      push({ key: `d:${d}`, title: cap(format(day, 'EEEEEE, d MMMM', { locale: ru })), badge: d === TODAY_ISO ? 'Сегодня' : undefined }, days.get(d)!);
+    }
+    push({ key: 'nodate', title: 'Без срока', collapsible: true, collapsed: !showNoDate, note: 'не попадают ни в один период' }, noDate);
+    const hidden = (overOpen ? 0 : over.length) + (showNoDate ? 0 : noDate.length);
+    return { list, groups, total: list.length, visible: list.length - hidden, carry: over.length, noDate: noDate.length };
+  }, [base, f, range?.[0], range?.[1], isCurrent, showCarry, showNoDate, sort, period.kind]);
+  const shown = facet.list;
+  useEffect(() => { setAgendaGroups(facet.groups); }, [facet.groups]);
+  useEffect(() => () => setAgendaGroups(null), []);
+  useEffect(() => {
+    const on = (e: Event) => {
+      const key = (e as CustomEvent).detail;
+      if (key === 'overdue') setShowCarry((v) => !v);
+      if (key === 'nodate') setShowNoDate((v) => !v);
+    };
+    window.addEventListener('proto:agenda-group-toggle', on);
+    return () => window.removeEventListener('proto:agenda-group-toggle', on);
+  }, []);
 
   // ---------- Значения и подписи ----------
   const statusOpts = (k: 'task' | 'meeting'): { value: string; label: string }[] => {
@@ -492,7 +531,17 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       </>
     );
   })();
-  const overdueBody = <Checkbox className="pf-cb" checked={f.overdue} label="Только просроченные" onChange={() => setF((p) => ({ ...p, overdue: !p.overdue }))} />;
+  // v29: «Только просроченные» — тоггл, а не чекбокс: это режим списка, а не значение из перечня. Работает за любые даты, не только за период
+  const overdueCount = base.filter((a) => isOpen(a) && a.indicators.isOverdue && matchPanel(a, { ...f, overdue: false })).length;
+  const overdueBody = (
+    <button type="button" role="switch" aria-checked={f.overdue} className="pf-switch-row" data-ux="overdue" onClick={() => setF((p) => ({ ...p, overdue: !p.overdue }))}>
+      <span className="pf-switch-text">
+        <span className="pf-switch-label">Только просроченные</span>
+        <span className="pf-switch-sub">{`${overdueCount} ${plural(overdueCount, 'задача', 'задачи', 'задач')} · за любые даты`}</span>
+      </span>
+      <span className="pf-switch" aria-hidden="true" />
+    </button>
+  );
 
   const panel = (slot || open) && (
     <div className={cl('pf-panel pf-side pf-min', { 'pf-dock': !!slot })} data-proto="filter-panel" role="region" aria-label="Фильтры">
@@ -504,6 +553,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         </span>
       </div>
       <div className="pf-panel-body">
+        <div className="pf-acc pf-acc-plain">{overdueBody}</div>
         {fieldBox('kind', 'Тип деятельности', f.kind === 'all' ? '' : KIND_LABEL[f.kind], kindBody)}
         {f.kind !== 'meeting' && statusField('task')}
         {f.kind !== 'task' && statusField('meeting')}
@@ -511,7 +561,6 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         {peopleField('participant')}
         {f.kind !== 'task' && fieldBox('labels', 'Содержание встречи', summary(labelLabels(f.labels), ''), labelsBody)}
         {fieldBox('decisions', 'Цели и УР', summary(decisionLabels(f.decisions), ''), decisionsBody)}
-        <div className="pf-acc pf-acc-plain">{overdueBody}</div>
       </div>
     </div>
   );
@@ -643,19 +692,9 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         </div>
       </div>
 
-      {range && (facet.carry > 0 || facet.noDate > 0 || !!query) && (
+      {range && !!query && period.kind !== 'all' && (
         <div className="pf-period-note" role="status">
-          {facet.carry > 0 && (
-            <span>{showCarry
-              ? `В списке ${facet.carry} ${plural(facet.carry, 'просроченная задача', 'просроченные задачи', 'просроченных задач')} ${PAST_OF[period.kind]}`
-              : `${facet.carry} ${plural(facet.carry, 'просроченная задача', 'просроченные задачи', 'просроченных задач')} ${PAST_OF[period.kind]} ${plural(facet.carry, 'скрыта', 'скрыты', 'скрыты')}`} · <button type="button" className="pf-link" onClick={() => setShowCarry((v) => !v)}>{showCarry ? 'Скрыть' : 'Показать'}</button></span>
-          )}
-          {facet.noDate > 0 && (
-            <span>{showNoDate
-              ? `В списке ${facet.noDate} ${plural(facet.noDate, 'задача', 'задачи', 'задач')} без срока`
-              : `${facet.noDate} ${plural(facet.noDate, 'задача', 'задачи', 'задач')} без срока не ${plural(facet.noDate, 'попала', 'попали', 'попали')} в период`} · <button type="button" className="pf-link" onClick={() => setShowNoDate((v) => !v)}>{showNoDate ? 'Скрыть' : 'Показать'}</button></span>
-          )}
-          {!!query && period.kind !== 'all' && <span>{searchScope(period)} · <button type="button" className="pf-link" onClick={() => setPeriod((p) => ({ ...p, kind: 'all' }))}>Искать за всё время</button></span>}
+          <span>{searchScope(period)} · <button type="button" className="pf-link" onClick={() => setPeriod((p) => ({ ...p, kind: 'all' }))}>Искать за всё время</button></span>
         </div>
       )}
 
@@ -670,7 +709,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
               <button type="button" className="pf-fchip-x" aria-label={`Убрать: ${c.label ?? c.value}`} onClick={() => { c.remove(); if (pop?.key === c.key) setPop(null); }}><Close width={12} height={12} /></button>
             </span>
           ))}
-          <span className="pf-found" role="status">Найдено {shown.length}</span>
+          <span className="pf-found" role="status">Найдено {facet.total}</span>
           <button type="button" className="pf-link" onClick={reset}>Сбросить фильтры</button>
         </div>
       )}
