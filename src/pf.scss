@@ -65,6 +65,7 @@
 .pf-chip:has(.pf-stack), .pf-chip:has(> .pf-ava) { padding-left: 4px; }
 .pf-stack { display: inline-flex; .pf-ava { box-shadow: 0 0 0 1.5px #EEF2FF; } .pf-ava + .pf-ava { margin-left: -3px; } }
 .pf-found { color: #64748B; font-size: 14px; margin-left: 4px; }
+.pf-found-solo { margin-left: 0; }
 .pf-link { border: 0; background: none; padding: 0; font: inherit; font-size: 14px; color: #4B50D8; cursor: pointer; &:hover { text-decoration: underline; } }
 
 // Панель

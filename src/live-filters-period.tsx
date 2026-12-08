@@ -20,13 +20,13 @@ import { InfoTooltip } from '@finance/toolkit/info-tooltip';
 import { useLabels, labelName } from './proto/meetingLabels';
 import { DECISIONS, OBJECTIVES, decisionById, objectiveById, isClosedDecision, demoDecisionsFor } from './proto/demoDecisions';
 import { FinalSelect } from '@finance/toolkit/final-select';
-import { applyEdit, setDirectory, type EditPatch } from './proto/agendaEdit';
+import { applyEdit, setDirectory, setEditToday, type EditPatch } from './proto/agendaEdit';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import type { Locale } from 'date-fns/locale/types';
 import { AgendaView, useAgendaView } from './proto/agendaView';
 import { uxState, onUxReset } from './uxlab/bus';
-import { setAgendaGroups, setAgendaEmpty, type AgendaGroup } from './proto/agendaGroups';
+import { setAgendaGroups, setAgendaEmpty, setAgendaIndex, type AgendaGroup } from './proto/agendaGroups';
 
 type Tab = 'all' | 'task' | 'meeting';
 // «До выполнения» — значения из варианта команды
@@ -50,6 +50,7 @@ const KIND_LABEL: Record<Tab, string> = { all: 'Все', task: 'Задачи', m
 const KIND_CHIP: Record<Tab, string> = { all: 'Все', task: 'Задача', meeting: 'Встреча' };
 // «сегодня» демо-данных (как в makeDemo): пресеты срока считаются от неё
 export const DEMO_TODAY = new Date(2026, 10, 10);
+setEditToday(DEMO_TODAY);
 const isoToDate = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
 const dmy = (iso: string) => iso.split('-').reverse().join('.');
 // дата записи (срок задачи / дата встречи) и сколько дней до неё; null — срока нет
@@ -254,6 +255,9 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   }, []);
   setDirectory(users);
   const all = useMemo(() => [...added, ...data].map((a) => applyEdit(a, edits[a.common.id])), [added, data, edits]);
+  // v32: индекс записей для выпадашки связей в карточках списка
+  useEffect(() => { setAgendaIndex(all); }, [all]);
+  useEffect(() => () => setAgendaIndex(null), []);
   // 08.12: быстрое создание по макетам UI-2026 — ответственный и статус у задачи (15415:7066, 15530:19028), метки у встречи
   // Статус не выбран: только название → Черновик; есть дата → В работе; ответственный без даты → Запланирована. Выполнена: дата = факт и план
   const addActivity = async ({ type, title, date, contentTypes, responsible, status, cancelReason }: any) => {
@@ -716,7 +720,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         </div>
       )}
 
-      {chips.length > 0 && (
+      {/* v32: «Найдено N» видно всегда, не только при фильтрах */}
+      {(
         <div className="pf-applied" data-proto="applied-filters">
           {chips.map((c) => (
             <span key={c.key} className={cl('pf-fchip', { open: pop?.key === c.key })} data-chip={c.key}>
@@ -727,8 +732,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
               <button type="button" className="pf-fchip-x" data-ux={`chip.remove.${c.key}`} aria-label={`Убрать фильтр «${c.label ?? c.value}»`} title="Убрать фильтр" onClick={() => { c.remove(); if (pop?.key === c.key) setPop(null); }}><Close width={12} height={12} /></button>
             </span>
           ))}
-          <span className="pf-found" role="status">Найдено {facet.total}</span>
-          <button type="button" className="pf-link" onClick={reset}>Сбросить фильтры</button>
+          <span className={cl('pf-found', { 'pf-found-solo': !chips.length })} role="status">Найдено {facet.total}</span>
+          {chips.length > 0 && <button type="button" className="pf-link" onClick={reset}>Сбросить фильтры</button>}
         </div>
       )}
 
@@ -926,5 +931,11 @@ export const makeDemo = (seed: any[]) => {
     const common = a.common.decisions?.length ? a.common : { ...a.common, decisions: demoDecisionsFor(id) };
     return { ...a, common, task, meeting, indicators };
   };
-  return { users, data: [...seed, ...extra].map(fix).map(withFacts) };
+  // v32 (08.12): связи «задача ↔ встреча» (задачи, поставленные на встрече): у двух третей задач — одна встреча, у встречи — обратные связи
+  const rows = [...seed, ...extra].map(fix).map(withFacts);
+  const meetings = rows.filter((a) => a.common.type === 'meeting').map((a) => Number(a.common.id));
+  const links = new Map<number, number[]>();
+  const link = (x: number, y: number) => { links.set(x, [...(links.get(x) ?? []), y]); links.set(y, [...(links.get(y) ?? []), x]); };
+  if (meetings.length) rows.filter((a) => a.common.type === 'task').forEach((a, j) => { if (j % 3 !== 2) link(Number(a.common.id), meetings[j % meetings.length]); });
+  return { users, data: rows.map((a) => ({ ...a, common: { ...a.common, links: a.common.links ?? links.get(Number(a.common.id)) ?? [] } })) };
 };

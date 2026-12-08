@@ -10,7 +10,8 @@ import { getActivityStatusOptionsMap } from 'C:/NF/libs/personal-account/connect
 import { AgendaPeopleField, type AgendaPerson, type PersonField } from './AgendaPeopleField';
 import { PostponeDialog } from './CardLive';
 
-export type EditPatch = { status?: string; returnDate?: string | null; responsible?: any; participants?: any[] };
+// v32 (08.12): due — срок задачи (yyyy-MM-dd), start — день встречи (yyyy-MM-dd; время и длительность сохраняются)
+export type EditPatch = { status?: string; returnDate?: string | null; responsible?: any; participants?: any[]; due?: string; start?: string };
 export const emitEdit = (id: number, patch: EditPatch) =>
   window.dispatchEvent(new CustomEvent('proto:edit-activity', { detail: { id, patch } }));
 
@@ -18,10 +19,33 @@ let directory: any[] = [];
 export const setDirectory = (users: any[]) => { directory = users; };
 export const getDirectory = () => directory;
 
+// «сегодня» демо-данных: версия с периодом задаёт его, чтобы просрочка после правки даты считалась так же, как в списке
+let editToday = new Date(new Date().toDateString());
+export const setEditToday = (d: Date) => { editToday = d; };
+const dayDiff = (iso: string) => {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number);
+  return Math.round((+new Date(y, m - 1, d) - +editToday) / 864e5);
+};
+
 export const applyEdit = (a: any, p?: EditPatch) => {
   if (!p) return a;
   const isMeeting = a.common.type === 'meeting';
   const status = p.status ?? a.common.status;
+  const shift = (raw: string | null | undefined, day: string) => (raw ? `${day}${String(raw).slice(10)}` : null);
+  const meetingStart = isMeeting && p.start ? shift(a.meeting?.meetingStartAt, p.start) ?? `${p.start}T10:00:00` : null;
+  const meetingEnd = isMeeting && p.start ? shift(a.meeting?.meetingEndAt, p.start) : null;
+  let indicators = a.indicators;
+  const recount = !isMeeting && !!(p.due || p.returnDate);
+  if (recount) {
+    const ref = status === 'postponed' ? (p.returnDate ?? a.task?.returnDate) : (p.due ?? a.task?.plannedDueDate);
+    const open = !['completed', 'cancelled'].includes(status);
+    const diff = ref ? dayDiff(ref) : null;
+    const over = open && diff != null && diff < 0;
+    indicators = { ...indicators, displayDate: ref ?? indicators.displayDate, isOverdue: over, overdueDays: over ? -diff! : 0, daysLeft: open && !over && status !== 'postponed' ? diff : null };
+  }
+  if (meetingStart) indicators = { ...indicators, displayDate: meetingStart, ...(meetingEnd ? { displayDateEnd: meetingEnd } : {}) };
+  // отложенная не просрочена, пока не прошла дата возврата
+  if (status === 'postponed' && !recount) indicators = { ...indicators, isOverdue: false };
   return {
     ...a,
     common: { ...a.common, status, ...(isMeeting && p.participants ? { participants: p.participants } : {}) },
@@ -30,10 +54,28 @@ export const applyEdit = (a: any, p?: EditPatch) => {
       ...(p.responsible !== undefined ? { responsible: p.responsible } : {}),
       ...(p.participants ? { participants: p.participants } : {}),
       ...(p.returnDate !== undefined ? { returnDate: p.returnDate } : {}),
+      ...(p.due ? { plannedDueDate: p.due } : {}),
     },
-    meeting: a.meeting && { ...a.meeting, ...(p.participants ? { participants: p.participants } : {}) },
-    indicators: status === 'postponed' ? { ...a.indicators, isOverdue: false } : a.indicators,
+    meeting: a.meeting && {
+      ...a.meeting,
+      ...(p.participants ? { participants: p.participants } : {}),
+      ...(meetingStart ? { meetingStartAt: meetingStart, ...(meetingEnd ? { meetingEndAt: meetingEnd } : {}) } : {}),
+    },
+    indicators,
   };
+};
+
+// открыть карточку записи (список, связи)
+export const openActivity = (a: any) => {
+  const { common, task, meeting } = a;
+  window.dispatchEvent(new CustomEvent('proto:open-activity', {
+    detail: {
+      id: common.id, title: common.title, type: common.type, status: common.status, due: task?.plannedDueDate ?? null, returnDate: task?.returnDate ?? null,
+      start: meeting?.meetingStartAt ?? null, end: meeting?.meetingEndAt ?? null,
+      responsible: task?.responsible,
+      participants: meeting?.participants ?? task?.participants ?? [], contentTypes: meeting?.contentTypes ?? [],
+    },
+  }));
 };
 
 // клики и клавиши внутри контрола не должны открывать карточку

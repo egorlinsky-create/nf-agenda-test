@@ -14,7 +14,8 @@ import { Bell, Checklist, Comments } from '@finance/icons';
 import { useStyles } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/AgendaList/AgendaListItem/AgendaListItem.styles';
 import { commonPA } from '@finance/personal-account/proxy';
 import React from 'react';
-import { PeopleControl, StatusControl } from './agendaEdit';
+import { PeopleControl, StatusControl, openActivity } from './agendaEdit';
+import { DateControl, LinksControl, isPeriodVariant } from './agendaListExtras';
 import './agenda-views.scss';
 import { IAgenda } from '@finance/personal-account/connectors/agenda/types';
 import {
@@ -181,16 +182,7 @@ export const AgendaListItem = ({
   }, [common.id]);
 
   // ПРОТОТИП: открываем живую карточку в этом же окне (общий прототип «список + фильтры + карточка») вместо перехода по хэшу
-  const handleClick = () => {
-    window.dispatchEvent(new CustomEvent('proto:open-activity', {
-      detail: {
-        id: common.id, title: common.title, type: common.type, status: common.status, due: task?.plannedDueDate ?? null, returnDate: (task as any)?.returnDate ?? null,
-        start: meeting?.meetingStartAt ?? null, end: meeting?.meetingEndAt ?? null,
-        responsible: task?.responsible,
-        participants: meeting?.participants ?? task?.participants ?? [], contentTypes: meeting?.contentTypes ?? [],
-      },
-    }));
-  };
+  const handleClick = () => openActivity(activity);
   const handleKeyDown: React.KeyboardEventHandler<HTMLDivElement> = (event) => {
     if (event.target !== event.currentTarget) return;
     if (event.key !== 'Enter' && event.key !== ' ') {
@@ -326,8 +318,10 @@ export const AgendaListItem = ({
               </Tag>
             </div>
           )}
+          <LinksControl activity={activity} />
           {displayDate && (
             <div className={styles.footerRightItem}>
+              <DateControl activity={activity}>
               {indicators.displayDateLabel && (
                 <Tag
                   color={dateLabelColor}
@@ -337,7 +331,7 @@ export const AgendaListItem = ({
                   {indicators.displayDateLabel}
                 </Tag>
               )}
-              {hasDaysLeft ? (
+              {hasDaysLeft && !(isPeriodVariant() && !isInactive) ? (
                 <InfoTooltip
                   info={daysLeftTooltip}
                   content={(
@@ -347,10 +341,11 @@ export const AgendaListItem = ({
                   )}
                 />
               ) : (
-                <div className={styles.date}>
+                <div className={styles.date} title={daysLeftTooltip || undefined}>
                   {displayDate}
                 </div>
               )}
+              </DateControl>
               {showOverdueBadge && (
                 <InfoTooltip
                   info={overdueTooltip}

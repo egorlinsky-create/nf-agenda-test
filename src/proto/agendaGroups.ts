@@ -49,3 +49,22 @@ export const useAgendaEmpty = () => {
   }, []);
   return n;
 };
+
+// v32 (08.12): связи в списке — версия с периодом кладёт сюда все записи (с правками), карточка берёт по id связанные.
+// В версии A индекса нет (null) — счётчик связей не рисуется.
+let linkIndex: Map<number, any> | null = null;
+const LINKS_EVT = 'proto:agenda-links';
+export const setAgendaIndex = (all: any[] | null) => {
+  linkIndex = all ? new Map(all.map((a) => [Number(a.common.id), a])) : null;
+  window.dispatchEvent(new Event(LINKS_EVT));
+};
+export const useAgendaIndex = () => {
+  const [m, setM] = useState(linkIndex);
+  useEffect(() => {
+    const on = () => setM(linkIndex);
+    on();
+    window.addEventListener(LINKS_EVT, on);
+    return () => window.removeEventListener(LINKS_EVT, on);
+  }, []);
+  return m;
+};
