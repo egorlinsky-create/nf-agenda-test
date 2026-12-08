@@ -32,7 +32,7 @@ const scan = (label) => {
   // R1: контролы в состоянии наведения/раскрытия проверяем отдельно (hovered), здесь — раскрытые
   // R3
   document.querySelectorAll('input').forEach((inp) => {
-    if (!vis(inp) || !/inputWrap/.test(String(inp.parentElement.className))) return; const wrap = inp.parentElement; const sib = [...wrap.children].find((c) => c !== inp && vis(c));
+    if (!vis(inp) || !/inputWrap/.test(String(inp.parentElement.className)) || !inp.parentElement.querySelector('[class*=valueSingle]')) return; const wrap = inp.parentElement; // только выбор одного значения; у мультивыбора перенос чипсов нормален const sib = [...wrap.children].find((c) => c !== inp && vis(c));
     if (sib && inp.getBoundingClientRect().top >= sib.getBoundingClientRect().bottom - 1) out.push(`R3 инпут перенесён на вторую строку: ${name(wrap.closest('[class*=block],[class*=wrap]') || wrap)}`);
   });
   // R6
