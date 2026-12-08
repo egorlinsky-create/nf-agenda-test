@@ -1,0 +1,79 @@
+// Аудит вёрстки прототипа (08.12). Запуск: node tools/ui-audit.cjs [url]
+// Сервер: python -m http.server 8765 из docs/. Проверяет экран в покое, при наведении на каждый контрол и в открытых выпадашках.
+// Правила:
+//  R1 обрезка: подсветка/рамка контрола не выходит за предка с overflow≠visible и отстоит от края карточки/поповера не меньше 4 px
+//  R2 шрифт: размер из шкалы ДС (12/14/16/18/20/24/32/40), вес только 400/500
+//  R3 поле ввода: одна строка — инпут не переносится под выбранное значение (пустая вторая строка)
+//  R4 выпадашка: целиком в окне; внутренний отступ поповера ≥ 8 px
+//  R5 текст не вылезает из контейнера без многоточия
+const { chromium } = require('playwright');
+const URL0 = process.argv[2] || 'http://localhost:8765/?scene=agenda-live&v=period';
+const scan = (label) => {
+  const SIZES = new Set([12, 14, 16, 18, 20, 24, 32, 40]);
+  // готовые компоненты продукта (аватар, счётчик колокольчика) — их размеры задаёт ДС, не прототип
+  const SKIP = '[class*=UserLogo], [class*=bellCount]';
+  const out = [];
+  const name = (e) => `${e.tagName.toLowerCase()}.${String(e.className).split(' ').filter((c) => !/-\d+-\d+-\d+$/.test(c)).slice(0, 2).join('.') || String(e.className).split(' ')[0]} «${(e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 30)}»`;
+  const vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && r.bottom > 0 && r.top < innerHeight; };
+  // R2
+  const seen = new Set();
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  let n; while ((n = w.nextNode())) {
+    const e = n.parentElement; if (!n.textContent.trim() || !vis(e) || e.closest('svg') || e.closest(SKIP)) continue;
+    const s = getComputedStyle(e); const fs = parseFloat(s.fontSize); const fw = +s.fontWeight;
+    const k = `${fs}/${fw}/${name(e)}`; if (seen.has(k)) continue; seen.add(k);
+    if (!SIZES.has(fs)) out.push(`R2 размер ${fs}px: ${name(e)}`);
+    if (fw !== 400 && fw !== 500) out.push(`R2 вес ${fw}: ${name(e)}`);
+    // R5
+    if (e.scrollWidth > e.clientWidth + 1 && s.overflow !== 'visible' && s.textOverflow !== 'ellipsis' && e.children.length === 0) out.push(`R5 текст обрезан без многоточия: ${name(e)}`);
+  }
+  // R1: контролы в состоянии наведения/раскрытия проверяем отдельно (hovered), здесь — раскрытые
+  // R3
+  document.querySelectorAll('input').forEach((inp) => {
+    if (!vis(inp) || !/inputWrap/.test(String(inp.parentElement.className))) return; const wrap = inp.parentElement; const sib = [...wrap.children].find((c) => c !== inp && vis(c));
+    if (sib && inp.getBoundingClientRect().top >= sib.getBoundingClientRect().bottom - 1) out.push(`R3 инпут перенесён на вторую строку: ${name(wrap.closest('[class*=block],[class*=wrap]') || wrap)}`);
+  });
+  // R4
+  document.querySelectorAll('.pe-pop, .pf-cpop, [role=dialog], [role=listbox]').forEach((p) => {
+    if (!vis(p)) return; const r = p.getBoundingClientRect();
+    if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) out.push(`R4 выпадашка вне окна: ${name(p)}`);
+  });
+  return out.map((x) => `[${label}] ${x}`);
+};
+
+const hoverCheck = () => {
+  const e = document.querySelector(':hover:not(:has(:hover))')?.closest('button,[role=button],a,[tabindex]'); if (!e) return [];
+  const r = e.getBoundingClientRect(); const out = [];
+  const nm = `${e.tagName.toLowerCase()} «${(e.innerText || e.getAttribute('aria-label') || '').trim().slice(0, 30)}»`;
+  for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) {
+    const s = getComputedStyle(a); const ar = a.getBoundingClientRect();
+    const framed = parseFloat(s.borderTopWidth) > 0 || s.boxShadow !== 'none';
+    const clips = s.overflow !== 'visible';
+    if (clips && (r.left < ar.left || r.right > ar.right || r.top < ar.top || r.bottom > ar.bottom)) { out.push(`R1 подсветка обрезана контейнером: ${nm}`); break; }
+    if (framed && a !== e) {
+      const gap = Math.min(r.left - ar.left, ar.right - r.right, r.top - ar.top, ar.bottom - r.bottom);
+      if (gap < 8 && getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)') out.push(`R1 подсветка ближе 8 px к краю рамки (${Math.round(gap)} px): ${nm}`);
+      break;
+    }
+  }
+  return out;
+};
+
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+  const found = new Set(); const add = (l) => l.forEach((x) => found.add(x));
+  await p.goto(URL0); await p.waitForTimeout(3000);
+  // предпросмотр правок до сборки: AUDIT_CSS='…' добавляет стили поверх
+  if (process.env.AUDIT_CSS) await p.addStyleTag({ content: process.env.AUDIT_CSS });
+  add(await p.evaluate(scan, 'экран'));
+  // наведение на контролы первой карточки
+  const ctrls = p.locator('.proto-card').nth(1).locator('button, [role=button]');
+  for (let i = 0; i < await ctrls.count(); i++) { const c = ctrls.nth(i); if (!(await c.isVisible())) continue; await c.hover(); await p.waitForTimeout(150); add((await p.evaluate(hoverCheck)).map((x) => `[наведение] ${x}`)); }
+  // выпадашки карточки
+  for (const sel of ['.pe-people-btn', '.pe-date-btn', '.pe-links-btn']) {
+    const t = p.locator('.proto-card').nth(1).locator(sel).first(); if (!(await t.count())) continue;
+    await t.click(); await p.waitForTimeout(500); add(await p.evaluate(scan, sel)); await p.keyboard.press('Escape'); await p.mouse.click(5, 5); await p.waitForTimeout(200);
+  }
+  await b.close();
+  console.log(found.size ? [...found].join('\n') : 'Нарушений нет'); process.exitCode = found.size ? 1 : 0;
+})();

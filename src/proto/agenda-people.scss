@@ -6,3 +6,8 @@
 .agenda-person-name small { white-space: nowrap; }
 .agenda-person-directory { display: grid; gap: 8px; padding: 16px; }
 .agenda-person-results { display: grid; gap: 8px; max-height: 224px; overflow: auto; }
+// 08.12: в выборе одного человека инпут поиска уходил на вторую строку под выбранное имя (пустая строка в поле).
+// Имя и поиск — в одну строку: имя по содержимому, поиск занимает остаток
+[class*='FinalSelect-inputWrap']:has(> [class*='FinalSelect-valueSingle']) { flex-wrap: nowrap; }
+[class*='FinalSelect-inputWrap'] > [class*='FinalSelect-valueSingle'] { flex: 0 1 auto; width: auto; min-width: 0; }
+[class*='FinalSelect-inputWrap'] > [class*='FinalSelect-valueSingle'] + input { flex: 1 1 40px; width: auto; min-width: 40px; }
