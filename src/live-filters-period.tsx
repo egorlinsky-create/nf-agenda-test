@@ -346,16 +346,15 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       const fact = ['completed', 'cancelled'].includes(a.common.status) && !!a.task?.actualDueDate;
       return { ...a, indicators: { ...a.indicators, displayDate: d, displayDateType: fact ? 'actual' : 'planned' } };
     });
-    // v35 (08.12, решение Милены): без групп по дням — период работает как фильтр, список одинаков во всех режимах.
-    // Группы только «Просрочено» сверху (в текущем периоде и за всё время) и «Без срока» снизу; остальное — общий список по сортировке.
-    const over: any[] = []; const noDate: any[] = []; const rest: any[] = [];
+    // v37 (08.12): плашки «Просрочено» нет — просроченные ищутся фильтром «Только просроченные» (за любые даты).
+    // Остальное: список по периоду и сортировке; «Без срока» — единственная группа, снизу.
+    const noDate: any[] = []; const rest: any[] = [];
     for (const a of byPanel) {
       const d = periodDate(a);
-      if (isOpen(a) && a.indicators.isOverdue && (f.overdue || isCurrent || !range)) { over.push(a); continue; }
+      if (f.overdue && isOpen(a) && a.indicators.isOverdue) { rest.push(a); continue; }
       if (!d) { noDate.push(a); continue; }
       if (!range || (d >= range[0] && d <= range[1])) rest.push(a);
     }
-    const overOpen = showCarry || f.overdue;
     const groups: AgendaGroup[] = [];
     const list: any[] = [];
     const push = (g: Omit<AgendaGroup, 'ids'>, items: any[]) => {
@@ -364,13 +363,10 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       groups.push({ ...g, ids: sorted.map((a) => a.common.id) });
       list.push(...sorted);
     };
-    push({ key: 'overdue', title: 'Просрочено', tone: 'negative', collapsible: !f.overdue, collapsed: !overOpen,
-      note: f.overdue ? 'за любые даты' : 'срок прошёл, ещё не выполнены',
-      info: 'Задачи со сроком в прошлом, которые ещё не выполнены и не отменены. Они стоят наверху, пока их не закроют или не перенесут на новую дату.' }, over);
     push({ key: 'rest', title: '', plain: true }, rest);
     push({ key: 'nodate', title: 'Без срока', collapsible: true, collapsed: !showNoDate, note: range ? 'не попадают ни в один период' : 'дата не указана' }, noDate);
-    const hidden = (overOpen ? 0 : over.length) + (showNoDate ? 0 : noDate.length);
-    return { list, groups, total: list.length, visible: list.length - hidden, carry: over.length, noDate: noDate.length };
+    const hidden = showNoDate ? 0 : noDate.length;
+    return { list, groups, total: list.length, visible: list.length - hidden, carry: 0, noDate: noDate.length };
   }, [base, f, range?.[0], range?.[1], isCurrent, showCarry, showNoDate, sort, period.kind]);
   const shown = facet.list;
   useEffect(() => { setAgendaGroups(facet.groups); }, [facet.groups]);
