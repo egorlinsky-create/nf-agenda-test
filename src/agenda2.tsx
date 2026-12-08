@@ -21,7 +21,7 @@ import { Notifications } from '@finance/toolkit/notifications';
 import { AgendaItemDetails } from './proto/AgendaItemDetailsProto';
 import { LiveFilters, makeDemo } from './live-filters';
 // версия «Период» (07.12): ?scene=agenda-live&v=period; без параметра — основной вариант
-import { LiveFilters as LiveFiltersPeriod } from './live-filters-period';
+import { LiveFilters as LiveFiltersPeriod, makeDemo as makeDemoPeriod } from './live-filters-period';
 const V = new URLSearchParams(location.search).get('v');
 const PERIOD_V = V === 'period';
 import { CardLiveScene } from './proto/CardLive';
@@ -364,12 +364,14 @@ const NotifScene = () => (
 // agenda-live — общий прототип: список + фильтры + карточка задачи по клику
 // UXU-57: одни и те же данные у списка и правого блока
 const DEMO_ALL = makeDemo(ACT);
+// версия «Период» берёт свои демо-данные: разное содержание встреч, цели и УР (08.12)
+const DEMO_PERIOD = makeDemoPeriod(ACT);
 export const isProtoScene = (scene: string) => /^(flt-|card-|notif|agenda-)/.test(scene);
 
 export const ProtoContent = ({ scene }: { scene: string }) => (
   <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'stretch', gap: 16, width: '100%', height: '100%', minHeight: 0 }}>
     <div style={{ flex: '1 1 540px', minWidth: 540, display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      {scene === 'flt-live' || scene === 'agenda-live' ? (PERIOD_V ? <LiveFiltersPeriod {...DEMO_ALL} /> : <LiveFilters {...DEMO_ALL} />) : <ListScene scene={scene.startsWith('flt-') ? scene : 'flt-quick'} />}
+      {scene === 'flt-live' || scene === 'agenda-live' ? (PERIOD_V ? <LiveFiltersPeriod {...DEMO_PERIOD} /> : <LiveFilters {...DEMO_ALL} />) : <ListScene scene={scene.startsWith('flt-') ? scene : 'flt-quick'} />}
     </div>
     {scene === 'agenda-live'
       // справа вместо «План / Статистика» — панель фильтров (её рисует LiveFilters через портал), открывается иконкой в тулбаре
