@@ -18,9 +18,8 @@ import { Checkbox, UserLogo } from '@finance/toolkit/lib';
 import { DatePickerFinance, DateRangeFinance, ControllerRange } from '@finance/toolkit/date-picker-finance';
 import { InfoTooltip } from '@finance/toolkit/info-tooltip';
 import { useLabels, labelName } from './proto/meetingLabels';
-import { DECISIONS, OBJECTIVES, decisionById, isClosedDecision, demoDecisionsFor } from './proto/demoDecisions';
+import { DECISIONS, OBJECTIVES, decisionById, objectiveById, isClosedDecision, demoDecisionsFor } from './proto/demoDecisions';
 import { FinalSelect } from '@finance/toolkit/final-select';
-import { ViewCards, ViewTable } from './proto/ViewIcons';
 import { applyEdit, setDirectory, type EditPatch } from './proto/agendaEdit';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
@@ -32,14 +31,16 @@ import { setAgendaGroups, type AgendaGroup } from './proto/agendaGroups';
 type Tab = 'all' | 'task' | 'meeting';
 // «До выполнения» — значения из варианта команды
 type Due = 'any' | 'today' | '7' | '30';
-type Field = 'kind' | 'taskStatus' | 'meetingStatus' | 'owner' | 'participant' | 'labels' | 'decisions';
-type Panel = { kind: Tab; statuses: string[]; owners: string[]; participants: string[]; from: string; to: string; overdue: boolean; due: Due; labels: string[]; decisions: string[] };
-const EMPTY: Panel = { kind: 'all', statuses: [], owners: [], participants: [], from: '', to: '', overdue: false, due: 'any', labels: [], decisions: [] };
+type Field = 'kind' | 'taskStatus' | 'meetingStatus' | 'owner' | 'participant' | 'labels' | 'objectives' | 'decisions';
+type Panel = { kind: Tab; statuses: string[]; owners: string[]; participants: string[]; from: string; to: string; overdue: boolean; due: Due; labels: string[]; objectives: string[]; decisions: string[] };
+const EMPTY: Panel = { kind: 'all', statuses: [], owners: [], participants: [], from: '', to: '', overdue: false, due: 'any', labels: [], objectives: [], decisions: [] };
 // v30–v31 (08.12): атрибуты. «Содержание встречи» — метки (в продукте: contentTypes); «Цели и УР» — несколько УР, выбор цели = все её УР,
 // «Без УР», поиск без учёта регистра, завершённые и отменённые УР спрятаны (обратная связь ФД, «Требования к ДК»: Фильтрация 3, 8; Встречи/задачи 5, 7; Удобство ввода 4).
 // «Без ответственного», «Без содержания», «Без УР» — чтобы найти неразобранное.
 const NONE = '__none';
 const decisionIdsOf = (a: any): string[] => (a.common?.decisions ?? []).map((d: any) => String(d.id));
+// v30: цели — отдельный фильтр; цель записи — цели её УР
+const objectiveIdsOf = (a: any): string[] => [...new Set((a.common?.decisions ?? []).map((d: any) => d.objective?.id).filter((x: any) => x != null).map(String))] as string[];
 const ME = '5';
 const toggle = (arr: string[], v: string) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 const responsibleOf = (a: any): string[] => [a.task?.responsible?.kratosId].filter(Boolean);
@@ -154,6 +155,10 @@ const matchPanel = (a: any, p: Panel) => {
     const ct: string[] = a.meeting?.contentTypes ?? [];
     if (!p.labels.some((l) => (l === NONE ? !ct.length : ct.includes(l)))) return false;
   }
+  if (p.objectives.length) {
+    const ids = objectiveIdsOf(a);
+    if (!p.objectives.some((x) => (x === NONE ? !ids.length : ids.includes(x)))) return false;
+  }
   if (p.decisions.length) {
     const ids = decisionIdsOf(a);
     if (!p.decisions.some((x) => (x === NONE ? !ids.length : ids.includes(x)))) return false;
@@ -234,6 +239,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [view, setView] = useAgendaView();
+  // v30: в версии B только карточки — табличный вид убран, вид из прошлых заходов сбрасываем
+  useEffect(() => { if (view !== 'cards') setView('cards'); }, [view]);
   // созданные в прототипе записи и правки из списка/карточки живут до перезагрузки страницы
   const [added, setAdded] = useState<any[]>([]);
   const [edits, setEdits] = useState<Record<number, EditPatch>>({});
@@ -269,6 +276,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
 
   // Фильтр применяется сразу
   const [f, setF] = useState<Panel>(EMPTY);
+  const [pinned, setPinned] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => { setSlot(document.getElementById('pf-side-slot')); }, []);
@@ -394,14 +402,15 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const peopleLabels = (ids: string[]) => ids.map((id) => (id === NONE ? 'Без ответственного' : fullName(byId(id))));
   const labelList = useLabels();
   const labelLabels = (ids: string[]) => ids.map((id) => (id === NONE ? 'Без содержания' : labelName(id)));
+  const objectiveLabels = (ids: string[]) => ids.map((id) => (id === NONE ? 'Без цели' : objectiveById(Number(id))?.title ?? `Цель №${id}`));
   const decisionLabels = (ids: string[]) => ids.map((id) => (id === NONE ? 'Без УР' : decisionById(Number(id))?.title ?? `УР №${id}`));
   const [decQ, setDecQ] = useState('');
   const [showClosed, setShowClosed] = useState(false);
   // смена типа снимает статусы другого типа (решение 11.11)
   const setKind = (kind: Tab) => setF((p) => ({ ...p, kind, statuses: kind === 'all' ? p.statuses : p.statuses.filter((x) => x.startsWith(`${kind}:`)), labels: kind === 'task' ? [] : p.labels, owners: kind === 'meeting' ? p.owners.filter((x) => x !== NONE) : p.owners }));
   const fPeriod = f.from || f.to ? `${f.from ? dmy(f.from) : '…'} – ${f.to ? dmy(f.to) : '…'}` : '';
-  const isApplied = f.kind !== 'all' || f.statuses.length > 0 || f.owners.length > 0 || f.participants.length > 0 || !!fPeriod || f.overdue || f.due !== 'any' || f.labels.length > 0 || f.decisions.length > 0;
-  const reset = () => { setF(EMPTY); setPeopleQ({}); };
+  const isApplied = f.kind !== 'all' || f.statuses.length > 0 || f.owners.length > 0 || f.participants.length > 0 || !!fPeriod || f.overdue || f.due !== 'any' || f.labels.length > 0 || f.objectives.length > 0 || f.decisions.length > 0 || pinned.length > 0;
+  const reset = () => { setF(EMPTY); setPeopleQ({}); setPinned([]); };
 
   // ---------- Аккордеон без рамки: строка-заголовок «Название · значение ⌄», тело раскрывается под ней; между строками — линия ----------
   const EMPTY_VALS = ['Все', 'Все статусы', ''];
@@ -483,45 +492,36 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         onChange={() => setF((p) => ({ ...p, labels: toggle(p.labels, NONE) }))} />
     </div>
   );
-  // Цели и УР: группы по целям, у цели свой чекбокс = все её УР; закрытые УР спрятаны, при поиске видны с пометкой статуса
+  // v30 (08.12): «Цели» и «УР» — два отдельных фильтра без вложенности: у цели свои связи (УР, привязки), вложенный список потом пришлось бы разбирать
   const DEC_CLOSED_LABEL: Record<string, string> = { completed: 'выполнено', cancelled: 'отменено' };
+  const objectivesBody = (
+    <div className="pf-checks" role="group" aria-label="Цели">
+      <Checkbox className="pf-cb" checked={f.objectives.includes(NONE)} label="Без цели"
+        onChange={() => setF((p) => ({ ...p, objectives: toggle(p.objectives, NONE) }))} />
+      {OBJECTIVES.map((o) => (
+        <Checkbox key={o.id} className="pf-cb" checked={f.objectives.includes(String(o.id))} label={o.title}
+          onChange={() => setF((p) => ({ ...p, objectives: toggle(p.objectives, String(o.id)) }))} />
+      ))}
+    </div>
+  );
   const decisionsBody = (() => {
     const q = decQ.trim().toLocaleLowerCase('ru');
     const closedCount = DECISIONS.filter(isClosedDecision).length;
-    const groups = [...OBJECTIVES.map((o) => ({ id: o.id as number | null, title: o.title })), { id: null, title: 'Без цели' }]
-      .map((g) => {
-        const goalHit = !!q && g.id !== null && g.title.toLocaleLowerCase('ru').includes(q);
-        const decs = DECISIONS.filter((d) => d.objectiveId === g.id)
-          .filter((d) => (q ? goalHit || d.title.toLocaleLowerCase('ru').includes(q) : showClosed || !isClosedDecision(d)));
-        return { ...g, decs };
-      })
-      .filter((g) => g.decs.length);
-    const setMany = (ids: string[], on: boolean) => setF((p) => ({ ...p, decisions: on ? [...new Set([...p.decisions, ...ids])] : p.decisions.filter((x) => !ids.includes(x)) }));
+    const list = DECISIONS.filter((d) => (q ? d.title.toLocaleLowerCase('ru').includes(q) : showClosed || !isClosedDecision(d)));
     return (
       <>
-        <SearchInput searchValue={decQ} setSearchValue={setDecQ} placeholder="Поиск по целям и УР" />
-        <div className="pf-checks pf-checks-scroll" role="group" aria-label="Цели и УР">
+        <SearchInput searchValue={decQ} setSearchValue={setDecQ} placeholder="Поиск по УР" />
+        <div className="pf-checks pf-checks-scroll" role="group" aria-label="УР">
           {!q && (
             <Checkbox className="pf-cb" checked={f.decisions.includes(NONE)} label="Без УР"
               onChange={() => setF((p) => ({ ...p, decisions: toggle(p.decisions, NONE) }))} />
           )}
-          {groups.map((g) => {
-            const ids = g.decs.map((d) => String(d.id));
-            const all = ids.every((x) => f.decisions.includes(x));
-            return (
-              <div className="pf-dgroup" key={g.id ?? 'none'} role="group" aria-label={g.title}>
-                {g.id !== null
-                  ? <Checkbox className="pf-cb pf-dgoal" checked={all} label={g.title} onChange={() => setMany(ids, !all)} />
-                  : <div className="pf-dgoal-plain">{g.title}</div>}
-                {g.decs.map((d) => (
-                  <Checkbox key={d.id} className="pf-cb pf-dsub" checked={f.decisions.includes(String(d.id))}
-                    label={<span className="pf-dlabel">{d.title}{isClosedDecision(d) && <span className="pf-dstatus"> · {DEC_CLOSED_LABEL[d.status]}</span>}</span>}
-                    onChange={() => setF((p) => ({ ...p, decisions: toggle(p.decisions, String(d.id)) }))} />
-                ))}
-              </div>
-            );
-          })}
-          {!groups.length && <div className="pf-nobody">Ничего не нашли</div>}
+          {list.map((d) => (
+            <Checkbox key={d.id} className="pf-cb" checked={f.decisions.includes(String(d.id))}
+              label={<span className="pf-dlabel">{d.title}{isClosedDecision(d) && <span className="pf-dstatus"> · {DEC_CLOSED_LABEL[d.status]}</span>}</span>}
+              onChange={() => setF((p) => ({ ...p, decisions: toggle(p.decisions, String(d.id)) }))} />
+          ))}
+          {!list.length && <div className="pf-nobody">Ничего не нашли</div>}
         </div>
         {!q && closedCount > 0 && (
           <button type="button" className="pf-link pf-dmore" onClick={() => setShowClosed((v) => !v)}>
@@ -560,7 +560,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         {peopleField('owner')}
         {peopleField('participant')}
         {f.kind !== 'task' && fieldBox('labels', 'Содержание встречи', summary(labelLabels(f.labels), ''), labelsBody)}
-        {fieldBox('decisions', 'Цели и УР', summary(decisionLabels(f.decisions), ''), decisionsBody)}
+        {fieldBox('objectives', 'Цели', summary(objectiveLabels(f.objectives), ''), objectivesBody)}
+        {fieldBox('decisions', 'УР', summary(decisionLabels(f.decisions), ''), decisionsBody)}
       </div>
     </div>
   );
@@ -608,37 +609,48 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       ))}
     </div>
   );
-  const chips: { key: string; label?: string; value?: string; field?: Field; remove: () => void }[] = [
-    ...(f.kind !== 'all' ? [{ key: 'kind', label: 'Тип деятельности', value: KIND_CHIP[f.kind], remove: () => setKind('all') }] : []),
-    ...(statusLabels('task').length ? [{ key: 'ts', label: 'Статус задач', value: summary(statusLabels('task')), field: 'taskStatus' as Field, remove: () => setF((p) => ({ ...p, statuses: p.statuses.filter((x) => !x.startsWith('task:')) })) }] : []),
-    ...(statusLabels('meeting').length ? [{ key: 'ms', label: 'Статус встреч', value: summary(statusLabels('meeting')), field: 'meetingStatus' as Field, remove: () => setF((p) => ({ ...p, statuses: p.statuses.filter((x) => !x.startsWith('meeting:')) })) }] : []),
-    ...(f.owners.length ? [{ key: 'ow', label: 'Ответственный', value: summary(peopleLabels(f.owners)), field: 'owner' as Field, remove: () => setF((p) => ({ ...p, owners: [] })) }] : []),
-    ...(f.participants.length ? [{ key: 'pa', label: 'Участники', value: summary(peopleLabels(f.participants)), field: 'participant' as Field, remove: () => setF((p) => ({ ...p, participants: [] })) }] : []),
-    ...(f.labels.length ? [{ key: 'lb', label: 'Содержание встречи', value: summary(labelLabels(f.labels)), field: 'labels' as Field, remove: () => setF((p) => ({ ...p, labels: [] })) }] : []),
-    ...(f.decisions.length ? [{ key: 'dc', label: 'Цели и УР', value: summary(decisionLabels(f.decisions)), field: 'decisions' as Field, remove: () => setF((p) => ({ ...p, decisions: [] })) }] : []),
-    ...(f.overdue ? [{ key: 'od', label: undefined, value: 'Только просроченные', remove: () => setF((p) => ({ ...p, overdue: false })) }] : []),
-  ];
+  // v30 (08.12): чипс живёт, пока его не убрали крестиком. Крестик — убрать фильтр из применённых (и его значения).
+  // «Очистить» в выпадашке чипса — снять выбранные значения, а сам фильтр-чипс оставить («Ответственный: Все»).
+  // Так в исследовании видно, какие фильтры держат постоянно, — кандидаты в фильтры по умолчанию.
+  type ChipDef = { label?: string; value: string; has: boolean; clear: () => void };
+  const chipDefs: Record<string, ChipDef> = {
+    kind: { label: 'Тип деятельности', value: f.kind === 'all' ? 'Все' : KIND_CHIP[f.kind], has: f.kind !== 'all', clear: () => setKind('all') },
+    ts: { label: 'Статус задач', value: summary(statusLabels('task'), 'Все статусы'), has: statusLabels('task').length > 0, clear: () => setF((p) => ({ ...p, statuses: p.statuses.filter((x) => !x.startsWith('task:')) })) },
+    ms: { label: 'Статус встреч', value: summary(statusLabels('meeting'), 'Все статусы'), has: statusLabels('meeting').length > 0, clear: () => setF((p) => ({ ...p, statuses: p.statuses.filter((x) => !x.startsWith('meeting:')) })) },
+    ow: { label: 'Ответственный', value: summary(peopleLabels(f.owners)), has: f.owners.length > 0, clear: () => setF((p) => ({ ...p, owners: [] })) },
+    pa: { label: 'Участники', value: summary(peopleLabels(f.participants)), has: f.participants.length > 0, clear: () => setF((p) => ({ ...p, participants: [] })) },
+    lb: { label: 'Содержание встречи', value: summary(labelLabels(f.labels)), has: f.labels.length > 0, clear: () => setF((p) => ({ ...p, labels: [] })) },
+    gl: { label: 'Цели', value: summary(objectiveLabels(f.objectives)), has: f.objectives.length > 0, clear: () => setF((p) => ({ ...p, objectives: [] })) },
+    dc: { label: 'УР', value: summary(decisionLabels(f.decisions)), has: f.decisions.length > 0, clear: () => setF((p) => ({ ...p, decisions: [] })) },
+    od: { label: 'Просроченность', value: f.overdue ? 'Только просроченные' : 'Все', has: f.overdue, clear: () => setF((p) => ({ ...p, overdue: false })) },
+  };
+  // выбрал значение где угодно (панель, выпадашка) — фильтр попадает в применённые
+  const withValue = Object.keys(chipDefs).filter((k) => chipDefs[k].has).join();
+  useEffect(() => {
+    const add = withValue ? withValue.split(',') : [];
+    setPinned((prev) => (add.every((k) => prev.includes(k)) ? prev : [...prev, ...add.filter((k) => !prev.includes(k))]));
+  }, [withValue]);
+  const chips = pinned.filter((k) => chipDefs[k]).map((key) => ({ key, ...chipDefs[key], remove: () => { chipDefs[key].clear(); setPinned((prev) => prev.filter((x) => x !== key)); } }));
+
 
   // uxlab: состояние экрана для тестирования и сброс к старту задания (без ?t= в адресе ничего не делает)
   useEffect(() => {
-    uxState({ variant: 'B', labels: f.labels, decisions: f.decisions, kind: f.kind, statuses: f.statuses, owners: f.owners, participants: f.participants, from: f.from, to: f.to, overdue: f.overdue, periodKind: period.kind, periodFrom: range?.[0] ?? null, periodTo: range?.[1] ?? null, periodMenu: !!periodMenu, carryShown: showCarry, noDateShown: showNoDate,
+    uxState({ variant: 'B', labels: f.labels, objectives: f.objectives, decisions: f.decisions, pinned, kind: f.kind, statuses: f.statuses, owners: f.owners, participants: f.participants, from: f.from, to: f.to, overdue: f.overdue, periodKind: period.kind, periodFrom: range?.[0] ?? null, periodTo: range?.[1] ?? null, periodMenu: !!periodMenu, carryShown: showCarry, noDateShown: showNoDate,
       active: chips.length, query, view, sort, panelOpen: open, chip: pop?.key ?? null, search: searchOpen, count: shown.length });
   });
   useEffect(() => onUxReset((s: any) => {
-    setF({ ...EMPTY, ...(s.filters ?? {}) }); setPeopleQ({}); setQuery(''); setSearchOpen(false); setPop(null); setOpen(false); setSort('due-asc'); setPeriod(s.period ?? PERIOD0); setPeriodMenu(null); setShowCarry(true); setShowNoDate(false);
+    setF({ ...EMPTY, ...(s.filters ?? {}) }); setPeopleQ({}); setQuery(''); setSearchOpen(false); setPop(null); setOpen(false); setSort('due-asc'); setPeriod(s.period ?? PERIOD0); setPeriodMenu(null); setShowCarry(true); setShowNoDate(false); setPinned([]);
     if (s.view) setView(s.view);
   }), []);
 
   const controls = (
     <div className="pf-controls">
       <div className="pf-row1">
-        {/* слева — вид списка, справа — действия со списком (поиск, сортировка, фильтры), как в варианте команды */}
-        <div className="pf-view">
-          <Segmented<AgendaView> iconOnly ariaLabel="Вид списка" value={view} onChange={setView}
-            items={[
-              { value: 'cards', title: 'Карточки', label: 'Карточки', icon: <ViewCards /> },
-              { value: 'table', title: 'Таблица', label: 'Таблица', icon: <ViewTable /> },
-            ]} />
+        {/* v30 (08.12): табличный вид убран — слева всегда раскрытый поиск и период, справа сортировка и фильтры */}
+        <div ref={titleRef} className="pf-search pf-search-title pf-search-fixed" role="search"
+          onKeyDown={(e) => { if (e.key === 'Escape' && query) { e.stopPropagation(); setQuery(''); } }}>
+          <SearchInput searchValue={query} setSearchValue={(v: any) => setQuery(v)} placeholder="Найти по названию" />
+          {query && <button type="button" className="pf-search-clear" aria-label="Очистить поиск" title="Очистить поиск" onClick={() => { setQuery(''); focusTitle(); }}><Close width={16} height={16} /></button>}
         </div>
         <div className="pf-period" role="group" aria-label="Период списка">
           <span className="pf-period-box">
@@ -659,19 +671,6 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
           )}
         </div>
         <div className="pf-right">
-          {searchOpen || query ? (
-            <div ref={titleRef} className="pf-search pf-search-title" role="search"
-              onKeyDown={(e) => { if (e.key !== 'Escape') return; e.stopPropagation(); if (query) { setQuery(''); focusTitle(); } else collapseSearch(true); }}
-              onBlur={(e) => { const box = e.currentTarget; setTimeout(() => { if (!box.contains(document.activeElement) && !box.querySelector('input')?.value) setSearchOpen(false); }, 150); }}>
-              <SearchInput searchValue={query} setSearchValue={(v: any) => { setSearchOpen(true); setQuery(v); }} placeholder="Найти по названию" />
-              <button type="button" className="pf-search-clear" aria-label={query ? 'Очистить поиск и закрыть' : 'Закрыть поиск'} title="Очистить и закрыть"
-                onClick={() => { setQuery(''); collapseSearch(true); }}><Close width={16} height={16} /></button>
-            </div>
-          ) : (
-            <div ref={loupeRef} className="pf-loupe" title="Поиск по названию">
-              <Button size={IButton.Size.Medium} color={IButton.Color.Secondary} iconLeft={<SearchOutlined />} isSquareButton ariaLabel="Поиск по названию" onClick={openSearch} />
-            </div>
-          )}
           <ButtonGroup
             iconLeft={<ArrowSort />} size={IButton.Size.Medium} color={IButton.Color.Secondary} isSquareButton positionX="right" isPortal ariaLabel={`Сортировка: ${SORT_LABEL[sort]}`}
             optionsMenuClassName="pf-sort-dsmenu"
@@ -704,9 +703,9 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
             <span key={c.key} className={cl('pf-fchip', { open: pop?.key === c.key })} data-chip={c.key}>
               <button type="button" className="pf-fchip-main" aria-haspopup="dialog" aria-expanded={pop?.key === c.key} onClick={(e) => openPop(c.key, e.currentTarget.parentElement as HTMLElement)}>
                 {c.label && <span className="pf-fchip-label">{c.label}:</span>}
-                <span className={cl({ 'pf-fchip-val': !!c.label })}>{c.value}</span>
+                <span className={cl({ 'pf-fchip-val': !!c.label, 'pf-fchip-empty': !c.has })}>{c.value}</span>
               </button>
-              <button type="button" className="pf-fchip-x" aria-label={`Убрать: ${c.label ?? c.value}`} onClick={() => { c.remove(); if (pop?.key === c.key) setPop(null); }}><Close width={12} height={12} /></button>
+              <button type="button" className="pf-fchip-x" data-ux={`chip.remove.${c.key}`} aria-label={`Убрать фильтр «${c.label ?? c.value}»`} title="Убрать фильтр" onClick={() => { c.remove(); if (pop?.key === c.key) setPop(null); }}><Close width={12} height={12} /></button>
             </span>
           ))}
           <span className="pf-found" role="status">Найдено {facet.total}</span>
@@ -742,7 +741,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     pe: { title: 'Период выполнения', body: datesBody, wide: true },
     od: { title: 'Просроченность', body: overdueBody },
     lb: { title: 'Содержание встречи', body: labelsBody },
-    dc: { title: 'Цели и УР', body: decisionsBody },
+    gl: { title: 'Цели', body: objectivesBody },
+    dc: { title: 'УР', body: decisionsBody },
     du: { title: 'До выполнения', body: dueBody },
   };
   const popChip = pop && chips.find((c) => c.key === pop.key);
@@ -841,7 +841,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     <div className={cl('pf-cpop', { 'pf-cpop-dates': popBody[pop.key].wide })} role="dialog" aria-label={popBody[pop.key].title} style={{ left: pop.x, top: pop.y }}>
       <div className="pf-cpop-title">{popBody[pop.key].title}</div>
       <div className="pf-cpop-body">{popBody[pop.key].body}</div>
-      {popChip && <div className="pf-cpop-foot"><button type="button" className="pf-link" onClick={() => { popChip.remove(); setPop(null); }}>Сбросить</button></div>}
+      {popChip && <div className="pf-cpop-foot"><button type="button" className="pf-link" data-ux={`chip.clear.${popChip.key}`} disabled={!popChip.has} onClick={() => popChip.clear()}>Очистить</button></div>}
     </div>,
     document.body,
   );

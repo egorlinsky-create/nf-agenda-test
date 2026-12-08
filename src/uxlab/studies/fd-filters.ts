@@ -52,6 +52,7 @@ export const fdFilters: Study = {
     },
     {
       id: 'T5',
+      variants: ['A'], // 08.12: в B табличного вида нет
       text: 'Переключитесь на таблицу и найдите задачу, которая просрочена дольше всех. Когда найдёте — нажмите «Готово».',
       hypothesis: ['H-table-overdue'],
       start: { view: 'cards' },
