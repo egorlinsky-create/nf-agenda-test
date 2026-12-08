@@ -162,7 +162,7 @@ export const AgendaListItem = ({
     : t('Просрочена дата выполнения');
   const overdueBadgeLabel = `${indicators.overdueDays} ${getDayText(indicators.overdueDays, true).trim()}`;
   // v33 (08.12): в версии B словами — «13 дн.» без подписи не читается как просрочка (ОС Милены)
-  const overdueBadgeText = isPeriodVariant() ? `Просрочено на ${overdueBadgeLabel}` : overdueBadgeLabel;
+  const overdueBadgeText = overdueBadgeLabel; // «13 дн.» как в продукте: что это просрочка, говорит подсказка при наведении
 
   const checklistCounter = indicators.checklist;
   const checklistLabel = checklistCounter
@@ -333,7 +333,7 @@ export const AgendaListItem = ({
                   {indicators.displayDateLabel}
                 </Tag>
               )}
-              {hasDaysLeft && !(isPeriodVariant() && !isInactive) ? (
+              {hasDaysLeft ? (
                 <InfoTooltip
                   info={daysLeftTooltip}
                   content={(
@@ -343,7 +343,7 @@ export const AgendaListItem = ({
                   )}
                 />
               ) : (
-                <div className={styles.date} title={daysLeftTooltip || undefined}>
+                <div className={styles.date}>
                   {displayDate}
                 </div>
               )}

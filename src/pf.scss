@@ -441,7 +441,7 @@
 .pf-acc-body .pf-copts { margin: 0 calc(-1 * var(--n-dropDownSpacing2x)); }
 .pf-acc-body .pf-copt { height: 36px; }
 .pf-acc-body .pf-cb { margin-left: calc(-1 * var(--n-inputSpacingX)); }
-.pf-acc-plain { display: flex; align-items: center; min-height: 48px; padding-top: var(--n-inputSpacingX); }
+.pf-acc-plain { display: flex; align-items: center; min-height: 48px; padding: 0; }
 @media (prefers-reduced-motion: reduce) { .pf-acc-body, .pf-acc-title { animation: none; transition: none; } }
 
 /* v28 (08.12): меню периода — пресеты в две строки (название, под ним интервал), выбранный — фон и галочка; календарь ДС на месяц. Только токены ДС */
@@ -493,9 +493,9 @@
 .pf-dmore { align-self: flex-start; }
 
 /* v29 (08.12): «Только просроченные» — тоггл (Noboring DS · Switchers / Toggle) первой строкой панели, вместо чекбокса внизу */
-.pf-switch-row { display: flex; align-items: center; gap: var(--n-inputSpacing2x); width: 100%; min-height: 48px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; font: inherit; color: var(--c-switchersColorTextDefault); }
+.pf-switch-row { display: flex; align-items: center; gap: var(--n-inputSpacing2x); width: 100%; min-height: 56px; padding: 8px 0; border: 0; background: none; cursor: pointer; text-align: left; font: inherit; color: var(--c-switchersColorTextDefault); }
 .pf-switch-text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
-.pf-switch-label { font-size: 16px; line-height: 24px; }
+.pf-switch-label { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--c-headersColorHeadingDefault); }
 .pf-switch-sub { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }
 .pf-switch { width: 36px; height: 20px; flex-shrink: 0; border-radius: var(--n-switchersBorderRadiusMax); background: var(--c-switchersColorBgUnselectedToggleDefault); position: relative; transition: background .15s;
   &::after { content: ''; position: absolute; top: 2px; left: 2px; width: var(--n-switchersSizes4x); height: var(--n-switchersSizes4x); border-radius: 50%; background: var(--c-switchersColorIconDefault); transition: left .15s; } }

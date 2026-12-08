@@ -163,3 +163,6 @@ button.pg-toggle { cursor: pointer; }
 
 // v35: список с группами сам прокручивается — как AgendaList продукта (flex 1, min-height 0, своя прокрутка)
 .pg-cards { flex: 1 1 0%; min-height: 0; overflow-y: auto; margin-top: 12px; padding: 0 8px 16px 0; }
+
+// v38: внутри «дата + плашка просрочки» 8 px (меньше внешних 12 между блоками футера)
+.proto-card [class*='footerRightItem'] { gap: 8px; }
