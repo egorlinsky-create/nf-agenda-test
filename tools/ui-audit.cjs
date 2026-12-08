@@ -7,6 +7,7 @@
 //  R4 выпадашка: целиком в окне; внутренний отступ поповера ≥ 8 px
 //  R5 текст не вылезает из контейнера без многоточия
 //  R7 прокрутка: колесо над списком сдвигает карточки, если они не помещаются в окно
+//  R8 внешнее > внутреннего: зазор между блоками футера карточки больше зазора внутри блока; заголовки строк панели фильтров одного размера
 //  R6 ритм групп: от заголовка группы до её первой карточки меньше, чем от последней карточки до следующего заголовка
 const { chromium } = require('playwright');
 const URL0 = process.argv[2] || 'http://localhost:8765/?scene=agenda-live&v=period';
@@ -44,6 +45,15 @@ const scan = (label) => {
     const outer = next.getBoundingClientRect().top - cards[cards.length - 1].getBoundingClientRect().bottom;
     if (inner >= outer) out.push(`R6 заголовок «${h.innerText.split('\n')[0]}» отстоит от своих карточек (${Math.round(inner)} px) не меньше, чем группы друг от друга (${Math.round(outer)} px)`);
   });
+  // R8
+  document.querySelectorAll('.proto-card').forEach((c, i) => {
+    if (i > 2) return; const right = c.querySelector('[class*=footerRight]'); if (!right) return;
+    const outerGap = parseFloat(getComputedStyle(right).columnGap) || 0;
+    right.querySelectorAll('[class*=footerRightItem]').forEach((it) => { const g = parseFloat(getComputedStyle(it).columnGap) || 0; if (g >= outerGap) out.push(`R8 внутренний зазор ${g} px не меньше внешнего ${outerGap} px в футере карточки`); });
+  });
+  const titles = [...document.querySelectorAll('.pf-panel .pf-acc-title, .pf-panel .pf-switch-label')].filter(vis);
+  const sizes = new Set(titles.map((e) => getComputedStyle(e).fontSize + '/' + getComputedStyle(e).fontWeight));
+  if (sizes.size > 1) out.push(`R8 заголовки строк панели фильтров разного стиля: ${[...sizes].join(', ')}`);
   // R4
   document.querySelectorAll('.pe-pop, .pf-cpop, [role=dialog], [role=listbox]').forEach((p) => {
     if (!vis(p)) return; const r = p.getBoundingClientRect();
@@ -77,6 +87,9 @@ const hoverCheck = () => {
   // предпросмотр правок до сборки: AUDIT_CSS='…' добавляет стили поверх
   if (process.env.AUDIT_CSS) await p.addStyleTag({ content: process.env.AUDIT_CSS });
   add(await p.evaluate(scan, 'экран'));
+  await p.locator('.pf-filter-btn button').first().click(); await p.waitForTimeout(400);
+  add(await p.evaluate(scan, 'панель'));
+  await p.locator('.pf-filter-btn button').first().click(); await p.waitForTimeout(300);
   // R7
   {
     const card = p.locator('.proto-card').first(); const y0 = (await card.boundingBox()).y;
