@@ -13,6 +13,7 @@ export type AgendaGroup = {
   ids: (string | number)[];
   collapsed?: boolean;
   collapsible?: boolean;
+  plain?: boolean;        // v35: без заголовка — основной список
 };
 
 let current: AgendaGroup[] | null = null;

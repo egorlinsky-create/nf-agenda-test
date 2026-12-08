@@ -346,17 +346,15 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       const fact = ['completed', 'cancelled'].includes(a.common.status) && !!a.task?.actualDueDate;
       return { ...a, indicators: { ...a.indicators, displayDate: d, displayDateType: fact ? 'actual' : 'planned' } };
     });
-    if (!range) return { list: sortBy(byPanel, sort), groups: null as AgendaGroup[] | null, total: byPanel.length, visible: byPanel.length, carry: 0, noDate: 0 };
-    const over: any[] = []; const noDate: any[] = []; const days = new Map<string, any[]>();
+    // v35 (08.12, решение Милены): без групп по дням — период работает как фильтр, список одинаков во всех режимах.
+    // Группы только «Просрочено» сверху (в текущем периоде и за всё время) и «Без срока» снизу; остальное — общий список по сортировке.
+    const over: any[] = []; const noDate: any[] = []; const rest: any[] = [];
     for (const a of byPanel) {
       const d = periodDate(a);
-      // «Только просроченные» — за любые даты; в текущем периоде просроченные открытые всегда собраны наверху
-      if (isOpen(a) && a.indicators.isOverdue && (f.overdue || isCurrent)) { over.push(a); continue; }
+      if (isOpen(a) && a.indicators.isOverdue && (f.overdue || isCurrent || !range)) { over.push(a); continue; }
       if (!d) { noDate.push(a); continue; }
-      if (d >= range[0] && d <= range[1]) { if (!days.has(d)) days.set(d, []); days.get(d)!.push(a); }
+      if (!range || (d >= range[0] && d <= range[1])) rest.push(a);
     }
-    const dayKeys = [...days.keys()].sort();
-    if (sort === 'due-desc') dayKeys.reverse();
     const overOpen = showCarry || f.overdue;
     const groups: AgendaGroup[] = [];
     const list: any[] = [];
@@ -368,12 +366,9 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     };
     push({ key: 'overdue', title: 'Просрочено', tone: 'negative', collapsible: !f.overdue, collapsed: !overOpen,
       note: f.overdue ? 'за любые даты' : 'срок прошёл, ещё не выполнены',
-      info: 'Задачи со сроком в прошлом, которые ещё не выполнены и не отменены. Они стоят наверху любого текущего периода, пока их не закроют или не перенесут на новую дату.' }, over);
-    for (const d of dayKeys) {
-      const day = isoToDate(d);
-      push({ key: `d:${d}`, title: cap(format(day, 'EEEEEE, d MMMM', { locale: ru })), badge: d === TODAY_ISO ? 'Сегодня' : undefined }, days.get(d)!);
-    }
-    push({ key: 'nodate', title: 'Без срока', collapsible: true, collapsed: !showNoDate, note: 'не попадают ни в один период' }, noDate);
+      info: 'Задачи со сроком в прошлом, которые ещё не выполнены и не отменены. Они стоят наверху, пока их не закроют или не перенесут на новую дату.' }, over);
+    push({ key: 'rest', title: '', plain: true }, rest);
+    push({ key: 'nodate', title: 'Без срока', collapsible: true, collapsed: !showNoDate, note: range ? 'не попадают ни в один период' : 'дата не указана' }, noDate);
     const hidden = (overOpen ? 0 : over.length) + (showNoDate ? 0 : noDate.length);
     return { list, groups, total: list.length, visible: list.length - hidden, carry: over.length, noDate: noDate.length };
   }, [base, f, range?.[0], range?.[1], isCurrent, showCarry, showNoDate, sort, period.kind]);

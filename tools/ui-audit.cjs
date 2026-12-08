@@ -6,6 +6,7 @@
 //  R3 поле ввода: одна строка — инпут не переносится под выбранное значение (пустая вторая строка)
 //  R4 выпадашка: целиком в окне; внутренний отступ поповера ≥ 8 px
 //  R5 текст не вылезает из контейнера без многоточия
+//  R7 прокрутка: колесо над списком сдвигает карточки, если они не помещаются в окно
 //  R6 ритм групп: от заголовка группы до её первой карточки меньше, чем от последней карточки до следующего заголовка
 const { chromium } = require('playwright');
 const URL0 = process.argv[2] || 'http://localhost:8765/?scene=agenda-live&v=period';
@@ -76,6 +77,14 @@ const hoverCheck = () => {
   // предпросмотр правок до сборки: AUDIT_CSS='…' добавляет стили поверх
   if (process.env.AUDIT_CSS) await p.addStyleTag({ content: process.env.AUDIT_CSS });
   add(await p.evaluate(scan, 'экран'));
+  // R7
+  {
+    const card = p.locator('.proto-card').first(); const y0 = (await card.boundingBox()).y;
+    const tall = await p.evaluate(() => { const c = [...document.querySelectorAll('.proto-card')]; return c.length && c[c.length - 1].getBoundingClientRect().bottom > innerHeight; });
+    await card.hover(); await p.mouse.wheel(0, 600); await p.waitForTimeout(400);
+    if (tall && Math.abs((await card.boundingBox()).y - y0) < 50) add(['[экран] R7 список не прокручивается колесом']);
+    await p.mouse.wheel(0, -2000); await p.waitForTimeout(300);
+  }
   // наведение на контролы первой карточки
   const ctrls = p.locator('.proto-card').nth(1).locator('button, [role=button]');
   for (let i = 0; i < await ctrls.count(); i++) { const c = ctrls.nth(i); if (!(await c.isVisible())) continue; await c.hover(); await p.waitForTimeout(150); add((await p.evaluate(hoverCheck)).map((x) => `[наведение] ${x}`)); }

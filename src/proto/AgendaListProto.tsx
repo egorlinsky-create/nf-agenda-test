@@ -320,8 +320,8 @@ export const AgendaList = ({ activities }: { activities: any[] }) => {
     return (
       <div className="pg-cards">
         {grouped.map(({ g, items }) => (
-          <section key={g.key} className="pg-section" aria-label={`${g.title}, ${items.length}`}>
-            <GroupHead g={g} count={items.length} />
+          <section key={g.key} className="pg-section" aria-label={g.plain ? undefined : `${g.title}, ${items.length}`}>
+            {!g.plain && <GroupHead g={g} count={items.length} />}
             {!g.collapsed && <CardsList activities={items} />}
           </section>
         ))}
