@@ -894,7 +894,7 @@ export const makeDemo = (seed: any[]) => {
       common: { id: 900 + i, type: isMeeting ? 'meeting' : 'task', status: statuses[i % 8], workType: 'client', title: `${titles[i % titles.length]} #${900 + i}`, customerId: 1, createdBy: users[3], createdAt: '2026-10-12T00:00:00', decisions: [] },
       task: isMeeting ? null : { responsible: owner, plannedDueDate: `2026-11-${day}`, participants: i % 2 ? part : [] },
       meeting: isMeeting ? { participants: [owner, ...part], meetingStartAt: `2026-11-${day}T11:00:00`, meetingEndAt: `2026-11-${day}T12:00:00`, contentTypes: [['reportPresentation'], ['resultsReport'], ['label:Квартальный обзор'], [], ['resultsReport', 'label:Бюджетирование'], ['reportPresentation', 'label:Квартальный обзор']][i % 6] } : null,
-      indicators: { displayDate: `2026-11-${day}`, displayDateType: 'planned', isOverdue: !!overdue, overdueDays: overdue, daysLeft: overdue ? null : Math.abs(left) * 4, dateChangesCount: 0, checklist: null, comments: null },
+      indicators: { displayDate: isMeeting ? `2026-11-${day}T11:00:00` : `2026-11-${day}`, displayDateType: 'planned', isOverdue: !!overdue, overdueDays: overdue, daysLeft: overdue ? null : Math.abs(left) * 4, dateChangesCount: 0, checklist: null, comments: null },
       isNew: false, methods: {},
     };
   });

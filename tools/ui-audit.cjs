@@ -6,6 +6,7 @@
 //  R3 поле ввода: одна строка — инпут не переносится под выбранное значение (пустая вторая строка)
 //  R4 выпадашка: целиком в окне; внутренний отступ поповера ≥ 8 px
 //  R5 текст не вылезает из контейнера без многоточия
+//  R6 ритм групп: от заголовка группы до её первой карточки меньше, чем от последней карточки до следующего заголовка
 const { chromium } = require('playwright');
 const URL0 = process.argv[2] || 'http://localhost:8765/?scene=agenda-live&v=period';
 const scan = (label) => {
@@ -32,6 +33,15 @@ const scan = (label) => {
   document.querySelectorAll('input').forEach((inp) => {
     if (!vis(inp) || !/inputWrap/.test(String(inp.parentElement.className))) return; const wrap = inp.parentElement; const sib = [...wrap.children].find((c) => c !== inp && vis(c));
     if (sib && inp.getBoundingClientRect().top >= sib.getBoundingClientRect().bottom - 1) out.push(`R3 инпут перенесён на вторую строку: ${name(wrap.closest('[class*=block],[class*=wrap]') || wrap)}`);
+  });
+  // R6
+  const heads = [...document.querySelectorAll('.pg-head')].filter((e) => e.getBoundingClientRect().height > 0);
+  heads.forEach((h, i) => {
+    const sec = h.parentElement; const cards = sec.querySelectorAll('.proto-card'); if (!cards.length) return;
+    const inner = cards[0].getBoundingClientRect().top - h.getBoundingClientRect().bottom;
+    const next = heads[i + 1]; if (!next) return;
+    const outer = next.getBoundingClientRect().top - cards[cards.length - 1].getBoundingClientRect().bottom;
+    if (inner >= outer) out.push(`R6 заголовок «${h.innerText.split('\n')[0]}» отстоит от своих карточек (${Math.round(inner)} px) не меньше, чем группы друг от друга (${Math.round(outer)} px)`);
   });
   // R4
   document.querySelectorAll('.pe-pop, .pf-cpop, [role=dialog], [role=listbox]').forEach((p) => {

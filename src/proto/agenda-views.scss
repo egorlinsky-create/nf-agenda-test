@@ -154,3 +154,9 @@ button.pg-toggle { cursor: pointer; }
   .lk-foot { padding: 8px 16px; border-top: 1px solid #F1F5F9; font-size: 12px; line-height: 16px; } }
 .pe-overdue { white-space: nowrap; }
 .lk-row-static { cursor: default; &:hover { background: none; } }
+
+// v35 (08.12): ритм групп — заголовок дня ближе к своим карточкам (8), чем к карточкам прошлой группы (24); между карточками 12, как в продукте
+.pg-cards { gap: 24px; }
+.pg-section { gap: 8px; }
+.pg-section > [class*='AgendaList-root'] { margin-top: 0; padding-bottom: 0; overflow: visible; }
+.pg-section > [class*='AgendaList-root'] > .proto-card:first-child { margin-top: 0; }
