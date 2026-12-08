@@ -1,0 +1,1 @@
+import{S as o,r}from"./runner-D9H95kNQ.js";async function s(){const t=new URLSearchParams(location.search),a=o[t.get("t")??""];if(!a){console.warn("[uxlab] нет исследования",t.get("t"));return}await r(a,t)}export{s as boot};
