@@ -242,8 +242,9 @@ export const AgendaListItem = ({
               {contentTypeTag.label}
             </Tag>
           ))}
+          {/* v39: в версии B тега нет — УР показаны в «Связях» (скрепка со счётчиком) */}
           {/* ПРОТОТИП 08.12: УР в карточке (обратная связь ФД: «нужно видеть в списке задач УР»); первое УР и «+N» */}
-          {!!common.decisions?.length && (
+          {!!common.decisions?.length && !isPeriodVariant() && (
             <Tag
               color={TagColor.Neutral}
               size="small"
