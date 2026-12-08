@@ -480,3 +480,6 @@
   &:hover { background: var(--c-buttonColorBgSecondaryHover); }
   &:focus-visible { outline-offset: -2px; } }
 .pf-period > .pf-link { margin-left: var(--n-inputSpacingX); }
+
+/* v30 (08.12): атрибуты — пояснение под вариантами «Материалов» */
+.pf-acc-note { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }

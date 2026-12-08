@@ -17,6 +17,7 @@ import { Button, ButtonGroup, IButton } from '@finance/toolkit/button';
 import { Checkbox, UserLogo } from '@finance/toolkit/lib';
 import { DatePickerFinance, DateRangeFinance, ControllerRange } from '@finance/toolkit/date-picker-finance';
 import { InfoTooltip } from '@finance/toolkit/info-tooltip';
+import { useLabels, labelName } from './proto/meetingLabels';
 import { FinalSelect } from '@finance/toolkit/final-select';
 import { ViewCards, ViewTable } from './proto/ViewIcons';
 import { applyEdit, setDirectory, type EditPatch } from './proto/agendaEdit';
@@ -29,9 +30,15 @@ import { uxState, onUxReset } from './uxlab/bus';
 type Tab = 'all' | 'task' | 'meeting';
 // «До выполнения» — значения из варианта команды
 type Due = 'any' | 'today' | '7' | '30';
-type Field = 'kind' | 'taskStatus' | 'meetingStatus' | 'owner' | 'participant';
-type Panel = { kind: Tab; statuses: string[]; owners: string[]; participants: string[]; from: string; to: string; overdue: boolean; due: Due };
-const EMPTY: Panel = { kind: 'all', statuses: [], owners: [], participants: [], from: '', to: '', overdue: false, due: 'any' };
+type Field = 'kind' | 'taskStatus' | 'meetingStatus' | 'owner' | 'participant' | 'labels' | 'materials';
+type Mat = 'any' | 'yes' | 'no';
+type Panel = { kind: Tab; statuses: string[]; owners: string[]; participants: string[]; from: string; to: string; overdue: boolean; due: Due; labels: string[]; materials: Mat };
+const EMPTY: Panel = { kind: 'all', statuses: [], owners: [], participants: [], from: '', to: '', overdue: false, due: 'any', labels: [], materials: 'any' };
+// v30 (08.12): атрибуты. «Содержание встречи» — метки (есть в продукте: contentTypes), «Материалы» — презентация или ссылки на инструменты УУ,
+// «Без ответственного» в «Ответственном» и «Без содержания» в метках — чтобы найти неразобранное.
+const NONE = '__none';
+const MAT_LABEL: Record<Mat, string> = { any: 'Все', yes: 'С материалами', no: 'Без материалов' };
+const materialsOf = (a: any): number => a.indicators?.materials ?? 0;
 const ME = '5';
 const toggle = (arr: string[], v: string) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 const responsibleOf = (a: any): string[] => [a.task?.responsible?.kratosId].filter(Boolean);
@@ -137,7 +144,17 @@ const DATE_RULE = 'Открытые задачи попадают в перио�
 const matchPanel = (a: any, p: Panel) => {
   if (p.kind !== 'all' && a.common.type !== p.kind) return false;
   if (p.statuses.length && !p.statuses.includes(`${a.common.type}:${a.common.status}`)) return false;
-  if (p.owners.length && !responsibleOf(a).some((id) => p.owners.includes(id))) return false;
+  if (p.owners.length) {
+    const r = responsibleOf(a);
+    const ok = p.owners.some((id) => (id === NONE ? a.common.type === 'task' && !r.length : r.includes(id)));
+    if (!ok) return false;
+  }
+  if (p.labels.length) {
+    if (a.common.type !== 'meeting') return false;
+    const ct: string[] = a.meeting?.contentTypes ?? [];
+    if (!p.labels.some((l) => (l === NONE ? !ct.length : ct.includes(l)))) return false;
+  }
+  if (p.materials !== 'any' && (materialsOf(a) > 0) !== (p.materials === 'yes')) return false;
   if (p.participants.length && !participantsOf(a).some((id) => p.participants.includes(id))) return false;
   if (p.from || p.to) {
     const iso = dueIso(a);
@@ -332,11 +349,13 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   // «Все» / одно значение / «первое +N» — как в варианте команды
   const summary = (labels: string[], empty = 'Все') => (!labels.length ? empty : labels.length === 1 ? labels[0] : `${labels[0]} +${labels.length - 1}`);
   const statusLabels = (k: 'task' | 'meeting') => statusOpts(k).filter((o) => f.statuses.includes(`${k}:${o.value}`)).map((o) => o.label);
-  const peopleLabels = (ids: string[]) => ids.map((id) => fullName(byId(id)));
+  const peopleLabels = (ids: string[]) => ids.map((id) => (id === NONE ? 'Без ответственного' : fullName(byId(id))));
+  const labelList = useLabels();
+  const labelLabels = (ids: string[]) => ids.map((id) => (id === NONE ? 'Без содержания' : labelName(id)));
   // смена типа снимает статусы другого типа (решение 11.11)
-  const setKind = (kind: Tab) => setF((p) => ({ ...p, kind, statuses: kind === 'all' ? p.statuses : p.statuses.filter((x) => x.startsWith(`${kind}:`)) }));
+  const setKind = (kind: Tab) => setF((p) => ({ ...p, kind, statuses: kind === 'all' ? p.statuses : p.statuses.filter((x) => x.startsWith(`${kind}:`)), labels: kind === 'task' ? [] : p.labels, owners: kind === 'meeting' ? p.owners.filter((x) => x !== NONE) : p.owners }));
   const fPeriod = f.from || f.to ? `${f.from ? dmy(f.from) : '…'} – ${f.to ? dmy(f.to) : '…'}` : '';
-  const isApplied = f.kind !== 'all' || f.statuses.length > 0 || f.owners.length > 0 || f.participants.length > 0 || !!fPeriod || f.overdue || f.due !== 'any';
+  const isApplied = f.kind !== 'all' || f.statuses.length > 0 || f.owners.length > 0 || f.participants.length > 0 || !!fPeriod || f.overdue || f.due !== 'any' || f.labels.length > 0 || f.materials !== 'any';
   const reset = () => { setF(EMPTY); setPeopleQ({}); };
 
   // ---------- Аккордеон без рамки: строка-заголовок «Название · значение ⌄», тело раскрывается под ней; между строками — линия ----------
@@ -373,6 +392,10 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       <>
         <SearchInput searchValue={peopleQ[k] ?? ''} setSearchValue={(v: string) => setPeopleQ((s) => ({ ...s, [k]: v }))} placeholder="Поиск по имени" />
         <div className="pf-checks pf-checks-scroll" role="group" aria-label={k === 'owner' ? 'Ответственный' : 'Участники'}>
+          {k === 'owner' && !q && (
+            <Checkbox className="pf-cb" checked={ids.includes(NONE)} label="Без ответственного"
+              onChange={() => setF((p) => ({ ...p, owners: toggle(p.owners, NONE) }))} />
+          )}
           {list.map((u) => (
             <Checkbox key={u.kratosId} className="pf-cb" checked={ids.includes(u.kratosId)}
               label={<span className="pf-cb-person"><PersonAvatar u={u} />{fullName(u)}</span>}
@@ -405,6 +428,27 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       </label>
     </div>
   );
+  const labelsBody = (
+    <div className="pf-checks" role="group" aria-label="Содержание встречи">
+      {labelList.map((l) => (
+        <Checkbox key={l.id} className="pf-cb" checked={f.labels.includes(l.id)} label={l.name}
+          onChange={() => setF((p) => ({ ...p, labels: toggle(p.labels, l.id) }))} />
+      ))}
+      <Checkbox className="pf-cb" checked={f.labels.includes(NONE)} label="Без содержания"
+        onChange={() => setF((p) => ({ ...p, labels: toggle(p.labels, NONE) }))} />
+    </div>
+  );
+  const materialsBody = (
+    <>
+      <div className="pf-copts" role="radiogroup" aria-label="Материалы">
+        {(['any', 'yes', 'no'] as Mat[]).map((v) => (
+          <button key={v} type="button" role="radio" aria-checked={f.materials === v} className={cl('pf-copt', { on: f.materials === v })}
+            onClick={() => setF((p) => ({ ...p, materials: v }))}>{MAT_LABEL[v]}</button>
+        ))}
+      </div>
+      <div className="pf-acc-note">Материалы — презентация к встрече или ссылки на инструменты УУ</div>
+    </>
+  );
   const overdueBody = <Checkbox className="pf-cb" checked={f.overdue} label="Только просроченные" onChange={() => setF((p) => ({ ...p, overdue: !p.overdue }))} />;
 
   const panel = (slot || open) && (
@@ -422,6 +466,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         {f.kind !== 'task' && statusField('meeting')}
         {peopleField('owner')}
         {peopleField('participant')}
+        {f.kind !== 'task' && fieldBox('labels', 'Содержание встречи', summary(labelLabels(f.labels), ''), labelsBody)}
+        {fieldBox('materials', 'Материалы', f.materials === 'any' ? '' : MAT_LABEL[f.materials], materialsBody)}
         <div className="pf-acc pf-acc-plain">{overdueBody}</div>
       </div>
     </div>
@@ -476,12 +522,14 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     ...(statusLabels('meeting').length ? [{ key: 'ms', label: 'Статус встреч', value: summary(statusLabels('meeting')), field: 'meetingStatus' as Field, remove: () => setF((p) => ({ ...p, statuses: p.statuses.filter((x) => !x.startsWith('meeting:')) })) }] : []),
     ...(f.owners.length ? [{ key: 'ow', label: 'Ответственный', value: summary(peopleLabels(f.owners)), field: 'owner' as Field, remove: () => setF((p) => ({ ...p, owners: [] })) }] : []),
     ...(f.participants.length ? [{ key: 'pa', label: 'Участники', value: summary(peopleLabels(f.participants)), field: 'participant' as Field, remove: () => setF((p) => ({ ...p, participants: [] })) }] : []),
+    ...(f.labels.length ? [{ key: 'lb', label: 'Содержание встречи', value: summary(labelLabels(f.labels)), field: 'labels' as Field, remove: () => setF((p) => ({ ...p, labels: [] })) }] : []),
+    ...(f.materials !== 'any' ? [{ key: 'mt', label: undefined, value: MAT_LABEL[f.materials], field: 'materials' as Field, remove: () => setF((p) => ({ ...p, materials: 'any' })) }] : []),
     ...(f.overdue ? [{ key: 'od', label: undefined, value: 'Только просроченные', remove: () => setF((p) => ({ ...p, overdue: false })) }] : []),
   ];
 
   // uxlab: состояние экрана для тестирования и сброс к старту задания (без ?t= в адресе ничего не делает)
   useEffect(() => {
-    uxState({ variant: 'B', kind: f.kind, statuses: f.statuses, owners: f.owners, participants: f.participants, from: f.from, to: f.to, overdue: f.overdue, periodKind: period.kind, periodFrom: range?.[0] ?? null, periodTo: range?.[1] ?? null, periodMenu: !!periodMenu, carryShown: showCarry, noDateShown: showNoDate,
+    uxState({ variant: 'B', labels: f.labels, materials: f.materials, kind: f.kind, statuses: f.statuses, owners: f.owners, participants: f.participants, from: f.from, to: f.to, overdue: f.overdue, periodKind: period.kind, periodFrom: range?.[0] ?? null, periodTo: range?.[1] ?? null, periodMenu: !!periodMenu, carryShown: showCarry, noDateShown: showNoDate,
       active: chips.length, query, view, sort, panelOpen: open, chip: pop?.key ?? null, search: searchOpen, count: shown.length });
   });
   useEffect(() => onUxReset((s: any) => {
@@ -611,6 +659,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     pa: { title: 'Участники', body: peopleBody('participant') },
     pe: { title: 'Период выполнения', body: datesBody, wide: true },
     od: { title: 'Просроченность', body: overdueBody },
+    lb: { title: 'Содержание встречи', body: labelsBody },
+    mt: { title: 'Материалы', body: materialsBody },
     du: { title: 'До выполнения', body: dueBody },
   };
   const popChip = pop && chips.find((c) => c.key === pop.key);
@@ -744,7 +794,7 @@ export const makeDemo = (seed: any[]) => {
     return {
       common: { id: 900 + i, type: isMeeting ? 'meeting' : 'task', status: statuses[i % 8], workType: 'client', title: `${titles[i % titles.length]} #${900 + i}`, customerId: 1, createdBy: users[3], createdAt: '2026-10-12T00:00:00', decisions: [] },
       task: isMeeting ? null : { responsible: owner, plannedDueDate: `2026-11-${day}`, participants: i % 2 ? part : [] },
-      meeting: isMeeting ? { participants: [owner, ...part], meetingStartAt: `2026-11-${day}T11:00:00`, meetingEndAt: `2026-11-${day}T12:00:00`, contentTypes: i % 10 === 0 ? ['reportPresentation'] : ['resultsReport'] } : null,
+      meeting: isMeeting ? { participants: [owner, ...part], meetingStartAt: `2026-11-${day}T11:00:00`, meetingEndAt: `2026-11-${day}T12:00:00`, contentTypes: [['reportPresentation'], ['resultsReport'], ['label:Квартальный обзор'], [], ['resultsReport', 'label:Бюджетирование'], ['reportPresentation', 'label:Квартальный обзор']][i % 6] } : null,
       indicators: { displayDate: `2026-11-${day}`, displayDateType: 'planned', isOverdue: !!overdue, overdueDays: overdue, daysLeft: overdue ? null : Math.abs(left) * 4, dateChangesCount: 0, checklist: null, comments: null },
       isNew: false, methods: {},
     };
@@ -777,7 +827,9 @@ export const makeDemo = (seed: any[]) => {
       ? { ...a.meeting, meetingFactDate: `${String(a.meeting.meetingStartAt).slice(0, 14)}10:00` } : a.meeting;
     const indicators = { ...a.indicators,
       checklist: a.indicators.checklist ?? (id % 4 === 0 && a.common.type === 'task' ? { completed: id % 3, total: 4 } : null),
-      comments: a.indicators.comments ?? (id % 5 === 1 ? { unreadCount: 1 + (id % 3) } : null) };
+      comments: a.indicators.comments ?? (id % 5 === 1 ? { unreadCount: 1 + (id % 3) } : null),
+      // материалы: презентация у встреч с «Презентацией отчетности» + ссылки на инструменты УУ у части записей
+      materials: a.indicators.materials ?? ((a.meeting?.contentTypes ?? []).includes('reportPresentation') ? 1 : 0) + (id % 3 === 0 ? 1 + (id % 2) : 0) };
     return { ...a, task, meeting, indicators };
   };
   return { users, data: [...seed, ...extra].map(fix).map(withFacts) };
