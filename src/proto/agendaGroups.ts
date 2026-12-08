@@ -1,4 +1,5 @@
 // ПРОТОТИП (08.12): группы списка для версии «Период» — «Просрочено», дни периода, «Без срока».
+import type React from 'react';
 // Версия с периодом кладёт сюда группы, список (AgendaListProto) рисует заголовки. В версии A групп нет (null) — список как раньше.
 import { useEffect, useState } from 'react';
 
@@ -32,4 +33,19 @@ export const useAgendaGroups = () => {
     return () => window.removeEventListener(EVT, on);
   }, []);
   return g;
+};
+
+// v31 (08.12): заглушка «Ничего не нашлось» рисуется в самом списке — под блоком создания, а не в тулбаре
+let emptyNode: React.ReactNode = null;
+const EMPTY_EVT = 'proto:agenda-empty';
+export const setAgendaEmpty = (node: React.ReactNode) => { emptyNode = node; window.dispatchEvent(new Event(EMPTY_EVT)); };
+export const useAgendaEmpty = () => {
+  const [n, setN] = useState<React.ReactNode>(emptyNode);
+  useEffect(() => {
+    const on = () => setN(emptyNode);
+    on();
+    window.addEventListener(EMPTY_EVT, on);
+    return () => window.removeEventListener(EMPTY_EVT, on);
+  }, []);
+  return n;
 };

@@ -131,3 +131,4 @@ button.pg-toggle { cursor: pointer; }
 .pg-info { display: inline-flex; }
 .pt-table .pg-row td { padding: var(--n-cardSpacing4x, 16px) 12px var(--n-cardSpacing2x, 8px); background: var(--c-cardColorBgNeutralDefault, #FFFFFF); cursor: default; }
 .pt-table .pg-row:first-child td { padding-top: var(--n-cardSpacing2x, 8px); }
+.pg-empty-slot { margin-top: 12px; }

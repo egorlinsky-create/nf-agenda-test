@@ -26,7 +26,7 @@ import { ru } from 'date-fns/locale';
 import type { Locale } from 'date-fns/locale/types';
 import { AgendaView, useAgendaView } from './proto/agendaView';
 import { uxState, onUxReset } from './uxlab/bus';
-import { setAgendaGroups, type AgendaGroup } from './proto/agendaGroups';
+import { setAgendaGroups, setAgendaEmpty, type AgendaGroup } from './proto/agendaGroups';
 
 type Tab = 'all' | 'task' | 'meeting';
 // «До выполнения» — значения из варианта команды
@@ -643,6 +643,25 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     if (s.view) setView(s.view);
   }), []);
 
+  // v31: заглушка — в списке под блоком создания; если список продукта пустым не рисуется, остаётся под тулбаром
+  const emptyBox = (
+    <div className="pf-empty">
+      <div className="pf-empty-icon"><FilterAdjust width={24} height={24} /></div>
+      <div className="pf-empty-title">Ничего не нашлось</div>
+      <span>Попробуйте убрать часть условий</span>
+      <Button size={IButton.Size.Medium} color={IButton.Color.Secondary} onClick={() => { reset(); setQuery(''); setSearchOpen(false); }}>Сбросить фильтры и поиск</Button>
+    </div>
+  );
+  const isEmpty = !shown.length;
+  const [emptyInList, setEmptyInList] = useState(true);
+  useEffect(() => {
+    setAgendaEmpty(isEmpty ? emptyBox : null);
+    if (!isEmpty) return;
+    const t = setTimeout(() => setEmptyInList(!!document.querySelector('.pg-empty-slot')), 300);
+    return () => clearTimeout(t);
+  }, [isEmpty]);
+  useEffect(() => () => setAgendaEmpty(null), []);
+
   const controls = (
     <div className="pf-controls">
       <div className="pf-row1">
@@ -713,14 +732,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         </div>
       )}
 
-      {!shown.length && (
-        <div className="pf-empty">
-          <div className="pf-empty-icon"><FilterAdjust width={24} height={24} /></div>
-          <div className="pf-empty-title">Ничего не нашлось</div>
-          <span>Попробуйте убрать часть условий</span>
-          <Button size={IButton.Size.Medium} color={IButton.Color.Secondary} onClick={() => { reset(); setQuery(''); setSearchOpen(false); }}>Сбросить фильтры и поиск</Button>
-        </div>
-      )}
+      {!shown.length && !emptyInList && emptyBox}
     </div>
   );
 

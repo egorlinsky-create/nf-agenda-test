@@ -14,7 +14,7 @@ import { AgendaList as CardsList } from 'C:/NF/libs/personal-account/connectors/
 import { getActivityTypeMeta } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/constants/activityMeta';
 import { Button, IButton } from '@finance/toolkit/button';
 import { Settings, DownOutlined } from '@finance/icons';
-import { useAgendaGroups, toggleAgendaGroup, type AgendaGroup } from './agendaGroups';
+import { useAgendaGroups, useAgendaEmpty, toggleAgendaGroup, type AgendaGroup } from './agendaGroups';
 import { useAgendaView } from './agendaView';
 import { PeopleControl, StatusControl } from './agendaEdit';
 import './agenda-views.scss';
@@ -287,6 +287,7 @@ const GroupHead = ({ g, count }: { g: AgendaGroup; count: number }) => {
 export const AgendaList = ({ activities }: { activities: any[] }) => {
   const [view] = useAgendaView();
   const groups = useAgendaGroups();
+  const emptyState = useAgendaEmpty();
   const byId = new Map(activities.map((a) => [a.common.id, a]));
   const grouped = groups?.map((g) => ({ g, items: g.ids.map((id) => byId.get(id)).filter(Boolean) as any[] })).filter((x) => x.items.length) ?? null;
   const [order, setOrder] = useState<ColumnKey[]>(readOrder);
@@ -313,6 +314,7 @@ export const AgendaList = ({ activities }: { activities: any[] }) => {
   const changed = order.join() !== DEFAULT_ORDER.join() || widths !== null;
   const reset = () => { save(DEFAULT_ORDER); setWidths(null); storeWidths(null); };
 
+  if (!activities.length && emptyState) return <div className="pg-empty-slot">{emptyState}</div>;
   if (view === 'cards') {
     if (!grouped) return <CardsList activities={activities} />;
     return (
