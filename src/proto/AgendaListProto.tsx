@@ -292,7 +292,8 @@ export const AgendaList = ({ activities }: { activities: any[] }) => {
   if (!activities.length) return null;
   return (
     <>
-      <div className="pt-wrap">
+      {/* 08.12: при горизонтальной прокрутке у закреплённого «Названия» появляется тень — видно, что соседний столбец ушёл под него, а не стал пустым */}
+      <div className="pt-wrap" onScroll={(e) => { const el = e.currentTarget; el.classList.toggle('pt-scrolled', el.scrollLeft > 0); }}>
         <DndContext sensors={sensors} collisionDetection={closestCenter}
           accessibility={{
             screenReaderInstructions: { draggable: 'Пробел — взять столбец, стрелки влево и вправо — переместить, пробел — отпустить, Esc — отменить.' },

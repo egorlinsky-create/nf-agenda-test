@@ -17,6 +17,8 @@
   td { height: 61px; padding: 4px 8px; vertical-align: middle; }
   .pt-sticky { position: sticky; left: 0; z-index: 1; }
   th.pt-sticky { z-index: 3; }
+  .pt-sticky { transition: box-shadow 120ms cubic-bezier(.2, 0, 0, 1); }
+  .pt-scrolled .pt-sticky { box-shadow: 1px 0 0 var(--c-cellColorBorderNeutralDefault, #E2E8F0), 6px 0 12px -6px rgba(15, 23, 42, .18); }
   tbody tr { cursor: pointer; }
   tbody tr:hover td { background: #F8FAFC; }
   th.pt-col-active, tbody tr td.pt-col-active { background: #E0E7FF; }
