@@ -3,7 +3,7 @@
 .pf-row1 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; position: relative; width: 100%; }
 .pf-row1 > .pf-search { flex: 1 1 240px; min-width: 0; max-width: 320px; }
 .pf-btn-label { display: inline-flex; align-items: center; gap: 6px; }
-.pf-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #4B50D8; color: #FFFFFF; font-size: 12px; font-weight: 600; line-height: 18px; }
+.pf-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #4B50D8; color: #FFFFFF; font-size: 12px; font-weight: 500; line-height: 18px; }
 .pf-filter-btn { position: relative; }
 // кнопка — переключатель панели: открыта = «нажата» (заливка и обводка основного цвета), закрыта с условиями = иконка основного цвета
 .pf-filter-btn.open button { border-color: var(--c-chipsColorBorderPrimaryDefault) !important; background: var(--c-chipsColorBgPrimaryDefault) !important; }
@@ -45,7 +45,7 @@
 .pf-pile-more { margin-left: 2px; height: 28px; min-width: 28px; padding: 0 8px; border-radius: 14px; border: 1px dashed #CBD5E1; background: #FFFFFF; color: #64748B; font: inherit; font-size: 12px; cursor: pointer;
   &:hover { border-color: #4B50D8; color: #4B50D8; }
   &.on { border-style: solid; border-color: #4B50D8; background: #EEF2FF; color: #4B50D8; } }
-.pf-ava { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; flex-shrink: 0; font-weight: 600; line-height: 1; letter-spacing: .02em; user-select: none;
+.pf-ava { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; flex-shrink: 0; font-weight: 500; line-height: 1; letter-spacing: .02em; user-select: none;
   > * { width: 100% !important; height: 100% !important; } }
 .pf-overdue { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 14px; border: 1px solid #E2E8F0; background: #FFFFFF;
   color: #0F172A; font: inherit; font-size: 14px; cursor: pointer; transition: all .15s;
@@ -87,7 +87,7 @@
   .pf-pill, .pf-pill-n, .pf-chip-applied { transition: none; }
   .pf-panel .pf-group-head .pf-chev { transition: none; }
 }
-.pf-panel-head { display: flex; justify-content: space-between; align-items: center; padding: var(--n-drawerSpacing4x) var(--n-drawerSpacing4x) var(--n-drawerSpacing2x); font-weight: 600; font-size: 16px; line-height: 24px; }
+.pf-panel-head { display: flex; justify-content: space-between; align-items: center; padding: var(--n-drawerSpacing4x) var(--n-drawerSpacing4x) var(--n-drawerSpacing2x); font-weight: 500; font-size: 16px; line-height: 24px; }
 .pf-panel .pf-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 16px 12px; border-bottom: 1px solid var(--c-headersColorBorder); }
 .pf-panel-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 0 0 8px; }
 .pf-group + .pf-group { border-top: 1px solid var(--c-headersColorBorder); }
@@ -99,7 +99,7 @@
   .pf-chev { display: inline-flex; margin-left: auto; transition: transform var(--pf-panel, 260ms) var(--pf-out, ease); path { fill: var(--c-dropDownColorIconDefault); } }
   .pf-group-sum + .pf-chev { margin-left: 0; }
   &.open .pf-chev { transform: rotate(180deg); } }
-.pf-group-title { font-weight: 600; font-size: 14px; line-height: 20px; }
+.pf-group-title { font-weight: 500; font-size: 14px; line-height: 20px; }
 .pf-group-sum { margin-left: auto; min-width: 20px; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font-size: 12px; font-weight: 500; line-height: 20px; padding: 0 6px; border-radius: 10px; color: var(--c-chipsColorTextPrimaryDefault); background: var(--c-chipsColorBgPrimaryDefault); }
 .pf-group-body { display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; animation: pf-in var(--pf-pop) var(--pf-out); }
 .pf-wrap { flex-direction: row; flex-wrap: wrap; gap: 8px; }
@@ -303,9 +303,9 @@
   font-size: var(--pf-fs-xs); line-height: var(--pf-lh-xs); font-weight: 400; color: var(--pf-mute); }
 .pf-people-title { font-weight: 500; text-transform: none; letter-spacing: 0; }
 /* 3. Заголовки: панель 16/24, секции 14/20 жирнее, подзаголовок панели обычный */
-.pf-panel-titles > :first-child { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--pf-ink); }
+.pf-panel-titles > :first-child { font-size: 16px; line-height: 24px; font-weight: 500; color: var(--pf-ink); }
 .pf-panel-sub { padding-left: 0; }
-.pf-group-title { font-size: var(--pf-fs); line-height: var(--pf-lh); font-weight: 600; color: var(--pf-ink); }
+.pf-group-title { font-size: var(--pf-fs); line-height: var(--pf-lh); font-weight: 500; color: var(--pf-ink); }
 /* 4. Срезы и строка итога */
 .pf-view-tab { font-size: var(--pf-fs); line-height: var(--pf-lh); font-weight: 500; }
 .pf-bar-end, .pf-found { font-size: var(--pf-fs); line-height: var(--pf-lh); color: var(--pf-mute); white-space: nowrap; }
@@ -325,13 +325,13 @@
 
 /* ===== v24 (04.12): панель по варианту команды (nf-agenda-filter-sidebar). Только токены ДС. ===== */
 .pf-side .pf-panel-body { display: flex; flex-direction: column; padding: 0 var(--n-cardSpacing4x) var(--n-cardSpacing4x); }
-.pf-side .pf-panel-title { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--c-headersColorHeadingDefault); }
+.pf-side .pf-panel-title { font-size: 16px; line-height: 24px; font-weight: 500; color: var(--c-headersColorHeadingDefault); }
 .pf-sec { display: flex; flex-direction: column; gap: var(--n-cardSpacing2x); padding: var(--n-cardSpacing4x) 0; }
 /* тело панели прокручивается: блоки внутри не сжимаются под её высоту */
 .pf-side .pf-sec, .pf-side .pf-sec > *, .pf-field, .pf-field-body > *, .pf-checks > * { flex-shrink: 0; }
 .pf-sec + .pf-sec { border-top: 1px solid var(--c-cellColorBorderNeutralDefault); }
 .pf-sec:last-child { padding-bottom: 0; }
-.pf-sec-title { font-size: var(--n-inputFontBodySSize14px); line-height: var(--n-inputFontBodySLineHeight20px); font-weight: 600; color: var(--c-headersColorHeadingDefault); }
+.pf-sec-title { font-size: var(--n-inputFontBodySSize14px); line-height: var(--n-inputFontBodySLineHeight20px); font-weight: 500; color: var(--c-headersColorHeadingDefault); }
 .pf-label { font-size: var(--n-inputFontBodySSize14px); line-height: var(--n-inputFontBodySLineHeight20px); color: var(--pf-mute); margin-top: var(--n-inputSpacingX); }
 .pf-label-xs { font-size: var(--n-inputFontLabelXSSize12px); line-height: var(--n-inputFontLabelXSLineHeight16px); color: var(--pf-mute); }
 

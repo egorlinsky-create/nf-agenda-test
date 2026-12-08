@@ -161,6 +161,8 @@ export const AgendaListItem = ({
     ? t('Просрочена дата встречи')
     : t('Просрочена дата выполнения');
   const overdueBadgeLabel = `${indicators.overdueDays} ${getDayText(indicators.overdueDays, true).trim()}`;
+  // v33 (08.12): в версии B словами — «13 дн.» без подписи не читается как просрочка (ОС Милены)
+  const overdueBadgeText = isPeriodVariant() ? `Просрочено на ${overdueBadgeLabel}` : overdueBadgeLabel;
 
   const checklistCounter = indicators.checklist;
   const checklistLabel = checklistCounter
@@ -352,7 +354,7 @@ export const AgendaListItem = ({
                   content={(
                     <TooltipContent>
                       <Badge color={BadgeColor.Negative}>
-                        {overdueBadgeLabel}
+                        {overdueBadgeText}
                       </Badge>
                     </TooltipContent>
                   )}

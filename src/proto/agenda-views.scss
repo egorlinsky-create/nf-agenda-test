@@ -120,7 +120,7 @@ button.pt-head { cursor: grab; touch-action: manipulation;
 .pg-head { display: flex; align-items: center; gap: var(--n-cardSpacing2x, 8px); min-height: 32px; position: sticky; left: 0; }
 .pg-toggle { display: inline-flex; align-items: center; gap: var(--n-cardSpacing2x, 8px); padding: 0; border: 0; background: none; font: inherit; text-align: left; }
 button.pg-toggle { cursor: pointer; }
-.pg-title { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--c-cellColorTextPrimaryDefault, #1E293B); }
+.pg-title { font-size: 16px; line-height: 24px; font-weight: 500; color: var(--c-cellColorTextPrimaryDefault, #1E293B); }
 .pg-negative { color: var(--c-cellColorTextNegativeDefault, #EF4444); }
 .pg-badge { font-size: 12px; line-height: 16px; font-weight: 500; padding: 2px 8px; border-radius: 80px; color: var(--c-badgeColorTextPrimary); background: var(--c-badgeColorBgNeutralDefault, #F1F5F9); }
 .pg-count { font-size: 14px; line-height: 20px; color: var(--c-badgeColorTextNeutral, #64748B); }
@@ -135,7 +135,7 @@ button.pg-toggle { cursor: pointer; }
 
 // v32 (08.12), версия «Период»: дата и связи правятся прямо из карточки списка
 .pe-date, .pe-links { display: inline-flex; align-items: center; }
-.pe-date-btn, .pe-links-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; margin: -4px -6px; padding: 4px 6px; border: 1px solid transparent; border-radius: 8px; background: none; font: inherit; color: inherit; cursor: pointer;
+.pe-date-btn, .pe-links-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; margin: -4px 0 -4px -6px; padding: 4px 6px; border: 1px solid transparent; border-radius: 8px; background: none; font: inherit; color: inherit; cursor: pointer;
   &:hover, &[aria-expanded='true'] { border-color: #E2E8F0; background: #F8FAFC; }
   &:focus-visible { outline: 2px solid #797DE2; outline-offset: 1px; } }
 .pe-links-btn { color: #94A3B8; }
@@ -143,6 +143,13 @@ button.pg-toggle { cursor: pointer; }
 .pe-date-pop { width: auto; padding: 12px 12px 12px; }
 .pe-date-note { margin-top: 8px; color: #64748B; font-size: 12px; line-height: 16px; }
 .pe-links-pop { width: 400px; max-height: 360px; display: flex; flex-direction: column; padding: 0; overflow: hidden;
+  font-size: var(--n-layoutFontBodySSize14px, 14px); line-height: var(--n-layoutFontBodySLineHeight20px, 20px); color: var(--c-cellColorTextPrimaryDefault, #1E293B);
+  // внешний отступ (4 у списка + 12 у пункта = 16) больше внутреннего (8 между точкой, названием и датой)
   .lk-list { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 4px; }
-  .lk-foot { border-top: 1px solid #F1F5F9; } }
+  .lk-group-title { padding: 12px 12px 4px; font-size: var(--n-layoutFontBodyXSSize12px, 12px); line-height: var(--n-layoutFontBodyXSLineHeight16px, 16px); }
+  .lk-row { height: 36px; gap: 8px; font-size: inherit; line-height: inherit; color: inherit; }
+  .lk-name { font-size: inherit; line-height: inherit; }
+  .lk-when { font-size: var(--n-layoutFontBodyXSSize12px, 12px); line-height: var(--n-layoutFontBodyXSLineHeight16px, 16px); }
+  .lk-foot { padding: 8px 16px; border-top: 1px solid #F1F5F9; font-size: 12px; line-height: 16px; } }
+.pe-overdue { white-space: nowrap; }
 .lk-row-static { cursor: default; &:hover { background: none; } }

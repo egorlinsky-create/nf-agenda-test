@@ -732,7 +732,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
               <button type="button" className="pf-fchip-x" data-ux={`chip.remove.${c.key}`} aria-label={`Убрать фильтр «${c.label ?? c.value}»`} title="Убрать фильтр" onClick={() => { c.remove(); if (pop?.key === c.key) setPop(null); }}><Close width={12} height={12} /></button>
             </span>
           ))}
-          <span className={cl('pf-found', { 'pf-found-solo': !chips.length })} role="status">Найдено {facet.total}</span>
+          <span className={cl('pf-found', { 'pf-found-solo': !chips.length })} role="status">Найдено: {facet.total}</span>
           {chips.length > 0 && <button type="button" className="pf-link" onClick={reset}>Сбросить фильтры</button>}
         </div>
       )}
