@@ -409,7 +409,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     const noDate: any[] = []; const rest: any[] = [];
     for (const a of byPanel) {
       const d = periodDate(a);
-      if (f.overdue && isOpen(a) && a.indicators.isOverdue) { rest.push(a); continue; }
+      // v45 (09.12): «Только просроченные» работает внутри периода (ноябрь → просроченные со сроком в ноябре); за всё время — все
       if (!d) { noDate.push(a); continue; }
       if (!range || (d >= range[0] && d <= range[1])) rest.push(a);
     }
@@ -588,13 +588,17 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       </>
     );
   })();
-  // v29: «Только просроченные» — тоггл, а не чекбокс: это режим списка, а не значение из перечня. Работает за любые даты, не только за период
-  const overdueCount = base.filter((a) => isOpen(a) && a.indicators.isOverdue && matchPanel(a, { ...f, overdue: false })).length;
+  // v29: «Только просроченные» — тоггл, а не чекбокс: это режим списка, а не значение из перечня. v45: работает внутри выбранного периода
+  const overdueAllList = base.filter((a) => isOpen(a) && a.indicators.isOverdue && matchPanel(a, { ...f, overdue: false }));
+  const inRange = (a: any) => { const d = periodDate(a); return !range || (!!d && d >= range[0] && d <= range[1]); };
+  const overdueCount = overdueAllList.filter(inRange).length;
+  const overdueAll = overdueAllList.length;
+  const scopeWord = range ? searchScope(period).replace(/^Ищем только /, '') : 'за всё время';
   const overdueBody = (
     <button type="button" role="switch" aria-checked={f.overdue} className="pf-switch-row" data-ux="overdue" onClick={() => setF((p) => ({ ...p, overdue: !p.overdue }))}>
       <span className="pf-switch-text">
         <span className="pf-switch-label">Только просроченные</span>
-        <span className="pf-switch-sub">{`${overdueCount} ${plural(overdueCount, 'задача', 'задачи', 'задач')} · за любые даты`}</span>
+        <span className="pf-switch-sub">{`${overdueCount} ${plural(overdueCount, 'задача', 'задачи', 'задач')} ${scopeWord}`}</span>
       </span>
       <span className="pf-switch" aria-hidden="true" />
     </button>
@@ -777,6 +781,12 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
 
       {!!idQ && period.kind !== 'all' && (
         <div className="pf-period-note" role="status"><span>Ищем по ID за всё время, период не учитываем</span></div>
+      )}
+      {/* v45: просроченные считаются внутри периода — говорим, за какой, и даём выйти на все */}
+      {range && f.overdue && (
+        <div className="pf-period-note" role="status">
+          <span>{`Просроченные ${scopeWord}`}{overdueAll > overdueCount && <> · <button type="button" className="pf-link" onClick={() => setPeriod((p) => ({ ...p, kind: 'all' }))}>{`Показать все просроченные (${overdueAll})`}</button></>}</span>
+        </div>
       )}
       {range && !!query && period.kind !== 'all' && (
         <div className="pf-period-note" role="status">
