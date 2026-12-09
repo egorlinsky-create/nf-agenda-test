@@ -790,7 +790,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       {/* v45: просроченные считаются внутри периода — говорим, за какой, и даём выйти на все */}
       {range && f.overdue && (
         <div className="pf-period-note" role="status">
-          <span>{`Просроченные ${scopeWord}`}{overdueAll > overdueCount && <> · <button type="button" className="pf-link" onClick={() => setPeriod((p) => ({ ...p, kind: 'all' }))}>{`Показать все просроченные (${overdueAll})`}</button></>}</span>
+          <span>{`Просроченные ${scopeWord}`}{overdueAll > overdueCount && overdueCount > 0 && <> · <button type="button" className="pf-link" onClick={() => setPeriod((p) => ({ ...p, kind: 'all' }))}>{`Показать все просроченные (${overdueAll})`}</button></>}</span>
         </div>
       )}
       {range && !!query && period.kind !== 'all' && (
