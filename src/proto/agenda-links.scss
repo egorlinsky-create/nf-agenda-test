@@ -29,6 +29,6 @@
 .lk2-new-actions { display: flex; justify-content: flex-end; gap: 8px; }
 // модалка выбора: поиск сверху, список карточек прокручивается
 .lk2-dialog { width: 440px; max-width: 100%; display: flex; flex-direction: column; gap: 16px; }
-.lk2-pick-list { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; padding: 2px 4px 16px 2px;
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 24px), transparent); }   // последняя карточка уходит в затухание, а не в обрез
+.lk2-pick-list { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; padding: 2px 4px 16px 2px; }
+.lk2-pick-list.is-scroll { mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent); }   // только когда список длиннее окна
 .lk2-empty { padding: 24px 0; text-align: center; font-size: 14px; line-height: 20px; color: var(--c-chipsColorIconNeutralDefault); }

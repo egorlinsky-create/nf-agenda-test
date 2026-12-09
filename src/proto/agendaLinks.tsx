@@ -92,7 +92,7 @@ const PickDialog = ({ self, linked, onClose }: { self: any; linked: Set<number>;
     <Dialog visible type="default" title={w.pick} onClose={onClose}>
       <div className="lk2-dialog">
         <div className="lk2-search"><SearchInput searchValue={q} setSearchValue={(v: any) => setQ(v)} placeholder={`${w.find} по названию или ID`} /></div>
-        <div className="lk2-pick-list">
+        <div className={cl('lk2-pick-list', { 'is-scroll': list.length > 3 })}>
           {list.length ? list.map((a) => (
             <LinkCard key={a.common.id} a={a} onOpen={pick} label={`Привязать: ${a.common.title}`} />
           )) : (
