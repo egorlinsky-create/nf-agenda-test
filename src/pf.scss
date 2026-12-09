@@ -509,3 +509,6 @@
 .pf-search-fixed [class*="SearchInput-findIcon"] { display: flex; }
 .pf-fchip-empty { color: var(--c-chipsColorIconNeutralDefault); }
 .pf-cpop-foot .pf-link:disabled { color: var(--c-chipsColorTextNeutralDisable); cursor: default; }
+
+/* v41 (09.12): подсветка совпадений поиска (название и ID) */
+::highlight(pf-hit) { background-color: var(--c-badgeColorBgWarningDefault); color: inherit; }

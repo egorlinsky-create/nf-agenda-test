@@ -150,7 +150,7 @@ export const AgendaListItem = ({
     && indicators.isOverdue
     && indicators.overdueDays > 0;
 
-  const idTooltip = isMeeting ? t('ID встречи') : t('ID задачи');
+  const idTooltip = common.parentId ? `Подзадача задачи ${common.parentId}` : isMeeting ? t('ID встречи') : t('ID задачи');
   const daysLeftTooltip = hasDaysLeft
     ? t('Осталось {{count}}{{dayLabel}}', {
       count: daysLeft,
@@ -220,7 +220,7 @@ export const AgendaListItem = ({
                   size="small"
                   classNames={styles.labelTag}
                 >
-                  {`#${common.id}`}
+                  <span data-proto="id">{`#${common.parentId ? `${common.parentId}/` : ''}${common.id}`}</span>
                 </Tag>
               </TooltipContent>
             )}
@@ -266,7 +266,7 @@ export const AgendaListItem = ({
         <StatusControl activity={activity} />
       </div>
 
-      <div className={cl(styles.title, {
+      <div data-proto="title" className={cl(styles.title, {
         [styles.titleInactive]: isInactive,
       })}
       >

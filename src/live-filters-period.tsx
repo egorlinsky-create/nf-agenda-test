@@ -90,6 +90,30 @@ const searchScope = (p: Period) => {
   if (p.kind === 'day') return `Ищем только за ${l.replace(/^[^,]+, /, '')}`;
   return /^(с|по) /.test(l) ? `Ищем только ${l}` : `Ищем только за ${l}`;
 };
+// v41: запрос похож на ID — цифры, можно с # и с «/» для подзадачи: 911, #911, 903/911
+export const idQuery = (q: string) => { const v = q.trim().replace(/^#/, '').replace(/\s+/g, ''); return /^\d+(\/\d*)?$/.test(v) ? v : ''; };
+const displayId = (a: any) => (a.common.parentId ? `${a.common.parentId}/${a.common.id}` : String(a.common.id));
+const matchId = (a: any, q: string) => displayId(a).startsWith(q) || String(a.common.id).startsWith(q);
+// v41: подсветка совпадений без правки разметки карточки — CSS Custom Highlight API (Chrome 105+)
+const paintHits = (query: string, idQ: string) => {
+  const reg = (window as any).CSS?.highlights; const HL = (window as any).Highlight;
+  if (!reg || !HL) return;
+  const q = query.trim().toLowerCase();
+  if (!q) { reg.delete('pf-hit'); return; }
+  const ranges: Range[] = [];
+  const mark = (el: Element, needle: string) => {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      const t = (n.textContent ?? '').toLowerCase();
+      for (let i = t.indexOf(needle); needle && i >= 0; i = t.indexOf(needle, i + needle.length)) {
+        const r = new Range(); r.setStart(n, i); r.setEnd(n, i + needle.length); ranges.push(r);
+      }
+    }
+  };
+  document.querySelectorAll('[data-proto="title"]').forEach((el) => mark(el, q));
+  if (idQ) document.querySelectorAll('[data-proto="id"]').forEach((el) => mark(el, idQ));
+  reg.set('pf-hit', new HL(...ranges));
+};
 const PKIND_LABEL: Record<PKind, string> = { day: 'День', week: 'Неделя', month: 'Месяц', custom: 'Свой период', all: 'За всё время' };
 const addDays = (iso: string, n: number) => { const d = isoToDate(iso); d.setDate(d.getDate() + n); return isoD(d); };
 const rangeOf = (p: Period): [string, string] | null => {
@@ -330,11 +354,15 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     return () => document.removeEventListener('keydown', onSlash);
   }, []);
 
+  // v41 (09.12): поиск по названию и по ID. ID подзадачи — «ID родителя/ID подзадачи» (903/911):
+  // «903» находит задачу и её подзадачи, «911» — подзадачу. Запрос-ID ищет за всё время, без периода.
+  const idQ = idQuery(query);
   const base = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return all.filter((a) => !q || a.common.title.toLowerCase().includes(q));
-  }, [all, query]);
-  const range = rangeOf(period);
+    if (!q) return all;
+    return all.filter((a) => (idQ ? matchId(a, idQ) : false) || a.common.title.toLowerCase().includes(q));
+  }, [all, query, idQ]);
+  const range = idQ ? null : rangeOf(period);
   const isCurrent = !!range && range[0] <= TODAY_ISO && TODAY_ISO <= range[1];
   // v29 (08.12): список периода разбит на группы — «Просрочено», дни периода, «Без срока».
   // Каждая запись стоит под той датой, по которой попала в период; в карточке показана эта же дата (план, возврат или факт).
@@ -642,8 +670,13 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const emptyBox = (
     <div className="pf-empty">
       <div className="pf-empty-icon"><FilterAdjust width={24} height={24} /></div>
-      <div className="pf-empty-title">Ничего не нашлось</div>
-      <span>Попробуйте убрать часть условий</span>
+      {idQ ? (<>
+        <div className="pf-empty-title">Нет задачи или встречи с ID {idQ}</div>
+        <span>Проверьте номер. Если его дал коллега, возможно, у вас нет доступа — попросите его у ответственного</span>
+      </>) : (<>
+        <div className="pf-empty-title">Ничего не нашлось</div>
+        <span>Попробуйте убрать часть условий</span>
+      </>)}
       <Button size={IButton.Size.Medium} color={IButton.Color.Secondary} onClick={() => { reset(); setQuery(''); setSearchOpen(false); }}>Сбросить фильтры и поиск</Button>
     </div>
   );
@@ -654,18 +687,16 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     if (!isEmpty) return;
     const t = setTimeout(() => setEmptyInList(!!document.querySelector('.pg-empty-slot')), 300);
     return () => clearTimeout(t);
-  }, [isEmpty]);
+  }, [isEmpty, idQ]);
+  // v41: подсветка совпадений после отрисовки списка
+  useEffect(() => { const t = setTimeout(() => paintHits(query, idQ), 60); return () => clearTimeout(t); }, [query, idQ, shown]);
+  useEffect(() => () => { (window as any).CSS?.highlights?.delete('pf-hit'); }, []);
   useEffect(() => () => setAgendaEmpty(null), []);
 
   const controls = (
     <div className="pf-controls">
       <div className="pf-row1">
-        {/* v30 (08.12): табличный вид убран — слева всегда раскрытый поиск и период, справа сортировка и фильтры */}
-        <div ref={titleRef} className="pf-search pf-search-title pf-search-fixed" role="search"
-          onKeyDown={(e) => { if (e.key === 'Escape' && query) { e.stopPropagation(); setQuery(''); } }}>
-          <SearchInput searchValue={query} setSearchValue={(v: any) => setQuery(v)} placeholder="Найти по названию" />
-          {query && <button type="button" className="pf-search-clear" aria-label="Очистить поиск" title="Очистить поиск" onClick={() => { setQuery(''); focusTitle(); }}><Close width={16} height={16} /></button>}
-        </div>
+        {/* v41 (09.12): слева сначала период (контекст списка), за ним поиск; справа сортировка и фильтры */}
         <div className="pf-period" role="group" aria-label="Период списка">
           <span className="pf-period-box">
           {['day', 'week', 'month'].includes(period.kind) && (
@@ -683,6 +714,11 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
           {['day', 'week', 'month'].includes(period.kind) && !isCurrent && (
             <button type="button" className="pf-link" onClick={() => setPeriod((p) => ({ ...p, anchor: TODAY_ISO }))}>Сегодня</button>
           )}
+        </div>
+        <div ref={titleRef} className="pf-search pf-search-title pf-search-fixed" role="search"
+          onKeyDown={(e) => { if (e.key === 'Escape' && query) { e.stopPropagation(); setQuery(''); } }}>
+          <SearchInput searchValue={query} setSearchValue={(v: any) => setQuery(v)} placeholder="Найти по названию или ID" />
+          {query && <button type="button" className="pf-search-clear" aria-label="Очистить поиск" title="Очистить поиск" onClick={() => { setQuery(''); focusTitle(); }}><Close width={16} height={16} /></button>}
         </div>
         <div className="pf-right">
           <ButtonGroup
@@ -705,6 +741,9 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         </div>
       </div>
 
+      {!!idQ && period.kind !== 'all' && (
+        <div className="pf-period-note" role="status"><span>Ищем по ID за всё время, период не учитываем</span></div>
+      )}
       {range && !!query && period.kind !== 'all' && (
         <div className="pf-period-note" role="status">
           <span>{searchScope(period)} · <button type="button" className="pf-link" onClick={() => setPeriod((p) => ({ ...p, kind: 'all' }))}>Искать за всё время</button></span>
@@ -867,6 +906,9 @@ const NAMES = [
   ['Алина', 'Андреева'], ['Олег', 'Макаров'], ['Вера', 'Захарова'], ['Глеб', 'Зайцев'], ['Полина', 'Соловьева'],
   ['Тимур', 'Борисов'], ['Людмила', 'Яковлева'],
 ];
+// v41: подзадачи в демо — ID показывается как «ID родителя/ID подзадачи»
+const PARENT_OF: Record<number, number> = { 911: 903, 917: 903, 922: 906 };
+const CHILD_TITLE: Record<number, string> = { 911: 'Собрать заявки отделов', 917: 'Свести бюджет в одну таблицу', 922: 'Разобрать отклонения по выручке' };
 export const makeDemo = (seed: any[]) => {
   const users = NAMES.map(([name, surname], i) => ({
     kratosId: i === 0 ? ME : i <= 4 ? String(i) : `u${i}`, name, surname, avatar: null, email: null, membershipType: 'employee', contract: null, daysOff: [],
@@ -882,7 +924,7 @@ export const makeDemo = (seed: any[]) => {
     const overdue = left < 0 && statuses[i % 8] !== 'completed' ? -left : 0;
     const day = String(1 + (i % 27)).padStart(2, '0');
     return {
-      common: { id: 900 + i, type: isMeeting ? 'meeting' : 'task', status: statuses[i % 8], workType: 'client', title: `${titles[i % titles.length]} #${900 + i}`, customerId: 1, createdBy: users[3], createdAt: '2026-10-12T00:00:00', decisions: [] },
+      common: { id: 900 + i, type: isMeeting ? 'meeting' : 'task', status: statuses[i % 8], workType: 'client', title: CHILD_TITLE[900 + i] ?? titles[i % titles.length], parentId: PARENT_OF[900 + i], customerId: 1, createdBy: users[3], createdAt: '2026-10-12T00:00:00', decisions: [] },
       task: isMeeting ? null : { responsible: owner, plannedDueDate: `2026-11-${day}`, participants: i % 2 ? part : [] },
       meeting: isMeeting ? { participants: [owner, ...part], meetingStartAt: `2026-11-${day}T11:00:00`, meetingEndAt: `2026-11-${day}T12:00:00`, contentTypes: [['reportPresentation'], ['resultsReport'], ['label:Квартальный обзор'], [], ['resultsReport', 'label:Бюджетирование'], ['reportPresentation', 'label:Квартальный обзор']][i % 6] } : null,
       indicators: { displayDate: isMeeting ? `2026-11-${day}T11:00:00` : `2026-11-${day}`, displayDateType: 'planned', isOverdue: !!overdue, overdueDays: overdue, daysLeft: overdue ? null : Math.abs(left) * 4, dateChangesCount: 0, checklist: null, comments: null },
