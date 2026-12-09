@@ -9,6 +9,7 @@
 //  R7 прокрутка: колесо над списком сдвигает карточки, если они не помещаются в окно
 //  R8 внешнее > внутреннего: зазор между блоками футера карточки больше зазора внутри блока; заголовки строк панели фильтров одного размера
 //  R9 выпадашка у кнопки: зазор между кнопкой и выпадашкой ≤ 12 px и у верха, и у низа окна
+//  R10 иконки в поле: лупа, крестик и другие иконки внутри поля ввода не перекрываются (проверка с введённым запросом)
 //  R6 ритм групп: от заголовка группы до её первой карточки меньше, чем от последней карточки до следующего заголовка
 const { chromium } = require('playwright');
 const URL0 = process.argv[2] || 'http://localhost:8765/?scene=agenda-live&v=period';
@@ -55,6 +56,17 @@ const scan = (label) => {
   const titles = [...document.querySelectorAll('.pf-panel .pf-acc-title, .pf-panel .pf-switch-label')].filter(vis);
   const sizes = new Set(titles.map((e) => getComputedStyle(e).fontSize + '/' + getComputedStyle(e).fontWeight));
   if (sizes.size > 1) out.push(`R8 заголовки строк панели фильтров разного стиля: ${[...sizes].join(', ')}`);
+  // R10
+  document.querySelectorAll('[role=search], [class*=SearchInput-root], [class*=inputWrap]').forEach((box) => {
+    if (!vis(box)) return;
+    const icons = [...box.querySelectorAll('svg, button')].filter((e) => vis(e) && !e.parentElement.closest('svg') && !(e.tagName === 'svg' && e.closest('button') && box.contains(e.closest('button'))));
+    for (let i = 0; i < icons.length; i++) for (let j = i + 1; j < icons.length; j++) {
+      if (icons[i].contains(icons[j]) || icons[j].contains(icons[i])) continue;
+      const a = icons[i].getBoundingClientRect(); const c = icons[j].getBoundingClientRect();
+      const ox = Math.min(a.right, c.right) - Math.max(a.left, c.left); const oy = Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top);
+      if (ox > 1 && oy > 1) out.push(`R10 иконки в поле перекрываются (${Math.round(ox)}×${Math.round(oy)} px): ${name(icons[i])} и ${name(icons[j])}`);
+    }
+  });
   // R4
   document.querySelectorAll('.pe-pop, .pf-cpop, [role=dialog], [role=listbox]').forEach((p) => {
     if (!vis(p)) return; const r = p.getBoundingClientRect();
@@ -88,6 +100,11 @@ const hoverCheck = () => {
   // предпросмотр правок до сборки: AUDIT_CSS='…' добавляет стили поверх
   if (process.env.AUDIT_CSS) await p.addStyleTag({ content: process.env.AUDIT_CSS });
   add(await p.evaluate(scan, 'экран'));
+  // R10: поиск с запросом — текстом и номером
+  for (const q of ['ап', '903']) {
+    const inp = p.locator('.pf-search-title input').first();
+    if (await inp.count()) { await inp.fill(q); await p.waitForTimeout(500); add(await p.evaluate(scan, `поиск «${q}»`)); await inp.fill(''); await p.waitForTimeout(300); }
+  }
   await p.locator('.pf-filter-btn button').first().click(); await p.waitForTimeout(400);
   add(await p.evaluate(scan, 'панель'));
   await p.locator('.pf-filter-btn button').first().click(); await p.waitForTimeout(300);

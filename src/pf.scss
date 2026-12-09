@@ -507,6 +507,8 @@
 /* v30 (08.12): версия B — поиск всегда раскрыт слева, иконка лупы в поле видна; пустой чипс и неактивное «Очистить» */
 .pf-row1 > .pf-search.pf-search-fixed { flex: 0 1 320px; min-width: 200px; animation: none; }
 .pf-search-fixed [class*="SearchInput-findIcon"] { display: flex; }
+// v42 (09.12): с запросом крестик встаёт на место лупы, лупа скрыта — иконки не накладываются
+.pf-search-fixed.has-q [class*="SearchInput-findIcon"] { display: none; }
 .pf-fchip-empty { color: var(--c-chipsColorIconNeutralDefault); }
 .pf-cpop-foot .pf-link:disabled { color: var(--c-chipsColorTextNeutralDisable); cursor: default; }
 

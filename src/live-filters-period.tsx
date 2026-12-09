@@ -718,7 +718,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
             <button type="button" className="pf-link" onClick={() => setPeriod((p) => ({ ...p, anchor: TODAY_ISO }))}>Сегодня</button>
           )}
         </div>
-        <div ref={titleRef} className="pf-search pf-search-title pf-search-fixed" role="search"
+        <div ref={titleRef} className={cl('pf-search pf-search-title pf-search-fixed', { 'has-q': !!query })} role="search"
           onKeyDown={(e) => { if (e.key === 'Escape' && query) { e.stopPropagation(); setQuery(''); } }}>
           <SearchInput searchValue={query} setSearchValue={(v: any) => setQuery(v)} placeholder="Найти по названию или ID" />
           {query && <button type="button" className="pf-search-clear" aria-label="Очистить поиск" title="Очистить поиск" onClick={() => { setQuery(''); focusTitle(); }}><Close width={16} height={16} /></button>}
