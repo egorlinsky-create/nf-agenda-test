@@ -708,14 +708,19 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const emptyBox = (
     <div className="pf-empty">
       <div className="pf-empty-icon"><FilterAdjust width={24} height={24} /></div>
-      {idQ ? (<>
+      {range && f.overdue && overdueCount === 0 && overdueAll > 0 && !query ? (<>
+        <div className="pf-empty-title">{`Просроченных ${scopeWord} нет`}</div>
+        <span>{`Всего просрочено: ${overdueAll}`}</span>
+      </>) : idQ ? (<>
         <div className="pf-empty-title">Нет задачи или встречи с ID {idQ}</div>
         <span>Проверьте номер. Если его дал коллега, возможно, у вас нет доступа — попросите его у ответственного</span>
       </>) : (<>
         <div className="pf-empty-title">Ничего не нашлось</div>
         <span>Попробуйте убрать часть условий</span>
       </>)}
-      <Button size={IButton.Size.Medium} color={IButton.Color.Secondary} onClick={() => { reset(); setQuery(''); setSearchOpen(false); }}>Сбросить фильтры и поиск</Button>
+      {range && f.overdue && overdueCount === 0 && overdueAll > 0 && !query
+        ? <Button size={IButton.Size.Medium} color={IButton.Color.Secondary} onClick={() => setPeriod((p) => ({ ...p, kind: 'all' }))}>{`Показать все просроченные (${overdueAll})`}</Button>
+        : <Button size={IButton.Size.Medium} color={IButton.Color.Secondary} onClick={() => { reset(); setQuery(''); setSearchOpen(false); }}>Сбросить фильтры и поиск</Button>}
     </div>
   );
   const isEmpty = !shown.length;
@@ -725,7 +730,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     if (!isEmpty) return;
     const t = setTimeout(() => setEmptyInList(!!document.querySelector('.pg-empty-slot')), 300);
     return () => clearTimeout(t);
-  }, [isEmpty, idQ]);
+  }, [isEmpty, idQ, f.overdue, overdueCount, overdueAll, scopeWord]);
   // v41: подсветка совпадений после отрисовки списка
   useEffect(() => { const t = setTimeout(() => paintHits(query, idQ), 60); return () => clearTimeout(t); }, [query, idQ, shown]);
   useEffect(() => () => { (window as any).CSS?.highlights?.delete('pf-hit'); }, []);
