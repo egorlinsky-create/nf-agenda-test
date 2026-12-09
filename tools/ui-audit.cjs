@@ -10,6 +10,7 @@
 //  R8 внешнее > внутреннего: зазор между блоками футера карточки больше зазора внутри блока; заголовки строк панели фильтров одного размера
 //  R9 выпадашка у кнопки: зазор между кнопкой и выпадашкой ≤ 12 px и у верха, и у низа окна
 //  R10 иконки в поле: лупа, крестик и другие иконки внутри поля ввода не перекрываются (проверка с введённым запросом)
+//  v43: те же правила в карточке встречи — блок связей, меню «Добавить связку», модалка привязки
 //  R6 ритм групп: от заголовка группы до её первой карточки меньше, чем от последней карточки до следующего заголовка
 const { chromium } = require('playwright');
 const URL0 = process.argv[2] || 'http://localhost:8765/?scene=agenda-live&v=period';
@@ -138,6 +139,23 @@ const hoverCheck = () => {
       }, sel);
       if (gap !== null && gap > 12) add([`[${sel}] R9 выпадашка оторвана от кнопки на ${gap} px (карточка ${idx === 0 ? 'вверху' : 'внизу'} списка)`]);
       await p.keyboard.press('Escape'); await p.mouse.click(5, 5); await p.waitForTimeout(200);
+    }
+  }
+  // v43: карточка записи с блоком связей (SUP-395): блок, меню «Добавить связку», модалка выбора
+  {
+    await p.keyboard.press('Escape'); await p.mouse.click(5, 5);
+    const meet = p.locator('.proto-card').filter({ hasText: 'Встреча' }).first();
+    if (await meet.count()) {
+      await meet.locator('[class*=title]').first().click(); await p.waitForTimeout(800);
+      add(await p.evaluate(scan, 'карточка встречи'));
+      const card = p.locator('.lk2-card').first();
+      if (await card.count()) { await card.hover(); await p.waitForTimeout(200); add(await p.evaluate(scan, 'связь при наведении')); }
+      const btn = p.locator('.lk2-head button').first();
+      if (await btn.count()) {
+        await btn.click(); await p.waitForTimeout(400); add(await p.evaluate(scan, 'меню связки'));
+        const pickOpt = p.getByText('Привязать существующую').first();
+        if (await pickOpt.count()) { await pickOpt.click(); await p.waitForTimeout(500); add(await p.evaluate(scan, 'модалка привязки')); await p.keyboard.press('Escape'); await p.waitForTimeout(300); }
+      } else add(['[карточка встречи] блок связей не найден']);
     }
   }
   await b.close();

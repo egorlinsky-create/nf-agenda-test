@@ -36,6 +36,7 @@ import {
 } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/constants/fieldLimits';
 import { httpUrl } from '@finance/validation';
 import { CheckList, type ChecklistActions } from './CheckListProto';
+import { LinkedSection } from './agendaLinks';
 import { Alert } from '@finance/toolkit/alert';
 import {
   Badge, BadgeColor, BadgeType, UserLogo,
@@ -686,6 +687,9 @@ export const AgendaItemDetails = ({
             </ButtonGroup>
           </div>
         )}
+
+        {/* v43 (09.12): привязка задач к встрече и встреч к задаче — SUP-395; только в версии B */}
+        <LinkedSection activityId={Number(common.id)} />
 
         {isChecklistVisible && (
           <CheckList

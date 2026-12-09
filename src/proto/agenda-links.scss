@@ -1,0 +1,32 @@
+// v43 (09.12): блок связей в карточке (SUP-395). Размеры и цвета — токены ДС; карточка связи — уменьшенная карточка списка.
+.lk2 { margin-top: 32px; display: flex; flex-direction: column; }                 // как секция чек-листа: 32 от полей
+.lk2-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lk2-h.lk2-h { margin: 0; }
+.lk2-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }   // заголовок ближе к своим карточкам
+.lk2-card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border: 1px solid var(--c-cardColorBorderNeutralDefault, #E2E8F0);
+  border-radius: 12px; background: var(--c-cardColorBgBasicWhite, #fff); cursor: pointer; outline: none; }
+.lk2-card:hover, .lk2-card:focus-visible { border-color: var(--c-inputColorBorderNeutralHover, #CBD5E1); box-shadow: 0 2px 8px rgba(15, 23, 42, .06); }
+.lk2-card:focus-visible { box-shadow: 0 0 0 2px var(--c-inputColorBorderPrimaryDefault, #4B50D8); }
+.lk2-card.is-closed .lk2-title { color: var(--c-chipsColorIconNeutralDefault); }
+.lk2-top { display: flex; align-items: center; gap: 8px; min-height: 24px; }
+.lk2-end { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
+.lk2-title { font-size: 14px; line-height: 20px; font-weight: 400; color: var(--c-inputColorTextPrimaryDefault); }
+.lk2-foot { display: flex; justify-content: space-between; gap: 16px; font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }
+// крестик отвязки — на месте статуса при наведении, чтобы ничего не накладывалось
+.lk2-x { display: none; }
+.lk2-card:hover .lk2-x, .lk2-card:focus-within .lk2-x { display: inline-flex; }
+.lk2-card:hover .lk2-status, .lk2-card:focus-within .lk2-status { display: none; }
+.lk2-x-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 8px;
+  background: var(--c-badgeColorBgNegativeDefault, #FEE2E2); color: var(--c-badgeColorTextNegative, #DC2626); cursor: pointer; }
+.lk2-x-btn:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault, #4B50D8); outline-offset: 2px; }
+.lk2-more { align-self: flex-start; margin-top: 0; padding: 0; border: 0; background: none; cursor: pointer;
+  font-size: 14px; line-height: 20px; font-weight: 500; color: var(--c-linkColorTextPrimaryDefault); }
+// «Создать новую» — одна строка ввода и две кнопки, без лишних полей
+.lk2-new { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--c-inputColorBorderPrimaryDefault, #4B50D8); border-radius: 12px; }
+.lk2-new-input { border: 0; outline: none; font: inherit; font-size: 16px; line-height: 24px; color: var(--c-inputColorTextPrimaryDefault); background: none; padding: 0; }
+.lk2-new-input::placeholder { color: var(--c-inputColorTextDefault); }
+.lk2-new-actions { display: flex; justify-content: flex-end; gap: 8px; }
+// модалка выбора: поиск сверху, список карточек прокручивается
+.lk2-dialog { width: 440px; max-width: 100%; display: flex; flex-direction: column; gap: 16px; }
+.lk2-pick-list { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; padding: 2px 4px 2px 2px; }
+.lk2-empty { padding: 24px 0; text-align: center; font-size: 14px; line-height: 20px; color: var(--c-chipsColorIconNeutralDefault); }

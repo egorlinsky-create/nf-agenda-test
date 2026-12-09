@@ -277,14 +277,39 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     window.addEventListener('proto:edit-activity', on);
     return () => window.removeEventListener('proto:edit-activity', on);
   }, []);
+  // v43 (09.12): привязка задач к встречам из карточки (SUP-395) — пары «a-b»: true привязаны, false отвязаны поверх демо-связей
+  const [pairs, setPairs] = useState<Record<string, boolean>>({});
+  const pairKey = (x: number, y: number) => (x < y ? `${x}-${y}` : `${y}-${x}`);
+  useEffect(() => {
+    const on = (e: Event) => { const { a, b, on: v } = (e as CustomEvent).detail; setPairs((p) => ({ ...p, [pairKey(a, b)]: v })); };
+    window.addEventListener('proto:link', on);
+    return () => window.removeEventListener('proto:link', on);
+  }, []);
+  const withLinks = (a: any) => {
+    const id = Number(a.common.id); const set = new Set<number>((a.common.links ?? []).map(Number));
+    for (const [k, v] of Object.entries(pairs)) {
+      const [x, y] = k.split('-').map(Number); const other = x === id ? y : y === id ? x : null;
+      if (other == null) continue; if (v) set.add(other); else set.delete(other);
+    }
+    return set.size || a.common.links ? { ...a, common: { ...a.common, links: [...set] } } : a;
+  };
   setDirectory(users);
-  const all = useMemo(() => [...added, ...data].map((a) => applyEdit(a, edits[a.common.id])), [added, data, edits]);
+  const all = useMemo(() => [...added, ...data].map((a) => withLinks(applyEdit(a, edits[a.common.id]))), [added, data, edits, pairs]);
   // v32: индекс записей для выпадашки связей в карточках списка
   useEffect(() => { setAgendaIndex(all); }, [all]);
   useEffect(() => () => setAgendaIndex(null), []);
   // 08.12: быстрое создание по макетам UI-2026 — ответственный и статус у задачи (15415:7066, 15530:19028), метки у встречи
   // Статус не выбран: только название → Черновик; есть дата → В работе; ответственный без даты → Запланирована. Выполнена: дата = факт и план
-  const addActivity = async ({ type, title, date, contentTypes, responsible, status, cancelReason }: any) => {
+  const nextId = useRef(1000);
+  // v43: «Создать новую» из блока связей карточки — запись создаётся и сразу привязывается
+  useEffect(() => {
+    const on = (e: Event) => { const { type, title, linkTo } = (e as CustomEvent).detail; addActivity({ type, title, linkTo }); };
+    window.addEventListener('proto:add-linked', on);
+    return () => window.removeEventListener('proto:add-linked', on);
+  });
+  const addActivity = async ({ type, title, date, contentTypes, responsible, status, cancelReason, linkTo }: any) => {
+    const newId = nextId.current++;
+    if (linkTo) setPairs((p) => ({ ...p, [pairKey(newId, Number(linkTo))]: true }));
     const me = users.find((u) => u.kratosId === ME);
     const isMeeting = type === 'meeting';
     const start = date ? format(date, isMeeting ? "yyyy-MM-dd'T'HH:mm:ss" : 'yyyy-MM-dd') : null;
@@ -294,7 +319,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     const diff = start ? Math.round((+isoToDate(start.slice(0, 10)) - +DEMO_TODAY) / 864e5) : null;
     const overdue = !isMeeting && open && diff != null && diff < 0;
     setAdded((prev) => [{
-      common: { id: 1000 + prev.length, type, status: st, workType: 'client', title, customerId: 1, createdBy: me, createdAt: new Date().toISOString(), decisions: [], participants: isMeeting ? [me] : [], ...(st === 'cancelled' ? { cancellationReason: cancelReason || 'Причина не указана' } : {}) },
+      common: { id: newId, type, status: st, workType: 'client', title, customerId: 1, createdBy: me, createdAt: new Date().toISOString(), decisions: [], participants: isMeeting ? [me] : [], ...(st === 'cancelled' ? { cancellationReason: cancelReason || 'Причина не указана' } : {}) },
       task: isMeeting ? null : { responsible: responsible ?? null, plannedDueDate: start, ...(done ? { actualDueDate: start } : {}), participants: [] },
       meeting: isMeeting ? { participants: [me], meetingStartAt: start, meetingEndAt: null, contentTypes } : null,
       indicators: { displayDate: start, displayDateType: done ? 'actual' : 'planned', isOverdue: overdue, overdueDays: overdue ? -diff! : 0, daysLeft: open && diff != null && diff >= 0 ? diff : null, dateChangesCount: 0, checklist: null, comments: null },
