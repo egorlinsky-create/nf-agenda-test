@@ -26,7 +26,7 @@ import { ru } from 'date-fns/locale';
 import type { Locale } from 'date-fns/locale/types';
 import { AgendaView, useAgendaView } from './proto/agendaView';
 import { uxState, onUxReset } from './uxlab/bus';
-import { setAgendaGroups, setAgendaEmpty, setAgendaIndex, type AgendaGroup } from './proto/agendaGroups';
+import { setAgendaGroups, setAgendaEmpty, setAgendaFound, setAgendaIndex, type AgendaGroup } from './proto/agendaGroups';
 
 type Tab = 'all' | 'task' | 'meeting';
 // «До выполнения» — значения из варианта команды
@@ -399,6 +399,9 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const shown = facet.list;
   useEffect(() => { setAgendaGroups(facet.groups); }, [facet.groups]);
   useEffect(() => () => setAgendaGroups(null), []);
+  // v42 (09.12): «Найдено: N» переехал из строки чипсов под строку создания — в список
+  useEffect(() => { setAgendaFound(facet.total); }, [facet.total]);
+  useEffect(() => () => setAgendaFound(null), []);
   useEffect(() => {
     const on = (e: Event) => {
       const key = (e as CustomEvent).detail;
@@ -750,8 +753,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         </div>
       )}
 
-      {/* v32: «Найдено N» видно всегда, не только при фильтрах */}
-      {(
+      {/* v42: строка применённых условий — только если они есть; «Найдено» теперь в списке под строкой создания */}
+      {chips.length > 0 && (
         <div className="pf-applied" data-proto="applied-filters">
           {chips.map((c) => (
             <span key={c.key} className={cl('pf-fchip', { open: pop?.key === c.key })} data-chip={c.key}>
@@ -762,7 +765,6 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
               <button type="button" className="pf-fchip-x" data-ux={`chip.remove.${c.key}`} aria-label={`Убрать фильтр «${c.label ?? c.value}»`} title="Убрать фильтр" onClick={() => { c.remove(); if (pop?.key === c.key) setPop(null); }}><Close width={12} height={12} /></button>
             </span>
           ))}
-          <span className={cl('pf-found', { 'pf-found-solo': !chips.length })} role="status">Найдено: {facet.total}</span>
           {chips.length > 0 && <button type="button" className="pf-link" onClick={reset}>Сбросить фильтры</button>}
         </div>
       )}

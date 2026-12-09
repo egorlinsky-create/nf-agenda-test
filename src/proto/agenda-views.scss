@@ -169,3 +169,9 @@ button.pg-toggle { cursor: pointer; }
 
 // v39: выпадашки привязаны к кнопке нижним краем, если раскрыты вверх
 .pe-pop { max-height: calc(100vh - 16px); }
+
+/* v42 (09.12): «Найдено: N» — первая строка списка под строкой создания, как у фронта.
+   Относится к списку: до карточек 8 px, от строки создания дальше (12 px отступа списка). */
+.pg-found { font-size: var(--n-inputFontBodySSize14px, 14px); line-height: var(--n-inputFontBodySLineHeight20px, 20px); font-weight: 400;
+  color: var(--c-chipsColorIconNeutralDefault); margin-bottom: 8px; }
+.pg-cards > .pg-found { margin-bottom: -16px; }

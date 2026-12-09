@@ -14,7 +14,7 @@ import { AgendaList as CardsList } from 'C:/NF/libs/personal-account/connectors/
 import { getActivityTypeMeta } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/constants/activityMeta';
 import { Button, IButton } from '@finance/toolkit/button';
 import { Settings, DownOutlined } from '@finance/icons';
-import { useAgendaGroups, useAgendaEmpty, toggleAgendaGroup, type AgendaGroup } from './agendaGroups';
+import { useAgendaGroups, useAgendaEmpty, useAgendaFound, toggleAgendaGroup, type AgendaGroup } from './agendaGroups';
 import { useAgendaView } from './agendaView';
 import { PeopleControl, StatusControl } from './agendaEdit';
 import './agenda-views.scss';
@@ -288,6 +288,8 @@ export const AgendaList = ({ activities }: { activities: any[] }) => {
   const [view] = useAgendaView();
   const groups = useAgendaGroups();
   const emptyState = useAgendaEmpty();
+  const found = useAgendaFound();
+  const foundLine = found != null && activities.length > 0 ? <div className="pg-found" role="status">Найдено: {found}</div> : null;
   const byId = new Map(activities.map((a) => [a.common.id, a]));
   const grouped = groups?.map((g) => ({ g, items: g.ids.map((id) => byId.get(id)).filter(Boolean) as any[] })).filter((x) => x.items.length) ?? null;
   const [order, setOrder] = useState<ColumnKey[]>(readOrder);
@@ -319,6 +321,7 @@ export const AgendaList = ({ activities }: { activities: any[] }) => {
     if (!grouped) return <CardsList activities={activities} />;
     return (
       <div className="pg-cards">
+        {foundLine}
         {grouped.map(({ g, items }) => (
           <section key={g.key} className="pg-section" aria-label={g.plain ? undefined : `${g.title}, ${items.length}`}>
             {!g.plain && <GroupHead g={g} count={items.length} />}
@@ -331,6 +334,7 @@ export const AgendaList = ({ activities }: { activities: any[] }) => {
   if (!activities.length) return null;
   return (
     <>
+      {foundLine}
       {/* 08.12: при горизонтальной прокрутке у закреплённого «Названия» появляется тень — видно, что соседний столбец ушёл под него, а не стал пустым */}
       <div className="pt-wrap" onScroll={(e) => { const el = e.currentTarget; el.classList.toggle('pt-scrolled', el.scrollLeft > 0); }}>
         <DndContext sensors={sensors} collisionDetection={closestCenter}

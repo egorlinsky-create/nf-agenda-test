@@ -36,6 +36,21 @@ export const useAgendaGroups = () => {
   return g;
 };
 
+// v42 (09.12): «Найдено: N» — под строкой создания, первой строкой списка (как сверстал фронт). В версии A null — не рисуется.
+let foundN: number | null = null;
+const FOUND_EVT = 'proto:agenda-found';
+export const setAgendaFound = (n: number | null) => { foundN = n; window.dispatchEvent(new Event(FOUND_EVT)); };
+export const useAgendaFound = () => {
+  const [n, setN] = useState<number | null>(foundN);
+  useEffect(() => {
+    const on = () => setN(foundN);
+    on();
+    window.addEventListener(FOUND_EVT, on);
+    return () => window.removeEventListener(FOUND_EVT, on);
+  }, []);
+  return n;
+};
+
 // v31 (08.12): заглушка «Ничего не нашлось» рисуется в самом списке — под блоком создания, а не в тулбаре
 let emptyNode: React.ReactNode = null;
 const EMPTY_EVT = 'proto:agenda-empty';
