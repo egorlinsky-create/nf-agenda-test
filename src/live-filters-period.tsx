@@ -392,8 +392,12 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const isCurrent = !!range && range[0] <= TODAY_ISO && TODAY_ISO <= range[1];
   // v29 (08.12): список периода разбит на группы — «Просрочено», дни периода, «Без срока».
   // Каждая запись стоит под той датой, по которой попала в период; в карточке показана эта же дата (план, возврат или факт).
+  // v44 (09.12): созданные сейчас записи всегда первыми под строкой создания — вне периода, фильтров и сортировки (новые сверху).
+  // Учитывается только поиск. После перезагрузки (следующий заход) запись встаёт на место по сортировке.
+  const freshIds = useMemo(() => new Set(added.map((a) => Number(a.common.id))), [added]);
   const facet = useMemo(() => {
-    const byPanel = base.filter((a) => matchPanel(a, f)).map((a) => {
+    const fresh = base.filter((a) => freshIds.has(Number(a.common.id)));
+    const byPanel = base.filter((a) => !freshIds.has(Number(a.common.id)) && matchPanel(a, f)).map((a) => {
       if (a.common.type !== 'task') return a;
       const d = periodDate(a);
       if (!d || String(a.indicators?.displayDate ?? '').slice(0, 10) === d) return a;
@@ -411,17 +415,18 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     }
     const groups: AgendaGroup[] = [];
     const list: any[] = [];
-    const push = (g: Omit<AgendaGroup, 'ids'>, items: any[]) => {
+    const push = (g: Omit<AgendaGroup, 'ids'>, items: any[], keepOrder = false) => {
       if (!items.length) return;
-      const sorted = sortBy(items, sort);
+      const sorted = keepOrder ? items : sortBy(items, sort);
       groups.push({ ...g, ids: sorted.map((a) => a.common.id) });
       list.push(...sorted);
     };
-    push({ key: 'rest', title: '', plain: true }, rest);
+    // одна общая группа, без лишнего зазора: сначала новые (в порядке создания, свежая сверху), затем остальные по сортировке
+    push({ key: 'rest', title: '', plain: true }, [...fresh, ...sortBy(rest, sort)], true);
     push({ key: 'nodate', title: 'Без срока', collapsible: true, collapsed: !showNoDate, note: range ? 'не попадают ни в один период' : 'дата не указана' }, noDate);
     const hidden = showNoDate ? 0 : noDate.length;
     return { list, groups, total: list.length, visible: list.length - hidden, carry: 0, noDate: noDate.length };
-  }, [base, f, range?.[0], range?.[1], isCurrent, showCarry, showNoDate, sort, period.kind]);
+  }, [base, f, range?.[0], range?.[1], isCurrent, showCarry, showNoDate, sort, period.kind, freshIds]);
   const shown = facet.list;
   useEffect(() => { setAgendaGroups(facet.groups); }, [facet.groups]);
   useEffect(() => () => setAgendaGroups(null), []);
