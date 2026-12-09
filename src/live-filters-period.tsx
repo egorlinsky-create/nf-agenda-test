@@ -300,7 +300,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   useEffect(() => () => setAgendaIndex(null), []);
   // 08.12: быстрое создание по макетам UI-2026 — ответственный и статус у задачи (15415:7066, 15530:19028), метки у встречи
   // Статус не выбран: только название → Черновик; есть дата → В работе; ответственный без даты → Запланирована. Выполнена: дата = факт и план
-  const nextId = useRef(1000);
+  // id новых записей — после самого большого id в демо, чтобы не совпасть с существующими (#1006, #1011…)
+  const nextId = useRef(Math.max(999, ...data.map((a: any) => Number(a.common.id) || 0)) + 1);
   // v43: «Создать новую» из блока связей карточки — запись создаётся и сразу привязывается
   useEffect(() => {
     const on = (e: Event) => { const { type, title, linkTo } = (e as CustomEvent).detail; addActivity({ type, title, linkTo }); };

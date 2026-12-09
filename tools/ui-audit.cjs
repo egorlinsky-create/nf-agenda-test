@@ -150,7 +150,7 @@ const hoverCheck = () => {
       add(await p.evaluate(scan, 'карточка встречи'));
       const card = p.locator('.lk2-card').first();
       if (await card.count()) { await card.hover(); await p.waitForTimeout(200); add(await p.evaluate(scan, 'связь при наведении')); }
-      const btn = p.locator('.lk2-head button').first();
+      const btn = p.locator('.lk2-head button').first();  // «Добавить задачу»
       if (await btn.count()) {
         await btn.click(); await p.waitForTimeout(400); add(await p.evaluate(scan, 'меню связки'));
         const pickOpt = p.getByText('Привязать существующую').first();

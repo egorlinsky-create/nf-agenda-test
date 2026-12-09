@@ -57,7 +57,7 @@ const LinkCard = ({ a, onUnlink, unlinkLabel, onOpen = openActivity, label }: { 
           <StatusTag a={a} />
           {onUnlink && (
             <span className="lk2-x" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-              <InfoTooltip info={unlinkLabel} position="right" content={(
+              <InfoTooltip info={unlinkLabel} position="left" content={(
                 <button type="button" className="lk2-x-btn" aria-label={unlinkLabel} onClick={onUnlink}><Close width={16} height={16} /></button>
               )} />
             </span>
@@ -78,7 +78,8 @@ const PickDialog = ({ self, linked, onClose }: { self: any; linked: Set<number>;
   const list = useMemo(() => {
     const s = q.trim().toLowerCase().replace(/^#/, '');
     return [...(index?.values() ?? [])]
-      .filter((a) => a.common.type === want && !linked.has(Number(a.common.id)))
+      // выполненные и отменённые не предлагаем — привязывают то, что ещё предстоит (вопрос PO)
+      .filter((a) => a.common.type === want && !linked.has(Number(a.common.id)) && !['completed', 'cancelled'].includes(a.common.status))
       .filter((a) => !s || a.common.title.toLowerCase().includes(s) || String(a.common.id).startsWith(s))
       .sort((x, y) => isoDay(x).localeCompare(isoDay(y)));
   }, [index, q, want, linked]);
@@ -95,7 +96,7 @@ const PickDialog = ({ self, linked, onClose }: { self: any; linked: Set<number>;
           {list.length ? list.map((a) => (
             <LinkCard key={a.common.id} a={a} onOpen={pick} label={`Привязать: ${a.common.title}`} />
           )) : (
-            <div className="lk2-empty">{q ? `Ничего не нашли по запросу «${q}»` : want === 'task' ? 'Все задачи клиента уже привязаны' : 'Все встречи клиента уже привязаны'}</div>
+            <div className="lk2-empty">{q ? `Ничего не нашли по запросу «${q}»` : want === 'task' ? 'Открытых задач, которые можно привязать, нет' : 'Предстоящих встреч, которые можно привязать, нет'}</div>
           )}
         </div>
       </div>
@@ -132,12 +133,13 @@ export const LinkedSection = ({ activityId }: { activityId: number }) => {
     <section className="lk2" aria-label={w.section} data-ux="links.section">
       <div className="lk2-head">
         <h4 className={`${cls.title} proto-cl-head lk2-h`}>{w.section}{linked.length > 0 && <span className={cls.titleCount}>{linked.length}</span>}</h4>
+        {/* «Добавить связку» в макете; в карточке так же подписана кнопка УР, поэтому называем по тому, что добавляем */}
         <ButtonGroup size={IButton.Size.Small} color={IButton.Color.Secondary} iconLeft={<Plus width={16} height={16} />} positionX="right" isPortal
           options={[
             { text: 'Создать новую', onClick: () => setCreating(true) },
             { text: 'Привязать существующую', onClick: () => setDialog(true) },
           ] as any}>
-          Добавить связку
+          {want === 'task' ? 'Добавить задачу' : 'Добавить встречу'}
         </ButtonGroup>
       </div>
       {creating && (
