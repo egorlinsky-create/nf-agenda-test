@@ -5,3 +5,4 @@ dist-test/
 *.bak
 *.bak.*
 build.log
+shots-v44/
