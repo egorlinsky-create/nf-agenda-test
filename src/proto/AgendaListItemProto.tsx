@@ -169,9 +169,8 @@ export const AgendaListItem = ({
     ? t('Просрочена дата встречи')
     : t('Просрочена дата выполнения');
   const overdueBadgeLabel = `${indicators.overdueDays} ${getDayText(indicators.overdueDays, true).trim()}`;
-  // v33 (08.12): в версии B словами — «13 дн.» без подписи не читается как просрочка (ОС Милены)
-  // v47 (11.12): в версии B смысл словами — «Просрочено 13 дн.», подсказка «Просрочено на 13 дн.»; бейдж — часть элемента даты (одна группа, 4 px внутри)
-  const overdueBadgeText = isPeriodVariant() ? `Просрочено ${overdueBadgeLabel}` : overdueBadgeLabel;
+  // 11.12: в бейдже только «13 дн.», без слова «Просрочено» (решение 08.12); бейдж — часть элемента даты (одна группа, 4 px внутри)
+  const overdueBadgeText = overdueBadgeLabel;
   const overdueTip = isPeriodVariant() ? `Просрочено на ${overdueBadgeLabel}` : overdueTooltip;
 
   // v46 (Р7, UI-2026 18:83608): перед датой бейдж «П» — плановая дата, «Ф» — фактическая. Запланированная, черновик, в работе — «П»;
