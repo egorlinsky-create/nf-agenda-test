@@ -545,21 +545,16 @@
 /* Р3: неверная дата подсвечивается рамкой ошибки ДС после ухода из поля */
 .pf-pcal .nfDateR__VD-input-wrap .nfDateR__VD-input[aria-invalid='true'], .pf-pcal .nfDateR__VD-input-wrap .nfDateR__VD-input[aria-invalid='true']:not(:disabled):hover { border-color: var(--c-inputColorBorderDestructiveDefault); }
 
-/* v47 (11.12): блок «Просроченные» — заливка в обоих состояниях (реф — «Просрочено» в фильтрах WB), один акцентный цвет ДС (Destructive):
-   выключен — светло-красная заливка, контрастный заголовок, тоггл бледно-красный; включён — заливка насыщеннее, тоггл красный (не синий на красном).
-   Закреплён сверху тела панели (sticky), от шапки отступ 8 px, до первой строки фильтров 12 px. Только токены ДС */
-.pf-od-wrap { position: sticky; top: 0; z-index: 2; flex-shrink: 0; padding: var(--n-cardSpacing2x) 0 var(--n-cardSpacing3x); background: var(--c-dropDownColorBgDefault); }
+/* 11.12: блок «Просроченные» — светло-синий (Secondary ДС), а не красный: красным остаётся только бейдж «N дн.» в карточке.
+   Выключен — secondary, включён — насыщеннее, тоггл штатный (синий). Отступ сверху от шапки равен боковым (16). Закреплён сверху тела панели */
+.pf-od-wrap { position: sticky; top: 0; z-index: 2; flex-shrink: 0; padding: var(--n-cardSpacing4x) 0 var(--n-cardSpacing3x); background: var(--c-dropDownColorBgDefault); }
 .pf-od-wrap + .pf-acc { border-top: 0; }
-.pf-od { border-radius: var(--n-cardBorderRadius3x); background: var(--c-buttonColorBgDestructiveDefault); transition: background-color var(--pf-hover) var(--pf-out);
-  &:hover { background: var(--c-buttonColorBgDestructiveHover); }
+.pf-od { border-radius: var(--n-cardBorderRadius3x); background: var(--c-buttonColorBgSecondaryDefault); transition: background-color var(--pf-hover) var(--pf-out);
+  &:hover { background: var(--c-buttonColorBgSecondaryHover); }
   .pf-switch-row { min-height: 0; padding: var(--n-cardSpacing3x) var(--n-cardSpacing4x); border-radius: inherit; }
   .pf-switch-label { color: var(--c-headersColorHeadingDefault); }
-  .pf-switch-sub { color: var(--c-chipsColorIconNeutralDefault); }
-  .pf-switch { background: var(--c-buttonColorBgDestructiveActive); }
-  .pf-switch-row:hover .pf-switch { background: var(--c-buttonColorBgDestructiveActive); }
-  .pf-switch-row[aria-checked='true'] .pf-switch, .pf-switch-row[aria-checked='true']:hover .pf-switch { background: var(--c-buttonColorBgDestructiveSolidDefault); } }
-.pf-od.on { background: var(--c-buttonColorBgDestructiveActive);
-  &:hover { background: var(--c-buttonColorBgDestructiveActive); }
-  .pf-switch-label { color: var(--c-buttonColorBgDestructiveSolidActive); } .pf-switch-sub { color: var(--c-headersColorHeadingDefault); } }
-.pf-od .pf-switch-row:focus-visible { outline: 2px solid var(--c-buttonColorBgDestructiveSolidDefault); outline-offset: 2px; }
+  .pf-switch-sub { color: var(--c-buttonColorTextGhostDefault); } }
+.pf-od.on { background: var(--c-buttonColorBgSecondaryHover);
+  .pf-switch-label { color: var(--c-buttonColorTextSecondaryActive); } }
+.pf-od .pf-switch-row:focus-visible { outline: 2px solid var(--c-switchersColorBorderPrimaryHover); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .pf-od { transition: none; } }

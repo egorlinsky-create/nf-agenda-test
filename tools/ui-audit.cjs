@@ -12,6 +12,7 @@
 //  R10 иконки в поле: лупа, крестик и другие иконки внутри поля ввода не перекрываются (проверка с введённым запросом)
 //  v43: те же правила в карточке встречи — блок связей, меню «Добавить связку», модалка привязки
 //  R11 нижняя строка карточки: центры значков, бейджей, даты и чисел по вертикали — в пределах 1 px
+//  R12 блок «Просроченные»: отступ от шапки панели равен боковым (±1 px)
 //  R6 ритм групп: от заголовка группы до её первой карточки меньше, чем от последней карточки до следующего заголовка
 const { chromium } = require('playwright');
 const URL0 = process.argv[2] || 'http://localhost:8765/?scene=agenda-live&v=period';
@@ -68,6 +69,14 @@ const scan = (label) => {
     if (marks.length < 2) return;
     const ys = marks.map((m) => m[0]); const lo = Math.min(...ys); const hi = Math.max(...ys);
     if (hi - lo > 1) out.push(`R11 нижняя строка не по одной оси (${(hi - lo).toFixed(1)} px): ${marks.find((m) => m[0] === lo)[1]} и ${marks.find((m) => m[0] === hi)[1]}`);
+  });
+  // R12: блок «Просроченные» отстоит от шапки панели так же, как от её боков
+  document.querySelectorAll('.pf-panel').forEach((panel) => {
+    const od = panel.querySelector('.pf-od'); const head = panel.querySelector('.pf-panel-head'); const body = panel.querySelector('.pf-panel-body');
+    if (!od || !head || !body || !vis(od) || body.scrollTop > 0) return;
+    const o = od.getBoundingClientRect(); const bd = body.getBoundingClientRect();
+    const top = o.top - head.getBoundingClientRect().bottom; const left = o.left - bd.left; const right = bd.left + body.clientWidth - o.right;
+    if (Math.abs(top - left) > 1 || Math.abs(top - right) > 1) out.push(`R12 блок «Просроченные»: сверху ${top.toFixed(0)} px, слева ${left.toFixed(0)} px, справа ${right.toFixed(0)} px`);
   });
   // R10
   document.querySelectorAll('[role=search], [class*=SearchInput-root], [class*=inputWrap]').forEach((box) => {
