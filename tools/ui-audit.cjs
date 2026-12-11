@@ -11,6 +11,7 @@
 //  R9 выпадашка у кнопки: зазор между кнопкой и выпадашкой ≤ 12 px и у верха, и у низа окна
 //  R10 иконки в поле: лупа, крестик и другие иконки внутри поля ввода не перекрываются (проверка с введённым запросом)
 //  v43: те же правила в карточке встречи — блок связей, меню «Добавить связку», модалка привязки
+//  R11 нижняя строка карточки: центры значков, бейджей, даты и чисел по вертикали — в пределах 1 px
 //  R6 ритм групп: от заголовка группы до её первой карточки меньше, чем от последней карточки до следующего заголовка
 const { chromium } = require('playwright');
 const URL0 = process.argv[2] || 'http://localhost:8765/?scene=agenda-live&v=period';
@@ -57,6 +58,17 @@ const scan = (label) => {
   const titles = [...document.querySelectorAll('.pf-panel .pf-acc-title, .pf-panel .pf-switch-label')].filter(vis);
   const sizes = new Set(titles.map((e) => getComputedStyle(e).fontSize + '/' + getComputedStyle(e).fontWeight));
   if (sizes.size > 1) out.push(`R8 заголовки строк панели фильтров разного стиля: ${[...sizes].join(', ')}`);
+  // R11: элементы нижней строки карточки на одной оси (центры по вертикали расходятся не больше чем на 1 px)
+  document.querySelectorAll('.proto-card [class*=footerRight]').forEach((foot) => {
+    if (foot.parentElement.closest('[class*=footerRight]')) return;
+    const marks = [];
+    foot.parentElement.querySelectorAll('svg, [class*=UserLogo-content], [class*=Badge-badge], [class*=Tag-tag], [class*=ownerName], [class*=AgendaListItem-date], .pe-links-text').forEach((e) => {
+      if (vis(e)) { const r = e.getBoundingClientRect(); marks.push([r.top + r.height / 2, name(e)]); }
+    });
+    if (marks.length < 2) return;
+    const ys = marks.map((m) => m[0]); const lo = Math.min(...ys); const hi = Math.max(...ys);
+    if (hi - lo > 1) out.push(`R11 нижняя строка не по одной оси (${(hi - lo).toFixed(1)} px): ${marks.find((m) => m[0] === lo)[1]} и ${marks.find((m) => m[0] === hi)[1]}`);
+  });
   // R10
   document.querySelectorAll('[role=search], [class*=SearchInput-root], [class*=inputWrap]').forEach((box) => {
     if (!vis(box)) return;

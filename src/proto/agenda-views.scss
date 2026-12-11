@@ -185,3 +185,8 @@ button.pg-toggle { cursor: pointer; }
 .pa-overdue { display: inline-flex; }
 /* «Связи: N» — разбивка в подсказке */
 .pe-links > [class*='InfoTooltip'], .pe-links > span { display: inline-flex; }
+
+/* 11.12: нижняя строка карточки на одной оси. Обёртка подсказки — блок с базовой линией и сдвигала бейдж и связи на 1,5–2 px */
+.proto-card [class*='footerRight'] [class*='InfoTooltip-content'] { display: flex; align-items: center; }
+/* значок и число связей — один элемент: 4 px, как у чек-листа и комментариев */
+.pe-links-btn { gap: var(--n-badgeSpacingX, 4px); }

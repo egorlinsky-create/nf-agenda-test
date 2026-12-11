@@ -144,7 +144,7 @@ export const LinksControl = ({ activity }: { activity: any }) => {
     parent ? 'родительская задача' : '',
     subtasks.length ? plural(subtasks.length, 'подзадача', 'подзадачи', 'подзадач') : '',
   ].filter(Boolean);
-  // v47 (11.12): в карточке — «Связи: N» (всего), разбивка «1 УР, 2 задачи» — в подсказке
+  // 11.12: в карточке — значок и число, без слова «Связи»; слово и разбивка — в подсказке и aria-label
   const label = `Связи: ${total}`;
   const breakdown = parts.join(', ');
   const overdue = [...meetings, ...tasks, ...subtasks, ...(parent ? [parent] : [])].filter((a) => !isClosed(a.common.status) && a.indicators?.isOverdue).length;
@@ -169,11 +169,11 @@ export const LinksControl = ({ activity }: { activity: any }) => {
   ].filter((g) => g.n);
   return (
     <span className="pe-links" onClick={stop} onKeyDown={pop.onKeyDown}>
-      <InfoTooltip info={breakdown} content={(
+      <InfoTooltip info={`Связи: ${breakdown}`} content={(
         <button ref={pop.trigger} type="button" className="pe-links-btn" data-ux="links.toggle" aria-haspopup="dialog" aria-expanded={!!pop.pos}
           aria-label={`${label}: ${breakdown}`} onClick={pop.toggle}>
           <LinkIcon />
-          <span className="pe-links-text">{label}</span>
+          <span className="pe-links-text">{total}</span>
         </button>
       )} />
       {pop.pos && ReactDOM.createPortal(
