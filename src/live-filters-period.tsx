@@ -21,6 +21,7 @@ import { useLabels, labelName } from './proto/meetingLabels';
 import { DECISIONS, OBJECTIVES, decisionById, objectiveById, isClosedDecision, demoDecisionsFor } from './proto/demoDecisions';
 import { FinalSelect } from '@finance/toolkit/final-select';
 import { applyEdit, setDirectory, setEditToday, type EditPatch } from './proto/agendaEdit';
+import { idQuery, matchId } from './proto/idSearch';
 import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import type { Locale } from 'date-fns/locale/types';
@@ -91,10 +92,6 @@ const searchScope = (p: Period) => {
   if (p.kind === 'day') return `Ищем только за ${l.replace(/^[^,]+, /, '')}`;
   return /^(с|по) /.test(l) ? `Ищем только ${l}` : `Ищем только за ${l}`;
 };
-// v41: запрос похож на ID — цифры, можно с # и с «/» для подзадачи: 911, #911, 903/911
-export const idQuery = (q: string) => { const v = q.trim().replace(/^#/, '').replace(/\s+/g, ''); return /^\d+(\/\d*)?$/.test(v) ? v : ''; };
-const displayId = (a: any) => (a.common.parentId ? `${a.common.parentId}/${a.common.id}` : String(a.common.id));
-const matchId = (a: any, q: string) => displayId(a).startsWith(q) || String(a.common.id).startsWith(q);
 // v41: подсветка совпадений без правки разметки карточки — CSS Custom Highlight API (Chrome 105+)
 const paintHits = (query: string, idQ: string) => {
   const reg = (window as any).CSS?.highlights; const HL = (window as any).Highlight;
@@ -112,7 +109,8 @@ const paintHits = (query: string, idQ: string) => {
     }
   };
   document.querySelectorAll('[data-proto="title"]').forEach((el) => mark(el, q));
-  if (idQ) document.querySelectorAll('[data-proto="id"]').forEach((el) => mark(el, idQ));
+  // на экране ID с пробелами вокруг «/», запрос уже без пробелов — подсветке возвращаем их
+  if (idQ) document.querySelectorAll('[data-proto="id"]').forEach((el) => mark(el, idQ.replace('/', ' / ').trimEnd()));
   reg.set('pf-hit', new HL(...ranges));
 };
 const PKIND_LABEL: Record<PKind, string> = { day: 'День', week: 'Неделя', month: 'Месяц', custom: 'Свой период', all: 'За всё время' };
@@ -294,8 +292,19 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     }
     return set.size || a.common.links ? { ...a, common: { ...a.common, links: [...set] } } : a;
   };
+  // SUP-395: задача, привязанная к задаче, — подзадача. Ключ — подзадача, значение — родитель (null — отвязана)
+  const [parents, setParents] = useState<Record<number, number | null>>({});
+  useEffect(() => {
+    const on = (e: Event) => { const { child, parent } = (e as CustomEvent).detail; if (child !== parent) setParents((p) => ({ ...p, [child]: parent })); };
+    window.addEventListener('proto:parent', on);
+    return () => window.removeEventListener('proto:parent', on);
+  }, []);
+  const withParent = (a: any) => {
+    const id = Number(a.common.id);
+    return id in parents ? { ...a, common: { ...a.common, parentId: parents[id] ?? undefined } } : a;
+  };
   setDirectory(users);
-  const all = useMemo(() => [...added, ...data].map((a) => withLinks(applyEdit(a, edits[a.common.id]))), [added, data, edits, pairs]);
+  const all = useMemo(() => [...added, ...data].map((a) => withParent(withLinks(applyEdit(a, edits[a.common.id])))), [added, data, edits, pairs, parents]);
   // v32: индекс записей для выпадашки связей в карточках списка
   useEffect(() => { setAgendaIndex(all); }, [all]);
   useEffect(() => () => setAgendaIndex(null), []);
@@ -312,7 +321,12 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   });
   const addActivity = async ({ type, title, date, contentTypes, responsible, status, cancelReason, linkTo }: any) => {
     const newId = nextId.current++;
-    if (linkTo) setPairs((p) => ({ ...p, [pairKey(newId, Number(linkTo))]: true }));
+    if (linkTo) {
+      // задача из карточки задачи — подзадача; остальное — обычная связь «встреча — задача»
+      const from = [...added, ...data].find((a) => Number(a.common.id) === Number(linkTo));
+      if (type === 'task' && from?.common.type === 'task') setParents((p) => ({ ...p, [newId]: Number(linkTo) }));
+      else setPairs((p) => ({ ...p, [pairKey(newId, Number(linkTo))]: true }));
+    }
     const me = users.find((u) => u.kratosId === ME);
     const isMeeting = type === 'meeting';
     const start = date ? format(date, isMeeting ? "yyyy-MM-dd'T'HH:mm:ss" : 'yyyy-MM-dd') : null;

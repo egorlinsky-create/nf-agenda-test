@@ -22,6 +22,7 @@ import { AgendaPeopleField, PersonName, type AgendaPerson, type PersonField } fr
 import type { IAgenda } from '@finance/personal-account/connectors/agenda/types';
 import { Segmented } from '../live-filters';
 import { emitEdit } from './agendaEdit';
+import { showId, useAgendaIndex } from './agendaGroups';
 import { setDefaultOptions } from 'date-fns';
 import { ru } from 'date-fns/locale';
 
@@ -380,6 +381,8 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
   const [picked, setPicked] = useState<Picked | null>(null);
   const preset = PRESETS[scenario];
   const task = picked ?? TASKS[preset.task];
+  // ID в шапке — из списка: после привязки задача становится подзадачей и номер меняется сразу
+  const record = useAgendaIndex()?.get(Number(task.id));
   const [now, setNow] = useState<Date>(toDate(preset.now));
   const [reminder, setReminder] = useState<Reminder>(preset.reminder);
   const [items, setItems] = useState(INITIAL_CHECKLIST);
@@ -545,7 +548,7 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
           className={cl(dialogStyles.commonDialog, 'dualPanel')}
           resize={{ name: 'agendaCardProto', maxWidth: 1800, minWidth: 992 }}
           onClose={() => setOpen(false)}
-          title={<AgendaItemTitleProto id={String(task.id)} type={isMeeting ? 'meeting' : 'task'} status={activity.common.status} createdByName="Быкова Елена" createdAt="2026-10-12" methods={ALL_METHODS as any}
+          title={<AgendaItemTitleProto id={record ? showId(record) : String(task.id)} type={isMeeting ? 'meeting' : 'task'} status={activity.common.status} createdByName="Быкова Елена" createdAt="2026-10-12" methods={ALL_METHODS as any}
             onStatusChange={(v: string) => { if (v === 'postponed') { setPostponeOpen(true); return; } setStatusOv(v); setBackDate(null); emitEdit(task.id, { status: v, returnDate: null }); }} />}
           rightPanel={{ component: <LiveComments />, visibleTablet: false }}
         >

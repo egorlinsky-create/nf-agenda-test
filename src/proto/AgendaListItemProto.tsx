@@ -15,6 +15,7 @@ import { useStyles } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/
 import { commonPA } from '@finance/personal-account/proxy';
 import React from 'react';
 import { PeopleControl, StatusControl, openActivity } from './agendaEdit';
+import { showId } from './agendaGroups';
 import { DateControl, LinksControl, isPeriodVariant } from './agendaListExtras';
 import './agenda-views.scss';
 import { IAgenda } from '@finance/personal-account/connectors/agenda/types';
@@ -235,7 +236,7 @@ export const AgendaListItem = ({
                   size="small"
                   classNames={styles.labelTag}
                 >
-                  <span data-proto="id">{`#${common.parentId ? `${common.parentId}/` : ''}${common.id}`}</span>
+                  <span data-proto="id" className="proto-id">{`#${showId(activity)}`}</span>
                 </Tag>
               </TooltipContent>
             )}

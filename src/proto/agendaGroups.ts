@@ -74,6 +74,16 @@ export const setAgendaIndex = (all: any[] | null) => {
   linkIndex = all ? new Map(all.map((a) => [Number(a.common.id), a])) : null;
   window.dispatchEvent(new Event(LINKS_EVT));
 };
+// ID подзадачи — «ID родителя / ID подзадачи», с пробелами вокруг «/», чтобы номера читались по отдельности
+export const showId = (a: any) => (a.common.parentId ? `${a.common.parentId} / ${a.common.id}` : String(a.common.id));
+// цепочка родителей задачи (для запрета циклов); повтор в цепочке обрывает обход
+export const ancestorsOf = (index: Map<number, any>, id: number) => {
+  const out: number[] = [];
+  let p = Number(index.get(id)?.common.parentId ?? 0);
+  while (p && p !== id && !out.includes(p)) { out.push(p); p = Number(index.get(p)?.common.parentId ?? 0); }
+  return out;
+};
+
 export const useAgendaIndex = () => {
   const [m, setM] = useState(linkIndex);
   useEffect(() => {

@@ -129,18 +129,25 @@ export const LinksControl = ({ activity }: { activity: any }) => {
   const decisions: any[] = activity.common.decisions ?? [];
   const linked = ((activity.common.links ?? []) as number[]).map((id) => index.get(Number(id))).filter(Boolean);
   const meetings = sortActs(linked.filter((a) => a.common.type === 'meeting'));
-  const tasks = sortActs(linked.filter((a) => a.common.type === 'task'));
-  const total = decisions.length + meetings.length + tasks.length;
+  // задача ↔ задача — это родитель и подзадачи (SUP-395)
+  const self = Number(activity.common.id);
+  const isTask = activity.common.type === 'task';
+  const parent = isTask && activity.common.parentId ? index.get(Number(activity.common.parentId)) : undefined;
+  const subtasks = isTask ? sortActs([...index.values()].filter((a) => Number(a.common.parentId) === self)) : [];
+  const tasks = isTask ? [] : sortActs(linked.filter((a) => a.common.type === 'task'));
+  const total = decisions.length + meetings.length + tasks.length + subtasks.length + (parent ? 1 : 0);
   if (!total) return null;
   const parts = [
     decisions.length ? `${decisions.length} УР` : '',
     meetings.length ? plural(meetings.length, 'встреча', 'встречи', 'встреч') : '',
     tasks.length ? plural(tasks.length, 'задача', 'задачи', 'задач') : '',
+    parent ? 'родительская задача' : '',
+    subtasks.length ? plural(subtasks.length, 'подзадача', 'подзадачи', 'подзадач') : '',
   ].filter(Boolean);
   // v47 (11.12): в карточке — «Связи: N» (всего), разбивка «1 УР, 2 задачи» — в подсказке
   const label = `Связи: ${total}`;
   const breakdown = parts.join(', ');
-  const overdue = [...meetings, ...tasks].filter((a) => !isClosed(a.common.status) && a.indicators?.isOverdue).length;
+  const overdue = [...meetings, ...tasks, ...subtasks, ...(parent ? [parent] : [])].filter((a) => !isClosed(a.common.status) && a.indicators?.isOverdue).length;
   const Row = ({ a }: { a: any }) => {
     const over = !isClosed(a.common.status) && a.indicators?.isOverdue;
     return (
@@ -155,6 +162,8 @@ export const LinksControl = ({ activity }: { activity: any }) => {
   };
   const groups = [
     { key: 'ur', title: 'Управленческие решения', n: decisions.length },
+    { key: 'parent', title: 'Родительская задача', n: parent ? 1 : 0, list: parent ? [parent] : [] },
+    { key: 'sub', title: 'Подзадачи', n: subtasks.length, list: subtasks },
     { key: 'meeting', title: 'Встречи', n: meetings.length, list: meetings },
     { key: 'task', title: 'Задачи', n: tasks.length, list: tasks },
   ].filter((g) => g.n);
