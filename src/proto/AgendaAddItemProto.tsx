@@ -34,6 +34,8 @@ interface IProps {
   isPending?: boolean;
   defaultOpen?: boolean;
   onCancel?: () => void;
+  // v46 (Р6): тот же компонент в карточке встречи/задачи — тип записи задан, без переключателя «Задача / Встреча»
+  lockType?: AddItemType;
 }
 
 export const AgendaAddItem = ({
@@ -41,12 +43,13 @@ export const AgendaAddItem = ({
   isPending = false,
   defaultOpen = false,
   onCancel,
+  lockType,
 }: IProps) => {
   const { t } = useTranslation();
   const styles = useStyles();
   const trackGoal = useTrackPersonalAccountGoal();
   const [isEdit, setIsEdit] = useState(defaultOpen);
-  const [activeType, setActiveType] = useState<AddItemType>('task');
+  const [activeType, setActiveType] = useState<AddItemType>(lockType ?? 'task');
   const [content, setContent] = useState('');
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
   const [contentTypes, setContentTypes] = useState<string[]>([]);
@@ -108,7 +111,7 @@ export const AgendaAddItem = ({
 
   const resetForm = () => {
     setIsEdit(false);
-    setActiveType('task');
+    setActiveType(lockType ?? 'task');
     setContent('');
     setSelectedDate(undefined);
     setContentTypes([]);
@@ -209,11 +212,13 @@ export const AgendaAddItem = ({
 
       <div className={styles.editorFooter}>
         <div className={styles.editorTypesAndDate}>
-          <TabsMini<AddItemType>
-            tabs={tabs}
-            active={activeType}
-            onTabChange={handleTypeChange}
-          />
+          {!lockType && (
+            <TabsMini<AddItemType>
+              tabs={tabs}
+              active={activeType}
+              onTabChange={handleTypeChange}
+            />
+          )}
           <div className={cl({ 'pa-date-bad': !!error && !titleError })}>
             <DateSelector
               type={activeType}

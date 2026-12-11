@@ -88,6 +88,9 @@ export const AgendaListItem = ({
 
   const displayDate = useMemo(() => {
     if (isMeeting) {
+      // v46 (Р7): у завершённой встречи в версии B — фактическая дата и время
+      const factRaw = isPeriodVariant() && common.status === 'completed' ? (meeting as any)?.meetingFactDate : null;
+      if (factRaw) { const fd = getDate(factRaw); return fd ? format(fd, DATE_TIME_UI_FORMAT) : factRaw; }
       const startRaw = indicators.displayDate ?? meeting?.meetingStartAt ?? null;
       const endRaw = indicators.displayDateEnd ?? meeting?.meetingEndAt ?? null;
 
@@ -116,8 +119,11 @@ export const AgendaListItem = ({
       return back ? `до ${format(back, 'dd.MM')}` : '';
     }
 
+    // v46 (Р7): у выполненной задачи в версии B — фактическая дата
+    const factDue = isPeriodVariant() && common.status === 'completed' ? task?.actualDueDate : null;
     const rawDate =
-      indicators.displayDate
+      factDue
+      ?? indicators.displayDate
       ?? task?.plannedDueDate
       ?? task?.actualDueDate
       ?? null;
@@ -137,6 +143,7 @@ export const AgendaListItem = ({
     meeting?.meetingStartAt,
     task?.actualDueDate,
     task?.plannedDueDate,
+    common.status,
   ]);
 
   const daysLeft = indicators.daysLeft ?? null;
@@ -163,6 +170,12 @@ export const AgendaListItem = ({
   const overdueBadgeLabel = `${indicators.overdueDays} ${getDayText(indicators.overdueDays, true).trim()}`;
   // v33 (08.12): в версии B словами — «13 дн.» без подписи не читается как просрочка (ОС Милены)
   const overdueBadgeText = overdueBadgeLabel; // «13 дн.» как в продукте: что это просрочка, говорит подсказка при наведении
+
+  // v46 (Р7, UI-2026 18:83608): перед датой бейдж «П» — плановая дата, «Ф» — фактическая. Запланированная, черновик, в работе — «П»;
+  // выполненная задача / завершённая встреча — «Ф». У отложенной («до 20.11» — дата возврата) и отменённой бейджа нет: это не план и не факт выполнения.
+  const pfKind: 'plan' | 'fact' | null = !isPeriodVariant() || isPostponed || common.status === 'cancelled' ? null
+    : common.status === 'completed' ? 'fact' : 'plan';
+  const pfTooltip = pfKind ? `${isMeeting ? 'Дата встречи' : 'Дата выполнения'} ${pfKind === 'fact' ? 'факт' : 'план'}` : '';
 
   const checklistCounter = indicators.checklist;
   const checklistLabel = checklistCounter
@@ -334,7 +347,17 @@ export const AgendaListItem = ({
                   {indicators.displayDateLabel}
                 </Tag>
               )}
-              {hasDaysLeft ? (
+              {pfKind ? (
+                <InfoTooltip
+                  info={hasDaysLeft ? `${pfTooltip}. ${daysLeftTooltip}` : pfTooltip}
+                  content={(
+                    <span className="pa-dt" data-proto="date-pf">
+                      <Badge color={pfKind === 'fact' ? BadgeColor.Primary : BadgeColor.Neutral} classNames="pa-pf">{pfKind === 'fact' ? 'Ф' : 'П'}</Badge>
+                      <span className={styles.date}>{displayDate}</span>
+                    </span>
+                  )}
+                />
+              ) : hasDaysLeft ? (
                 <InfoTooltip
                   info={daysLeftTooltip}
                   content={(

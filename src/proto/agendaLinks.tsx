@@ -3,7 +3,7 @@
 // «Привязать существующую» (модалка с поиском по названию и ID; уже привязанные исключены; нажатие на запись сразу сохраняет связь).
 // Отвязка — крестик при наведении на карточку связи, подсказка «Убрать из встречи / задачи». Две первые связи, дальше «Показать все (N)».
 // Работает только в версии B (есть индекс записей); в версии A блока нет.
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import cl from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { Tag, TagColor } from '@finance/toolkit/tag';
@@ -18,11 +18,13 @@ import { useStyles as useClStyles } from 'C:/NF/libs/personal-account/connectors
 import { useAgendaIndex } from './agendaGroups';
 import './agenda-links.scss';
 import { openActivity } from './agendaEdit';
+import { AgendaAddItem, type AgendaAddItemPayload } from './AgendaAddItemProto';
 
 export const emitLink = (a: number, b: number, on: boolean) =>
   window.dispatchEvent(new CustomEvent('proto:link', { detail: { a, b, on } }));
-export const emitAddLinked = (type: 'task' | 'meeting', title: string, linkTo: number) =>
-  window.dispatchEvent(new CustomEvent('proto:add-linked', { detail: { type, title, linkTo } }));
+// v46 (Р6): создание из карточки — та же форма быстрого создания, что в списке (статус, ответственный, дата / метки встречи)
+export const emitAddLinked = (payload: AgendaAddItemPayload, linkTo: number) =>
+  window.dispatchEvent(new CustomEvent('proto:add-linked', { detail: { ...payload, linkTo } }));
 
 const toast = (title: string) => notify.info({ title, type: 'success', icon: 'success' } as any);
 const WORD = {
@@ -109,10 +111,7 @@ export const LinkedSection = ({ activityId }: { activityId: number }) => {
   const index = useAgendaIndex();
   const [dialog, setDialog] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [title, setTitle] = useState('');
   const [all, setAll] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (creating) inputRef.current?.focus(); }, [creating]);
   const self = index?.get(Number(activityId));
   if (!index || !self) return null;
   const type = self.common.type as 'task' | 'meeting';
@@ -123,11 +122,10 @@ export const LinkedSection = ({ activityId }: { activityId: number }) => {
     .sort((x: any, y: any) => isoDay(x).localeCompare(isoDay(y)));
   const shown = all ? linked : linked.slice(0, SHOW);
   const unlinkLabel = type === 'meeting' ? 'Убрать из встречи' : 'Убрать из задачи';
-  const create = () => {
-    const v = title.trim(); if (!v) return;
-    emitAddLinked(want, v, Number(activityId));
+  const create = async (payload: AgendaAddItemPayload) => {
+    emitAddLinked({ ...payload, type: want }, Number(activityId));
     toast(want === 'task' ? 'Задача создана и привязана к встрече' : 'Встреча создана и привязана к задаче');
-    setTitle(''); setCreating(false);
+    setCreating(false);
   };
   return (
     <section className="lk2" aria-label={w.section} data-ux="links.section">
@@ -144,13 +142,7 @@ export const LinkedSection = ({ activityId }: { activityId: number }) => {
       </div>
       {creating && (
         <div className="lk2-new">
-          <input ref={inputRef} className="lk2-new-input" value={title} placeholder={w.make} aria-label={w.make}
-            onChange={(e) => setTitle(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') create(); if (e.key === 'Escape') { setCreating(false); setTitle(''); } }} />
-          <div className="lk2-new-actions">
-            <Button size={IButton.Size.Small} color={IButton.Color.Secondary} onClick={() => { setCreating(false); setTitle(''); }}>Отменить</Button>
-            <Button size={IButton.Size.Small} color={IButton.Color.Primary} onClick={create} disabled={!title.trim()}>Добавить</Button>
-          </div>
+          <AgendaAddItem defaultOpen lockType={want} onAdd={create} onCancel={() => setCreating(false)} />
         </div>
       )}
       {linked.length > 0 && (

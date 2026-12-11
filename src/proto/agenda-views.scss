@@ -175,3 +175,7 @@ button.pg-toggle { cursor: pointer; }
 .pg-found { font-size: var(--n-inputFontBodySSize14px, 14px); line-height: var(--n-inputFontBodySLineHeight20px, 20px); font-weight: 400;
   color: var(--c-chipsColorIconNeutralDefault); margin-bottom: 8px; }
 .pg-cards > .pg-found { margin-bottom: -16px; }
+
+/* v46 (Р7): бейдж «П» / «Ф» слева от даты в одной строке; внутри пары 4 px — меньше 8 px до бейджа просрочки */
+.pa-dt { display: inline-flex; align-items: center; gap: var(--n-badgeSpacingX, 4px); white-space: nowrap; }
+.pa-pf { flex: none; font-weight: 500; }

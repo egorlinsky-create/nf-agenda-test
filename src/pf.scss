@@ -514,3 +514,33 @@
 
 /* v41 (09.12): подсветка совпадений поиска (название и ID) */
 ::highlight(pf-hit) { background-color: var(--c-badgeColorBgWarningDefault); color: inherit; }
+
+/* v46 (09.12), Р1–Р2 UX-теста: период — три элемента: «‹», поле периода как кнопка, «›». Поле — рамка, радиус и шрифт поля ДС (как поиск рядом),
+   календарь слева от даты, шеврона нет. Стрелки — той же высоты 40, со своей рамкой и зоной наведения.
+   Внешний отступ между элементами тулбара (период, поиск, сортировка и фильтры) 16 px больше внутреннего в группе периода 4 px. Только токены ДС */
+.pf-row1 { gap: var(--n-cardSpacing4x); }
+.pf-period { display: inline-flex; align-items: center; gap: var(--n-inputSpacingX); margin-left: 0; flex: none; }
+.pf-period .pf-period-btn, .pf-period .pf-period-arrow { box-sizing: border-box; height: 40px; border: 1px solid var(--c-inputColorBorderNeutralDefault); border-radius: var(--n-inputBorderRadius2x);
+  background: var(--c-inputColorBgDefault); cursor: pointer; transform: none;
+  transition: border-color var(--pf-hover) var(--pf-out), background-color var(--pf-hover) var(--pf-out);
+  &:hover { border-color: var(--c-inputColorBorderNeutralHover); background: var(--c-inputColorBgNeutralHover); }
+  &:active { background: var(--c-inputColorBgNeutralActive); }
+  &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: 2px; } }
+.pf-period .pf-period-btn { display: inline-flex; align-items: center; gap: var(--n-inputSpacing2x); padding: 0 var(--n-inputSpacing3x);
+  font: inherit; font-size: var(--n-inputFontBodyMSize16px); line-height: var(--n-inputFontBodyMLineHeight24px); font-weight: 400; color: var(--c-inputColorTextPrimaryDefault); white-space: nowrap;
+  &.open { border-color: var(--c-inputColorBorderPrimaryDefault); background: var(--c-inputColorBgDefault); } }
+.pf-period .pf-period-range { font-weight: 400; }
+.pf-period-ico { display: inline-flex; flex: none; color: var(--c-inputColorIconDefaultWithoutBg); }
+.pf-period .pf-period-btn:hover .pf-period-ico, .pf-period .pf-period-btn.open .pf-period-ico { color: var(--c-inputColorIconFilled); }
+.pf-period .pf-period-arrow { display: inline-flex; align-items: center; justify-content: center; width: 40px; padding: 0;
+  svg { transform: rotate(90deg); } path { fill: var(--c-inputColorIconFilled); } }
+.pf-period .pf-period-arrow.next svg { transform: rotate(-90deg); }
+
+/* v46 (Р2): выпадашка периода — пресеты и календарь в ряд, внизу «Сбросить» и «Применить»; тексты 14/20, подпись диапазона 12/16 */
+.pf-cpop.pf-pcal { flex-direction: column; }
+.pf-pcal-row { display: flex; align-items: stretch; }
+.pf-pcal-foot { display: flex; justify-content: flex-end; gap: var(--n-dropDownSpacing2x); padding: var(--n-dropDownSpacing3x) var(--n-dropDownSpacing4x); border-top: 1px solid var(--c-dropDownColorBorderDefault); }
+.pf-pp-sub { font-variant-numeric: tabular-nums; }
+.pf-pcal-err { font-size: var(--n-inputFontLabelXSSize12px); line-height: var(--n-inputFontLabelXSLineHeight16px); color: var(--c-inputColorTextError); }
+/* Р3: неверная дата подсвечивается рамкой ошибки ДС после ухода из поля */
+.pf-pcal .nfDateR__VD-input-wrap .nfDateR__VD-input[aria-invalid='true'], .pf-pcal .nfDateR__VD-input-wrap .nfDateR__VD-input[aria-invalid='true']:not(:disabled):hover { border-color: var(--c-inputColorBorderDestructiveDefault); }

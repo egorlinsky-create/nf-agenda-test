@@ -12,7 +12,7 @@ import cl from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { Agenda, getActivityStatusOptionsMap } from '@finance/personal-account/connectors/agenda/ui';
 import { SearchInput } from 'C:/NF/libs/personal-account/connectors/common/filters/items/src/lib/SearchInput/SearchInput';
-import { ArrowSort, Check, Close, DownOutlined, FilterAdjust, SearchOutlined } from '@finance/icons';
+import { ArrowSort, Calendar, Check, Close, DownOutlined, FilterAdjust, SearchOutlined } from '@finance/icons';
 import { Button, ButtonGroup, IButton } from '@finance/toolkit/button';
 import { Checkbox, UserLogo } from '@finance/toolkit/lib';
 import { DatePickerFinance, DateRangeFinance, ControllerRange } from '@finance/toolkit/date-picker-finance';
@@ -25,6 +25,7 @@ import { format } from 'date-fns';
 import { ru } from 'date-fns/locale';
 import type { Locale } from 'date-fns/locale/types';
 import { AgendaView, useAgendaView } from './proto/agendaView';
+import { useDateMask } from './proto/dateMask';
 import { uxState, onUxReset } from './uxlab/bus';
 import { setAgendaGroups, setAgendaEmpty, setAgendaFound, setAgendaIndex, type AgendaGroup } from './proto/agendaGroups';
 
@@ -304,7 +305,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const nextId = useRef(Math.max(999, ...data.map((a: any) => Number(a.common.id) || 0)) + 1);
   // v43: «Создать новую» из блока связей карточки — запись создаётся и сразу привязывается
   useEffect(() => {
-    const on = (e: Event) => { const { type, title, linkTo } = (e as CustomEvent).detail; addActivity({ type, title, linkTo }); };
+    // v46 (Р6): из карточки приходят те же поля, что из быстрого создания в списке (дата, ответственный, статус, метки)
+    const on = (e: Event) => { addActivity((e as CustomEvent).detail); };
     window.addEventListener('proto:add-linked', on);
     return () => window.removeEventListener('proto:add-linked', on);
   });
@@ -343,6 +345,13 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const [showCarry, setShowCarry] = useState(true);   // Г4: просроченные открытые из прошлых периодов
   const [showNoDate, setShowNoDate] = useState(false); // Г5: без срока
   const [periodMenu, setPeriodMenu] = useState<{ x: number; y: number } | null>(null);
+  // v46 (Р2): в выпадашке выбор — черновик; список меняется по «Применить», закрытие без него ничего не меняет
+  const [draft, setDraft] = useState<Period>(PERIOD0);
+  // v46 (Р3): маска ввода дат в полях календаря и ошибка при уходе из поля
+  const calRef = useRef<HTMLDivElement>(null);
+  const [calErr, setCalErr] = useState('');
+  useDateMask(calRef, { validateOnBlur: true, onError: setCalErr }, [!!periodMenu]);
+  useEffect(() => { if (!periodMenu) setCalErr(''); }, [periodMenu]);
   // выбор своего периода: пока не выбраны обе даты, список остаётся в прежнем периоде
   const [pick, setPick] = useState<{ from: string; to: string } | null>(null);
   useEffect(() => { if (!periodMenu) setPick(null); }, [periodMenu]);
@@ -740,22 +749,19 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     <div className="pf-controls">
       <div className="pf-row1">
         {/* v41 (09.12): слева сначала период (контекст списка), за ним поиск; справа сортировка и фильтры */}
+        {/* v46 (Р1, Р2 UX-теста): три отдельных элемента — «<», поле периода как кнопка (рамка поля ДС, календарь слева, без шеврона), «>».
+            Ссылки «Сегодня» в тулбаре нет — это пресет в выпадашке; «Сбросить» и «Применить» — внизу выпадашки */}
         <div className="pf-period" role="group" aria-label="Период списка">
-          <span className="pf-period-box">
           {['day', 'week', 'month'].includes(period.kind) && (
             <button type="button" className="pf-period-arrow" aria-label={PREV_LABEL[period.kind]} title={PREV_LABEL[period.kind]} onClick={() => setPeriod((p) => shiftPeriod(p, -1))}><DownOutlined width={12} height={12} /></button>
           )}
           <button type="button" className={cl('pf-period-btn', { open: !!periodMenu })} aria-haspopup="dialog" aria-expanded={!!periodMenu}
-            onClick={(e) => { if (periodMenu) { setPeriodMenu(null); return; } const r = (e.currentTarget.parentElement ?? e.currentTarget).getBoundingClientRect(); setPeriodMenu({ x: r.left, y: r.bottom + 4 }); }}>
+            onClick={(e) => { if (periodMenu) { setPeriodMenu(null); return; } const r = (e.currentTarget.parentElement ?? e.currentTarget).getBoundingClientRect(); setDraft(period); setPeriodMenu({ x: r.left, y: r.bottom + 4 }); }}>
+            <span className="pf-period-ico" aria-hidden="true"><Calendar width={16} height={16} /></span>
             <span className="pf-period-range" aria-label={`Период: ${PKIND_LABEL[period.kind]}, ${period.kind === 'all' ? 'без ограничений' : periodLabel(period)}`}>{period.kind === 'all' ? 'За всё время' : periodLabel(period)}</span>
-            <span className="pf-field-chev"><DownOutlined width={12} height={12} /></span>
           </button>
           {['day', 'week', 'month'].includes(period.kind) && (
             <button type="button" className="pf-period-arrow next" aria-label={NEXT_LABEL[period.kind]} title={NEXT_LABEL[period.kind]} onClick={() => setPeriod((p) => shiftPeriod(p, 1))}><DownOutlined width={12} height={12} /></button>
-          )}
-          </span>
-          {['day', 'week', 'month'].includes(period.kind) && !isCurrent && (
-            <button type="button" className="pf-link" onClick={() => setPeriod((p) => ({ ...p, anchor: TODAY_ISO }))}>Сегодня</button>
           )}
         </div>
         <div ref={titleRef} className={cl('pf-search pf-search-title pf-search-fixed', { 'has-q': !!query })} role="search"
@@ -841,93 +847,110 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     du: { title: 'До выполнения', body: dueBody },
   };
   const popChip = pop && chips.find((c) => c.key === pop.key);
-  // ---------- Меню периода (v28, 08.12): пресеты слева (название + интервал под ним, выбранный — фон и галочка), календарь ДС справа ----------
-  // Решения: пресет задаёт шаг, клик по дню выбирает день / его неделю / его месяц и закрывает меню.
-  // «Свой период» не меняет список, пока не выбраны обе даты (пустой список «Выберите даты» не показываем); после второй даты меню закрывается.
+  // ---------- Меню периода (v28, 08.12; v46, 09.12 — по итогам UX-теста): пресеты слева (название + диапазон дат под ним, выбранный — фон и галочка), календарь ДС справа ----------
+  // v46 (Р2): выбор в меню — черновик (draft); список меняется по «Применить». «Сбросить» возвращает черновик к текущей неделе (по умолчанию).
+  // Пресеты: «Сегодня», «Текущая неделя», «Текущий месяц», «Прошлый месяц», «Свой период», «За всё время»; под названием — диапазон «08.12–14.12.2026».
+  // Стрелки в тулбаре шагают днём / неделей / месяцем по выбранному виду; пресет подсвечен, только когда выбран ровно его интервал.
   const PREV_MONTH = isoD(new Date(DEMO_TODAY.getFullYear(), DEMO_TODAY.getMonth() - 1, 1));
-  const isPrevMonth = (p: Period) => p.kind === 'month' && p.anchor.slice(0, 7) === PREV_MONTH.slice(0, 7);
+  const dp = draft;
   type Preset = 'day' | 'week' | 'month' | 'prevMonth' | 'custom' | 'all';
-  const presetOn = (id: Preset) => (pick ? id === 'custom'
-    : id === 'prevMonth' ? isPrevMonth(period) : id === 'month' ? period.kind === 'month' && !isPrevMonth(period) : period.kind === id);
-  // у выбранного пресета — выбранный интервал (его могли пролистать стрелками), у остальных — текущий
+  const PRESET_PERIOD: Record<Exclude<Preset, 'custom'>, Period> = {
+    day: { ...PERIOD0, kind: 'day' }, week: { ...PERIOD0, kind: 'week' }, month: { ...PERIOD0, kind: 'month' },
+    prevMonth: { ...PERIOD0, kind: 'month', anchor: PREV_MONTH }, all: { ...PERIOD0, kind: 'all' },
+  };
+  const sameRange = (a: Period, b: Period) => a.kind === b.kind && (a.kind === 'all' || rangeOf(a)?.join() === rangeOf(b)?.join());
+  const presetOn = (id: Preset) => (pick ? id === 'custom' : id === 'custom' ? dp.kind === 'custom' : sameRange(dp, PRESET_PERIOD[id]));
+  const dmyShort = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}`;
+  const numRange = (r: [string, string] | null) => {
+    if (!r) return '';
+    const [f, t] = r;
+    if (f === t) return dmy(f);
+    if (f.startsWith('0000')) return `по ${dmy(t)}`;
+    if (t.startsWith('9999')) return `с ${dmy(f)}`;
+    return f.slice(0, 4) === t.slice(0, 4) ? `${dmyShort(f)}–${dmy(t)}` : `${dmy(f)}–${dmy(t)}`;
+  };
   const subOf = (id: Preset) => {
-    const on = presetOn(id) && !pick;
-    if (id === 'day' || id === 'week' || id === 'month') return periodLabel(on ? period : { ...PERIOD0, kind: id });
-    if (id === 'prevMonth') return periodLabel({ ...PERIOD0, kind: 'month', anchor: PREV_MONTH });
-    if (id === 'custom') return period.kind === 'custom' && !pick && rangeOf(period) ? periodLabel(period) : 'Любые даты';
-    return 'Все встречи и задачи';
+    if (id === 'custom') return dp.kind === 'custom' && !pick && rangeOf(dp) ? numRange(rangeOf(dp)) : 'Любые даты';
+    if (id === 'all') return 'Все встречи и задачи';
+    return numRange(rangeOf(PRESET_PERIOD[id]));
   };
   const PRESETS: { id: Preset; label: string; sep?: boolean }[] = [
-    { id: 'day', label: 'День' }, { id: 'week', label: 'Неделя' }, { id: 'month', label: 'Месяц' }, { id: 'prevMonth', label: 'Прошлый месяц' },
+    { id: 'day', label: 'Сегодня' }, { id: 'week', label: 'Текущая неделя' }, { id: 'month', label: 'Текущий месяц' }, { id: 'prevMonth', label: 'Прошлый месяц' },
     { id: 'custom', label: 'Свой период', sep: true }, { id: 'all', label: 'За всё время' },
   ];
   const choosePreset = (id: Preset) => {
+    setCalErr('');
     if (id === 'custom') { setPick({ from: '', to: '' }); return; }
     setPick(null);
-    if (id === 'prevMonth') setPeriod((p) => ({ ...p, kind: 'month', anchor: PREV_MONTH }));
-    else setPeriod((p) => ({ ...p, kind: id, anchor: p.kind === id && !(id === 'month' && isPrevMonth(p)) ? p.anchor : TODAY_ISO }));
-    setPeriodMenu(null);
+    setDraft(PRESET_PERIOD[id]);
   };
-  const picking = !!pick || period.kind === 'custom';
+  const picking = !!pick || dp.kind === 'custom';
   const calRange: [string, string] | null = pick ? (pick.from || pick.to ? [pick.from, pick.to] : null)
-    : period.kind === 'custom' ? (period.from || period.to ? [period.from, period.to] : null) : rangeOf(period);
+    : dp.kind === 'custom' ? (dp.from || dp.to ? [dp.from, dp.to] : null) : rangeOf(dp);
   // при выборе своего периода календарь не пересоздаётся — иначе теряется фокус в полях ввода
-  const calKey = pick ? 'pick' : period.kind === 'custom' ? 'custom' : `${period.kind}|${calRange?.join('|') ?? ''}`;
+  const calKey = pick ? 'pick' : dp.kind === 'custom' ? 'custom' : `${dp.kind}|${calRange?.join('|') ?? ''}`;
   // ввод даты руками идёт через ctrl.setValue, клик по дню — через addValue: так отличаем одно от другого
   const typedRef = useRef(false);
-  const calCtrl = useMemo(() => withTyped(new ControllerRange(calRange?.[0] ? isoToDate(calRange[0]) : (rangeOf(period)?.[0] ? isoToDate(rangeOf(period)![0]) : DEMO_TODAY)), typedRef), [calKey, !!periodMenu]); // eslint-disable-line react-hooks/exhaustive-deps
+  const calCtrl = useMemo(() => withTyped(new ControllerRange(calRange?.[0] ? isoToDate(calRange[0]) : (rangeOf(dp)?.[0] ? isoToDate(rangeOf(dp)![0]) : DEMO_TODAY)), typedRef), [calKey, !!periodMenu]); // eslint-disable-line react-hooks/exhaustive-deps
   const onCal = ({ startDate, endDate }: { startDate?: Date; endDate?: Date }) => {
+    setCalErr('');
     const s = startDate ? isoD(startDate) : ''; const e = endDate ? isoD(endDate) : '';
-    // дату ввели руками в любом пресете — это свой период: применяем сразу, меню не закрываем (можно дописать вторую дату)
-    if (typedRef.current && !pick && period.kind !== 'custom') {
-      if (s && e) setPeriod((p) => ({ ...p, kind: 'custom', from: s, to: e })); else setPick({ from: s, to: e });
+    // дату ввели руками в любом пресете — это свой период (меню не закрываем, можно дописать вторую дату)
+    if (typedRef.current && !pick && dp.kind !== 'custom') {
+      if (s && e) setDraft((p) => ({ ...p, kind: 'custom', from: s, to: e })); else setPick({ from: s, to: e });
       return;
     }
-    if (pick || period.kind === 'custom') {
-      const prev = pick ?? { from: period.from, to: period.to };
-      if (s && e) {
-        setPeriod((p) => ({ ...p, kind: 'custom', from: s, to: e }));
-        if (!(prev.from && prev.to)) setPeriodMenu(null); // вторая дата выбрана — готово
-        else setPick(null);
-      } else setPick({ from: s, to: e });
+    if (pick || dp.kind === 'custom') {
+      if (s && e) { setDraft((p) => ({ ...p, kind: 'custom', from: s, to: e })); setPick(null); } else setPick({ from: s, to: e });
       return;
     }
-    if (period.kind === 'all' || !calRange) { setPick({ from: s || e, to: '' }); return; }
+    if (dp.kind === 'all' || !calRange) { setPick({ from: s || e, to: '' }); return; }
     const clicked = !s ? calRange[0] : !e ? calRange[1] : s !== calRange[0] ? s : e !== calRange[1] ? e : s;
-    setPeriod((p) => ({ ...p, anchor: clicked }));
-    setPeriodMenu(null);
+    setDraft((p) => ({ ...p, anchor: clicked }));
   };
   const hint = picking ? (pick?.from && !pick?.to ? 'Выберите дату окончания' : 'Выберите дату начала')
-    : period.kind === 'day' ? 'Выберите день' : period.kind === 'week' ? 'Выберите неделю'
-    : period.kind === 'month' ? 'Выберите месяц' : 'Выберите дату начала';
+    : dp.kind === 'day' ? 'Выберите день' : dp.kind === 'week' ? 'Выберите неделю'
+    : dp.kind === 'month' ? 'Выберите месяц' : 'Выберите дату начала';
+  // «Применить»: незаконченный свой период (одна дата) применяется как «с …»; без дат — нечего применять
+  const pending: Period | null = pick ? (pick.from || pick.to ? { ...dp, kind: 'custom', from: pick.from, to: pick.to } : null) : dp;
+  const applyDraft = () => { if (!pending || calErr) return; setPeriod(pending); setPeriodMenu(null); setTimeout(() => (document.querySelector('.pf-period-btn') as HTMLElement | null)?.focus(), 0); };
+  const resetDraft = () => { setPick(null); setCalErr(''); setDraft(PERIOD0); };
+  const isDefault = !pick && sameRange(dp, PERIOD0);
   const periodPop = periodMenu && createPortal(
     <div className="pf-cpop pf-period-pop pf-pcal" role="dialog" aria-label="Период списка" style={{ left: Math.max(8, Math.min(periodMenu.x, window.innerWidth - 600)), top: periodMenu.y }}>
-      <div className="pf-pcal-side" role="radiogroup" aria-label="Период">
-        {PRESETS.map((o) => {
-          const on = presetOn(o.id);
-          return (
-            <React.Fragment key={o.id}>
-              {o.sep && <div className="pf-pp-sep" role="separator" />}
-              <button type="button" role="radio" aria-checked={on} className={cl('pf-pp', { on })} onClick={() => choosePreset(o.id)}>
-                <span className="pf-pp-text">
-                  <span className="pf-pp-title">{o.label}</span>
-                  <span className="pf-pp-sub">{subOf(o.id)}</span>
-                </span>
-                {on && <span className="pf-pp-check" aria-hidden="true"><Check width={14} height={10} /></span>}
-              </button>
-            </React.Fragment>
-          );
-        })}
-      </div>
-      <div className="pf-pcal-main" translate="no">
-        <div className="pf-pcal-head">
-          <span className="pf-pcal-hint" role="status">{hint}</span>
-          <InfoTooltip type="info" size={16} position="bottomRight" info={DATE_RULE} />
+      <div className="pf-pcal-row">
+        <div className="pf-pcal-side" role="radiogroup" aria-label="Период">
+          {PRESETS.map((o) => {
+            const on = presetOn(o.id);
+            return (
+              <React.Fragment key={o.id}>
+                {o.sep && <div className="pf-pp-sep" role="separator" />}
+                <button type="button" role="radio" aria-checked={on} className={cl('pf-pp', { on })} onClick={() => choosePreset(o.id)}>
+                  <span className="pf-pp-text">
+                    <span className="pf-pp-title">{o.label}</span>
+                    <span className="pf-pp-sub">{subOf(o.id)}</span>
+                  </span>
+                  {on && <span className="pf-pp-check" aria-hidden="true"><Check width={14} height={10} /></span>}
+                </button>
+              </React.Fragment>
+            );
+          })}
         </div>
-        <DateRangeFinance key={calKey} ctrl={calCtrl} months={1} locale={ru as Locale}
-          editableDateInputs dateDisplayFormat="dd.MM.yyyy" startDatePlaceholder="ДД.ММ.ГГГГ" endDatePlaceholder="ДД.ММ.ГГГГ"
-          data={calRange ? { startDate: calRange[0] ? isoToDate(calRange[0]) : undefined, endDate: calRange[1] ? isoToDate(calRange[1]) : undefined } : undefined}
-          onChange={onCal} />
+        <div ref={calRef} className="pf-pcal-main" translate="no">
+          <div className="pf-pcal-head">
+            <span className="pf-pcal-hint" role="status">{hint}</span>
+            <InfoTooltip type="info" size={16} position="bottomRight" info={DATE_RULE} />
+          </div>
+          <DateRangeFinance key={calKey} ctrl={calCtrl} months={1} locale={ru as Locale}
+            editableDateInputs dateDisplayFormat="dd.MM.yyyy" startDatePlaceholder="ДД.ММ.ГГГГ" endDatePlaceholder="ДД.ММ.ГГГГ"
+            data={calRange ? { startDate: calRange[0] ? isoToDate(calRange[0]) : undefined, endDate: calRange[1] ? isoToDate(calRange[1]) : undefined } : undefined}
+            onChange={onCal} />
+          {calErr && <div className="pf-pcal-err" role="alert">{calErr}</div>}
+        </div>
+      </div>
+      <div className="pf-pcal-foot">
+        <Button size={IButton.Size.Small} color={IButton.Color.Secondary} onClick={resetDraft} disabled={isDefault}>Сбросить</Button>
+        <Button size={IButton.Size.Small} color={IButton.Color.Primary} onClick={applyDraft} disabled={!pending || !!calErr}>Применить</Button>
       </div>
     </div>,
     document.body,
