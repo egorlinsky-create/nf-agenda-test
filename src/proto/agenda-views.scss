@@ -165,7 +165,7 @@ button.pg-toggle { cursor: pointer; }
 .pg-cards { flex: 1 1 0%; min-height: 0; overflow-y: auto; margin-top: 12px; padding: 0 8px 16px 0; }
 
 // v38: внутри «дата + плашка просрочки» 8 px (меньше внешних 12 между блоками футера)
-.proto-card [class*='footerRightItem'] { gap: 8px; }
+.proto-card [class*='footerRightItem'] { gap: var(--n-badgeSpacingX, 4px); } /* v47: внутри элемента 4 px (как в ДС), между элементами футера 12 */
 
 // v39: выпадашки привязаны к кнопке нижним краем, если раскрыты вверх
 .pe-pop { max-height: calc(100vh - 16px); }
@@ -179,3 +179,9 @@ button.pg-toggle { cursor: pointer; }
 /* v46 (Р7): бейдж «П» / «Ф» слева от даты в одной строке; внутри пары 4 px — меньше 8 px до бейджа просрочки */
 .pa-dt { display: inline-flex; align-items: center; gap: var(--n-badgeSpacingX, 4px); white-space: nowrap; }
 .pa-pf { flex: none; font-weight: 500; }
+
+/* v47 (11.12): дата, бейдж П/Ф и бейдж просрочки — одна группа в одной строке: внутри 4 px, до соседних элементов футера 12 px */
+.pe-date-btn { gap: var(--n-badgeSpacingX, 4px); }
+.pa-overdue { display: inline-flex; }
+/* «Связи: N» — разбивка в подсказке */
+.pe-links > [class*='InfoTooltip'], .pe-links > span { display: inline-flex; }

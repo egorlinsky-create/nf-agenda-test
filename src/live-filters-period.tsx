@@ -606,8 +606,9 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const overdueBody = (
     <button type="button" role="switch" aria-checked={f.overdue} className="pf-switch-row" data-ux="overdue" onClick={() => setF((p) => ({ ...p, overdue: !p.overdue }))}>
       <span className="pf-switch-text">
-        <span className="pf-switch-label">Только просроченные</span>
-        <span className="pf-switch-sub">{`${overdueCount} ${plural(overdueCount, 'задача', 'задачи', 'задач')} ${scopeWord}`}</span>
+        {/* v47 (11.12): название точное — «Просроченные»; счётчик — за выбранный период, без периода — за всё время */}
+        <span className="pf-switch-label">Просроченные</span>
+        <span className="pf-switch-sub">{`Найдено: ${overdueCount} · ${scopeWord}`}</span>
       </span>
       <span className="pf-switch" aria-hidden="true" />
     </button>
@@ -623,7 +624,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         </span>
       </div>
       <div className="pf-panel-body">
-        <div className="pf-acc pf-acc-plain">{overdueBody}</div>
+        {/* v47: блок просрочек с заливкой (реф — «Просрочено» в фильтрах WB), закреплён сверху панели и не уезжает со списком */}
+        <div className="pf-od-wrap"><div className={cl('pf-od', { on: f.overdue })}>{overdueBody}</div></div>
         {fieldBox('kind', 'Тип деятельности', f.kind === 'all' ? '' : KIND_LABEL[f.kind], kindBody)}
         {f.kind !== 'meeting' && statusField('task')}
         {f.kind !== 'task' && statusField('meeting')}
@@ -692,7 +694,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     lb: { label: 'Содержание встречи', value: summary(labelLabels(f.labels)), has: f.labels.length > 0, clear: () => setF((p) => ({ ...p, labels: [] })) },
     gl: { label: 'Цели', value: summary(objectiveLabels(f.objectives)), has: f.objectives.length > 0, clear: () => setF((p) => ({ ...p, objectives: [] })) },
     dc: { label: 'УР', value: summary(decisionLabels(f.decisions)), has: f.decisions.length > 0, clear: () => setF((p) => ({ ...p, decisions: [] })) },
-    od: { label: 'Просроченность', value: f.overdue ? 'Только просроченные' : 'Все', has: f.overdue, clear: () => setF((p) => ({ ...p, overdue: false })) },
+    od: { label: 'Просроченность', value: f.overdue ? 'Просроченные' : 'Все', has: f.overdue, clear: () => setF((p) => ({ ...p, overdue: false })) },
   };
   // выбрал значение где угодно (панель, выпадашка) — фильтр попадает в применённые
   const withValue = Object.keys(chipDefs).filter((k) => chipDefs[k].has).join();

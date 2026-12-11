@@ -169,7 +169,9 @@ export const AgendaListItem = ({
     : t('Просрочена дата выполнения');
   const overdueBadgeLabel = `${indicators.overdueDays} ${getDayText(indicators.overdueDays, true).trim()}`;
   // v33 (08.12): в версии B словами — «13 дн.» без подписи не читается как просрочка (ОС Милены)
-  const overdueBadgeText = overdueBadgeLabel; // «13 дн.» как в продукте: что это просрочка, говорит подсказка при наведении
+  // v47 (11.12): в версии B смысл словами — «Просрочено 13 дн.», подсказка «Просрочено на 13 дн.»; бейдж — часть элемента даты (одна группа, 4 px внутри)
+  const overdueBadgeText = isPeriodVariant() ? `Просрочено ${overdueBadgeLabel}` : overdueBadgeLabel;
+  const overdueTip = isPeriodVariant() ? `Просрочено на ${overdueBadgeLabel}` : overdueTooltip;
 
   // v46 (Р7, UI-2026 18:83608): перед датой бейдж «П» — плановая дата, «Ф» — фактическая. Запланированная, черновик, в работе — «П»;
   // выполненная задача / завершённая встреча — «Ф». У отложенной («до 20.11» — дата возврата) и отменённой бейджа нет: это не план и не факт выполнения.
@@ -371,19 +373,19 @@ export const AgendaListItem = ({
                   {displayDate}
                 </div>
               )}
-              </DateControl>
               {showOverdueBadge && (
                 <InfoTooltip
-                  info={overdueTooltip}
+                  info={overdueTip}
                   content={(
-                    <TooltipContent>
+                    <span className="pa-overdue">
                       <Badge color={BadgeColor.Negative}>
                         {overdueBadgeText}
                       </Badge>
-                    </TooltipContent>
+                    </span>
                   )}
                 />
               )}
+              </DateControl>
             </div>
           )}
         </div>

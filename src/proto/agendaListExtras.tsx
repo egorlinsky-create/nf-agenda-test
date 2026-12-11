@@ -9,6 +9,7 @@ import { ru } from 'date-fns/locale';
 import type { Locale } from 'date-fns/locale/types';
 import { DatePickerFinance } from '@finance/toolkit/date-picker-finance';
 import { notify } from '@finance/toolkit/notify';
+import { InfoTooltip } from '@finance/toolkit/info-tooltip';
 import { emitEdit, openActivity } from './agendaEdit';
 import { useAgendaIndex } from './agendaGroups';
 
@@ -136,7 +137,9 @@ export const LinksControl = ({ activity }: { activity: any }) => {
     meetings.length ? plural(meetings.length, 'встреча', 'встречи', 'встреч') : '',
     tasks.length ? plural(tasks.length, 'задача', 'задачи', 'задач') : '',
   ].filter(Boolean);
-  const label = `Связи: ${parts.join(', ')}`;
+  // v47 (11.12): в карточке — «Связи: N» (всего), разбивка «1 УР, 2 задачи» — в подсказке
+  const label = `Связи: ${total}`;
+  const breakdown = parts.join(', ');
   const overdue = [...meetings, ...tasks].filter((a) => !isClosed(a.common.status) && a.indicators?.isOverdue).length;
   const Row = ({ a }: { a: any }) => {
     const over = !isClosed(a.common.status) && a.indicators?.isOverdue;
@@ -157,11 +160,13 @@ export const LinksControl = ({ activity }: { activity: any }) => {
   ].filter((g) => g.n);
   return (
     <span className="pe-links" onClick={stop} onKeyDown={pop.onKeyDown}>
-      <button ref={pop.trigger} type="button" className="pe-links-btn" data-ux="links.toggle" aria-haspopup="dialog" aria-expanded={!!pop.pos}
-        aria-label={label} title={label} onClick={pop.toggle}>
-        <LinkIcon />
-        <span className="pe-links-text">{parts.join(' · ')}</span>
-      </button>
+      <InfoTooltip info={breakdown} content={(
+        <button ref={pop.trigger} type="button" className="pe-links-btn" data-ux="links.toggle" aria-haspopup="dialog" aria-expanded={!!pop.pos}
+          aria-label={`${label}: ${breakdown}`} onClick={pop.toggle}>
+          <LinkIcon />
+          <span className="pe-links-text">{label}</span>
+        </button>
+      )} />
       {pop.pos && ReactDOM.createPortal(
         <div ref={pop.panel} className="pe-pop pe-links-pop" role="dialog" aria-label="Связанные УР, встречи и задачи" style={pop.pos} onKeyDown={pop.onKeyDown}>
           <div className="lk-list">
