@@ -31,7 +31,7 @@
 .lk2-empty { padding: 24px 0; text-align: center; font-size: 14px; line-height: 20px; color: var(--c-chipsColorIconNeutralDefault); }
 // SUP-395: подзадачи — подписи групп в карточке задачи, пояснение в меню и модалке; ID не переносится
 .lk2-group { margin-top: 4px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--c-chipsColorIconNeutralDefault); }
-.lk2-opt { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.lk2-opt { display: flex; flex-direction: column; align-items: flex-start; text-align: left; color: var(--c-dropDownColorTextDefault); }
 .lk2-opt-hint { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }
 .lk2-hint { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }
 .proto-id { white-space: nowrap; }

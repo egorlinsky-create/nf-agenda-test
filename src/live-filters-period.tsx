@@ -817,7 +817,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         ref={v === sort || (sort === 'def' && first) ? (el) => { if (el && !el.dataset.focused) { el.dataset.focused = '1'; setTimeout(() => el.focus({ preventScroll: true }), 30); } } : undefined}>
         <span className="pf-sort-ico" aria-hidden="true">{icon}</span>
         <span className="pf-sort-text">{text}</span>
-        {v === sort && <span className="pf-sort-check" aria-hidden="true"><Check width={16} height={16} /></span>}
+        {v === sort && <span className="pf-pp-check" aria-hidden="true"><Check width={14} height={10} /></span>}
       </button>
     ),
   });

@@ -14,6 +14,8 @@
 //  R11 нижняя строка карточки: центры значков, бейджей, даты и чисел по вертикали — в пределах 1 px
 //  R13 сортировка и тулбар: внешний отступ не меньше внутреннего; область × не меньше 24 px
 //  R14 кнопка сортировки и × на одной оси, меню не обрезается
+//  R15 значки в пунктах выпадашек целы (без заливки контура и срезов), справа не ближе внутреннего отступа
+//  R16 цвет, кегль и вес пунктов меню сортировки и связок — как в других выпадашках
 //  R12 блок «Просроченные»: отступ от шапки панели равен боковым (±1 px)
 //  R6 ритм групп: от заголовка группы до её первой карточки меньше, чем от последней карточки до следующего заголовка
 const { chromium } = require('playwright');
@@ -110,6 +112,32 @@ const scan = (label) => {
     });
     if (ul.scrollWidth > ul.clientWidth + 1 || ul.scrollHeight > ul.clientHeight + 1 || m.right > innerWidth || m.bottom > innerHeight || m.left < 0) out.push('R14 меню сортировки обрезано');
   });
+  // R15: значки в пунктах выпадашек целы — не залиты поверх контура, не срезаны холстом и краем пункта
+  const DD = '.pf-sort-item, .pf-pp, .pf-copt, .pf-opt, .pa-opt, .lk2-opt, .lk-row, .pf-switch-row';
+  document.querySelectorAll(DD).forEach((it) => {
+    if (!vis(it)) return; const r = rect(it); const pad = px(getComputedStyle(it).paddingLeft);
+    const box = it.closest('.pf-sort-menu ul, .pf-cpop, .pe-pop, .pa-pop') || it;
+    it.querySelectorAll('svg').forEach((svg) => {
+      const v = rect(svg); if (!v.width) return;
+      if (v.right > r.right - pad + 0.5 || v.right > rect(box).right - pad + 0.5) out.push(`R15 значок ближе к правому краю, чем внутренний отступ пункта: ${name(it)}`);
+      const shapes = [...svg.querySelectorAll('path, polyline')];
+      const stroke = shapes.filter((q) => getComputedStyle(q).stroke !== 'none');
+      if (stroke.some((q) => getComputedStyle(q).fill !== 'none')) out.push(`R15 контурный значок залит: ${name(it)}`);
+      const vb = svg.viewBox.baseVal;
+      if (getComputedStyle(svg).overflow !== 'visible' && vb && vb.width) {
+        const half = Math.max(0, ...stroke.map((q) => px(getComputedStyle(q).strokeWidth) / 2)); const g = svg.getBBox();
+        const over = Math.max(vb.x - (g.x - half), vb.y - (g.y - half), g.x + g.width + half - vb.x - vb.width, g.y + g.height + half - vb.y - vb.height);
+        if (over > 0.05) out.push(`R15 значок срезан краем холста на ${over.toFixed(2)}: ${name(it)}`);
+      }
+    });
+  });
+  // R16: пункты меню сортировки набраны так же, как пункты других выпадашек
+  const style = (e) => { const s = getComputedStyle(e); return `${s.color} ${s.fontSize} ${s.fontWeight}`; };
+  const ref = document.querySelector('.pf-copt:not(.on)');
+  if (ref) {
+    document.querySelectorAll('.pf-sort-item, .lk2-opt, [class*=ComboboxStatus-option-]:not([aria-selected=true])').forEach((e) => { if (vis(e) && style(e).replace(' 500', ' 400') !== style(ref)) out.push(`R16 пункт набран не как в других выпадашках (${style(e)} против ${style(ref)}): ${name(e)}`); });
+    document.querySelectorAll('.pf-sort-head').forEach((e) => { if (vis(e) && getComputedStyle(e).color !== getComputedStyle(ref).color) out.push(`R16 цвет заголовка меню не как у пунктов ДС: ${name(e)}`); });
+  }
   // R10
   document.querySelectorAll('[role=search], [class*=SearchInput-root], [class*=inputWrap]').forEach((box) => {
     if (!vis(box)) return;
@@ -162,6 +190,10 @@ const hoverCheck = () => {
   await p.locator('.pf-filter-btn button').first().click(); await p.waitForTimeout(400);
   add(await p.evaluate(scan, 'панель'));
   await p.locator('.pf-filter-btn button').first().click(); await p.waitForTimeout(300);
+  // меню периода: галочка выбранного пресета
+  await p.locator('.pf-period-btn').click(); await p.waitForTimeout(500); add(await p.evaluate(scan, 'меню периода')); await p.keyboard.press('Escape'); await p.mouse.click(700, 80); await p.waitForTimeout(300);
+  // меню статуса в карточке
+  { const st = p.locator('.pe-status button, .pe-status [class*=Combobox]').nth(1); if (await st.count()) { await st.click(); await p.waitForTimeout(500); add(await p.evaluate(scan, 'меню статуса')); await p.keyboard.press('Escape'); await p.mouse.click(700, 80); await p.waitForTimeout(300); } }
   // сортировка: меню закрыто и открыто, без поля и с выбранным полем
   {
     const trigger = p.locator('.pf-sort > div > button');
