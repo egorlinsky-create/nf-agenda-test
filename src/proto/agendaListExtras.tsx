@@ -12,6 +12,7 @@ import { notify } from '@finance/toolkit/notify';
 import { InfoTooltip } from '@finance/toolkit/info-tooltip';
 import { emitEdit, openActivity } from './agendaEdit';
 import { useAgendaIndex } from './agendaGroups';
+import { DecisionMiniCard, MiniCard } from './MiniCard';
 
 const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -96,20 +97,6 @@ const plural = (n: number, one: string, few: string, many: string) => {
   const m10 = n % 10; const m100 = n % 100;
   return `${n} ${m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many}`;
 };
-const DOT: Record<string, string> = { draft: '#CBD5E1', planned: '#F59E0B', in_progress: '#4B50D8', postponed: '#6366F1', completed: '#10B981', cancelled: '#94A3B8' };
-const STATUS_WORD: Record<string, string> = { draft: 'Черновик', planned: 'Запланирована', in_progress: 'В работе', postponed: 'Отложена', completed: 'Выполнена', cancelled: 'Отменена' };
-const UR_DOT: Record<string, string> = { draft: '#CBD5E1', inProgress: '#4B50D8', paused: '#F59E0B', completed: '#10B981', cancelled: '#94A3B8' };
-const UR_WORD: Record<string, string> = { draft: 'Черновик', inProgress: 'В работе', paused: 'На паузе', completed: 'Выполнено', cancelled: 'Отменено' };
-
-const whenOf = (a: any) => {
-  if (a.common.type === 'meeting') {
-    const d = toDate(a.meeting?.meetingStartAt);
-    return d ? `${format(d, 'dd.MM')}, ${String(a.meeting.meetingStartAt).slice(11, 16)}` : 'без даты';
-  }
-  const raw = isClosed(a.common.status) ? (a.task?.actualDueDate ?? a.task?.plannedDueDate) : a.task?.plannedDueDate;
-  const d = toDate(raw);
-  return d ? `${isClosed(a.common.status) ? '' : 'до '}${format(d, 'dd.MM')}` : 'без срока';
-};
 // просроченные → открытые по дате → закрытые
 const rank = (a: any) => (isClosed(a.common.status) ? 2 : a.indicators?.isOverdue ? 0 : 1);
 const sortActs = (l: any[]) => [...l].sort((x, y) => rank(x) - rank(y) || String(x.indicators?.displayDate ?? '9').localeCompare(String(y.indicators?.displayDate ?? '9')));
@@ -123,7 +110,7 @@ const LinkIcon = () => (
 
 export const LinksControl = ({ activity }: { activity: any }) => {
   const index = useAgendaIndex();
-  const pop = usePop(400, 360, true);
+  const pop = usePop(400, 520, true);
   if (!index) return null;
   const decisions: any[] = activity.common.decisions ?? [];
   const linked = ((activity.common.links ?? []) as number[]).map((id) => index.get(Number(id))).filter(Boolean);
@@ -147,18 +134,6 @@ export const LinksControl = ({ activity }: { activity: any }) => {
   const label = `Связи: ${total}`;
   const breakdown = parts.join(', ');
   const overdue = [...meetings, ...tasks, ...subtasks, ...(parent ? [parent] : [])].filter((a) => !isClosed(a.common.status) && a.indicators?.isOverdue).length;
-  const Row = ({ a }: { a: any }) => {
-    const over = !isClosed(a.common.status) && a.indicators?.isOverdue;
-    return (
-      <button type="button" className={cl('lk-row', { 'is-done': isClosed(a.common.status), 'is-overdue': over })} data-ux="links.open"
-        title={`${STATUS_WORD[a.common.status] ?? a.common.status}${over ? ` · просрочена на ${a.indicators.overdueDays} дн.` : ''}`}
-        onClick={() => { pop.close(false); openActivity(a); }}>
-        <span className="lk-dot" style={{ background: over ? '#EF4444' : DOT[a.common.status] ?? '#CBD5E1' }} />
-        <span className="lk-name">{a.common.title}</span>
-        <span className="lk-when">{whenOf(a)}</span>
-      </button>
-    );
-  };
   const groups = [
     { key: 'ur', title: 'Управленческие решения', n: decisions.length },
     { key: 'parent', title: 'Родительская задача', n: parent ? 1 : 0, list: parent ? [parent] : [] },
@@ -181,15 +156,11 @@ export const LinksControl = ({ activity }: { activity: any }) => {
             {groups.map((g) => (
               <div key={g.key} className="lk-group">
                 <div className="lk-group-title"><span className="lk-group-name">{g.title}</span><span className="lk-group-n">{g.n}</span></div>
-                {g.key === 'ur'
-                  ? decisions.map((d) => (
-                    <div key={d.id} className={cl('lk-row lk-row-static', { 'is-done': ['completed', 'cancelled'].includes(d.status) })} title={d.objective ? `Цель: ${d.objective.title}` : 'Без цели'}>
-                      <span className="lk-dot" style={{ background: UR_DOT[d.status] ?? '#CBD5E1' }} />
-                      <span className="lk-name">{d.title}</span>
-                      <span className="lk-when">{UR_WORD[d.status] ?? ''}</span>
-                    </div>
-                  ))
-                  : g.list!.map((a) => <Row key={a.common.id} a={a} />)}
+                <div className="lk2-list">
+                  {g.key === 'ur'
+                    ? decisions.map((d) => <DecisionMiniCard key={d.id} d={d} />)
+                    : g.list!.map((a) => <MiniCard key={a.common.id} a={a} onOpen={(it) => { pop.close(false); openActivity(it); }} />)}
+                </div>
               </div>
             ))}
           </div>

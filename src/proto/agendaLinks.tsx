@@ -6,17 +6,14 @@
 // Работает только в версии B (есть индекс записей); в версии A блока нет.
 import React, { useEffect, useMemo, useState } from 'react';
 import cl from 'classnames';
-import { useTranslation } from 'react-i18next';
-import { Tag, TagColor } from '@finance/toolkit/tag';
 import { Button, ButtonGroup, IButton } from '@finance/toolkit/button';
 import { Dialog } from '@finance/toolkit/dialog';
-import { InfoTooltip } from '@finance/toolkit/info-tooltip';
 import { notify } from '@finance/toolkit/notify';
-import { Close, Plus } from '@finance/icons';
+import { Plus } from '@finance/icons';
 import { SearchInput } from 'C:/NF/libs/personal-account/connectors/common/filters/items/src/lib/SearchInput/SearchInput';
-import { getActivityStatusMeta, getActivityTypeMeta } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/constants/activityMeta';
+import { MiniCard } from './MiniCard';
 import { useStyles as useClStyles } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/AgendaItemDetails/CheckList/CheckList.styles';
-import { ancestorsOf, showId, useAgendaIndex } from './agendaGroups';
+import { ancestorsOf, useAgendaIndex } from './agendaGroups';
 import { idQuery, matchId } from './idSearch';
 import './agenda-links.scss';
 import { openActivity } from './agendaEdit';
@@ -41,45 +38,6 @@ const isClosedStatus = (a: any) => ['completed', 'cancelled'].includes(a.common.
 const byDay = (x: any, y: any) => isoDay(x).localeCompare(isoDay(y));
 const SHOW = 2;
 const isoDay = (a: any) => String(a.indicators?.displayDate ?? a.task?.plannedDueDate ?? a.meeting?.meetingStartAt ?? '').slice(0, 10);
-const dmy = (iso: string) => (iso ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : 'без срока');
-const owner = (a: any) => a.task?.responsible ?? a.meeting?.participants?.[0] ?? a.common.createdBy;
-const fio = (u: any) => (u ? `${u.surname} ${u.name}` : 'Без ответственного');
-
-const StatusTag = ({ a }: { a: any }) => {
-  const { t } = useTranslation();
-  const s = a.common.status === 'postponed' ? { label: 'Отложена', color: TagColor.Indigo } : getActivityStatusMeta(a.common.status, t, a.common.type);
-  return <Tag color={s.color} size="small" stroke classNames="lk2-status">{s.label}</Tag>;
-};
-
-// Карточка связи — как карточка списка, только компактнее: ID, тип, статус; название; ответственный и дата
-const LinkCard = ({ a, onUnlink, unlinkLabel, onOpen = openActivity, label }: { a: any; onUnlink?: () => void; unlinkLabel?: string; onOpen?: (a: any) => void; label?: string }) => {
-  const { t } = useTranslation();
-  const type = getActivityTypeMeta(a.common.type, t);
-  const id = showId(a);
-  return (
-    <div className={cl('lk2-card', { 'is-closed': ['completed', 'cancelled'].includes(a.common.status) })} role="button" tabIndex={0}
-      aria-label={label ?? `Открыть: ${a.common.title}`} onClick={() => onOpen(a)}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(a); } }}>
-      <div className="lk2-top">
-        <Tag color={TagColor.Neutral} size="small" classNames="proto-id">{`#${id}`}</Tag>
-        <Tag color={type.color} size="small">{type.label}</Tag>
-        <span className="lk2-end">
-          <StatusTag a={a} />
-          {onUnlink && (
-            <span className="lk2-x" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-              <InfoTooltip info={unlinkLabel} position="left" content={(
-                <button type="button" className="lk2-x-btn" aria-label={unlinkLabel} onClick={onUnlink}><Close width={16} height={16} /></button>
-              )} />
-            </span>
-          )}
-        </span>
-      </div>
-      <div className="lk2-title">{a.common.title}</div>
-      <div className="lk2-foot"><span>{fio(owner(a))}</span><span>{dmy(isoDay(a))}</span></div>
-    </div>
-  );
-};
-
 const PickDialog = ({ self, onClose }: { self: any; onClose: () => void }) => {
   const index = useAgendaIndex();
   const type = self.common.type as 'task' | 'meeting';
@@ -124,7 +82,7 @@ const PickDialog = ({ self, onClose }: { self: any; onClose: () => void }) => {
         {type === 'task' && <div className="lk2-hint">Выбранная задача станет подзадачей</div>}
         <div className={cl('lk2-pick-list', { 'is-scroll': list.length > 3 })}>
           {list.length ? list.map((a) => (
-            <LinkCard key={a.common.id} a={a} onOpen={pick} label={`Привязать: ${a.common.title}`} />
+            <MiniCard key={a.common.id} a={a} onOpen={pick} label={`Привязать: ${a.common.title}`} />
           )) : (
             <div className="lk2-empty">{q ? `Ничего не нашли по запросу «${q}»` : w.empty}</div>
           )}
@@ -143,7 +101,7 @@ const LinkGroup = ({ group, titled }: { group: Group; titled: boolean }) => {
   return (
     <div className="lk2-list">
       {titled && <div className="lk2-group">{group.title}</div>}
-      {shown.map((a: any) => <LinkCard key={a.common.id} a={a} unlinkLabel={group.unlinkLabel} onUnlink={() => group.unlink(a)} />)}
+      {shown.map((a: any) => <MiniCard key={a.common.id} a={a} onOpen={openActivity} unlinkLabel={group.unlinkLabel} onUnlink={() => group.unlink(a)} />)}
       {group.list.length > SHOW && (
         <button type="button" className="lk2-more" onClick={() => setAll((v) => !v)}>{all ? 'Свернуть' : `Показать все (${group.list.length})`}</button>
       )}

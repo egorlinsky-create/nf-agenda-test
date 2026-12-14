@@ -12,7 +12,13 @@
 .lk2-top { display: flex; align-items: center; gap: 8px; min-height: 24px; }
 .lk2-end { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; }
 .lk2-title { font-size: 14px; line-height: 20px; font-weight: 400; color: var(--c-inputColorTextPrimaryDefault); }
-.lk2-foot { display: flex; justify-content: space-between; gap: 16px; font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }
+.lk2-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; min-height: 24px; font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }
+.lk2-people, .lk2-meta, .lk2-metric { display: inline-flex; align-items: center; }
+.lk2-people { gap: 4px; min-width: 0; }
+.lk2-name { margin-left: 4px; }
+.lk2-meta { gap: 12px; margin-left: auto; }
+.lk2-metric { gap: 4px; white-space: nowrap; }
+.lk2-card.is-static { cursor: default; &:hover { border-color: var(--c-cardColorBorderNeutralDefault, #E2E8F0); box-shadow: none; } .lk2-top { align-items: flex-start; } }
 // крестик отвязки — на месте статуса при наведении, чтобы ничего не накладывалось
 .lk2-x { display: none; }
 .lk2-card:hover .lk2-x, .lk2-card:focus-within .lk2-x { display: inline-flex; }
@@ -35,3 +41,6 @@
 .lk2-opt-hint { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }
 .lk2-hint { font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); }
 .proto-id { white-space: nowrap; }
+
+// v55: выпадашка связей в списке — те же мини-карточки
+.pe-links-pop.pe-links-pop { max-height: 520px; .lk-list { padding: 8px 12px 12px; } .lk-group-title { padding: 8px 0 0; } .lk-group + .lk-group { margin-top: 8px; } }

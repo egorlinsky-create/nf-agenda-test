@@ -16,6 +16,7 @@
 //  R14 кнопка сортировки и × на одной оси, меню не обрезается
 //  R15 значки в пунктах выпадашек целы (без заливки контура и срезов), справа не ближе внутреннего отступа
 //  R16 цвет, кегль и вес пунктов меню сортировки и связок — как в других выпадашках
+//  R17 связи везде показаны мини-карточками со статусом справа сверху
 //  R12 блок «Просроченные»: отступ от шапки панели равен боковым (±1 px)
 //  R6 ритм групп: от заголовка группы до её первой карточки меньше, чем от последней карточки до следующего заголовка
 const { chromium } = require('playwright');
@@ -113,7 +114,7 @@ const scan = (label) => {
     if (ul.scrollWidth > ul.clientWidth + 1 || ul.scrollHeight > ul.clientHeight + 1 || m.right > innerWidth || m.bottom > innerHeight || m.left < 0) out.push('R14 меню сортировки обрезано');
   });
   // R15: значки в пунктах выпадашек целы — не залиты поверх контура, не срезаны холстом и краем пункта
-  const DD = '.pf-sort-item, .pf-pp, .pf-copt, .pf-opt, .pa-opt, .lk2-opt, .lk-row, .pf-switch-row';
+  const DD = '.pf-sort-item, .pf-pp, .pf-copt, .pf-opt, .pa-opt, .lk2-opt, .lk2-card, .pf-switch-row';
   document.querySelectorAll(DD).forEach((it) => {
     if (!vis(it)) return; const r = rect(it); const pad = px(getComputedStyle(it).paddingLeft);
     const box = it.closest('.pf-sort-menu ul, .pf-cpop, .pe-pop, .pa-pop') || it;
@@ -138,6 +139,9 @@ const scan = (label) => {
     document.querySelectorAll('.pf-sort-item, .lk2-opt, [class*=ComboboxStatus-option-]:not([aria-selected=true])').forEach((e) => { if (vis(e) && style(e).replace(' 500', ' 400') !== style(ref)) out.push(`R16 пункт набран не как в других выпадашках (${style(e)} против ${style(ref)}): ${name(e)}`); });
     document.querySelectorAll('.pf-sort-head').forEach((e) => { if (vis(e) && getComputedStyle(e).color !== getComputedStyle(ref).color) out.push(`R16 цвет заголовка меню не как у пунктов ДС: ${name(e)}`); });
   }
+  // R17: в списках связей только мини-карточки, у каждой статус на одном месте — справа сверху
+  document.querySelectorAll('.pe-links-pop').forEach((pp) => { if (vis(pp) && pp.querySelector('.lk-row')) out.push('R17 в выпадашке связей строка вместо мини-карточки'); });
+  document.querySelectorAll('.lk2-card').forEach((c) => { if (vis(c) && !c.querySelector('.lk2-top .lk2-end [class*=Tag]')) out.push(`R17 у мини-карточки нет статуса справа сверху: ${name(c)}`); });
   // R10
   document.querySelectorAll('[role=search], [class*=SearchInput-root], [class*=inputWrap]').forEach((box) => {
     if (!vis(box)) return;
