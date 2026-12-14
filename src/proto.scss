@@ -149,6 +149,8 @@
 
 // UXU-54: в DS нет цвета тега для «Отложена» (Indigo — контрастный бейдж, в обводке текст белый) — временный вид в прототипе, пробел DS
 [class*="indigo"].stroke { color: #4338CA !important; background: #EEF2FF !important; border-color: #A5B4FC !important; }
+// шеврон статуса «Отложена» — цветом текста тега: в ДС у Indigo он белый и на светлой заливке не виден
+[class*="indigo"].stroke [class*="Tag-chk-"] { color: inherit !important; }
 
 /* 07.12: чек-лист по макету «2026 - Кабинет клиента» (lZNMLOMdUSImDiF8XUUfI9, кадр 18:83729).
    В коде продукта у текста пункта нет своих размера и цвета (наследует 16px / normal / чёрный), заголовок 18/29, отступ секции 12px. */

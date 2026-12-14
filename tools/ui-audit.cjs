@@ -151,6 +151,14 @@ const scan = (label) => {
   document.querySelectorAll('.pe-people-btn, .pe-date-btn, .pe-links-btn, .pf-period-btn').forEach((el) => { if (!vis(el)) return; const r = el.getBoundingClientRect(); const last = [...el.querySelectorAll('*')].reduce((m, c) => Math.max(m, c.getBoundingClientRect().right), 0); if (last > r.right - 1) out.push(`R21 содержимое выступает из кнопки на ${Math.round(last - r.right)} px: ${name(el)}`); });
   // R22: карточки списка по правому краю совпадают с тулбаром
   { const card = document.querySelector('.proto-card'); const btn = document.querySelector('.pf-filter-btn'); if (card && btn && vis(card) && vis(btn) && !document.querySelector('[class*=Filters], .pf-panel.open') ) { const d = Math.round(btn.getBoundingClientRect().right - card.getBoundingClientRect().right); if (Math.abs(d) > 1) out.push(`R22 правый край карточек и тулбара расходятся на ${d} px`); } }
+  // R24: шеврон статуса виден на своём фоне: контраст ≥ 3:1 (жёлтый «Запланирована» — токен ДС, 2,15:1, принят как есть)
+  { const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+    const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+    const bgOf = (e) => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length === 3 || c[3] > 0.5) return c; } return [255, 255, 255]; };
+    document.querySelectorAll('[class*="Tag-chk-"] svg path').forEach((path) => { if (!vis(path)) return; const tag = path.closest('[class*="Tag-tag-"]'); if (!tag) return;
+      const fg = getComputedStyle(path).stroke; if (fg === 'rgb(245, 158, 11)') return;
+      const [a, b] = [lum(rgb(fg)), lum(bgOf(tag))].sort((m, n) => n - m); const k = (a + 0.05) / (b + 0.05);
+      if (k < 3) out.push(`R24 шеврон статуса «${tag.textContent.trim()}» не виден: контраст ${k.toFixed(2)}:1`); }); }
   // R23: стрелки периода — ghost без обводки
   document.querySelectorAll('.pf-period-arrow').forEach((el) => { if (vis(el) && parseFloat(getComputedStyle(el).borderTopWidth) > 0) out.push('R23 у ghost-стрелки периода обводка'); });
   // R19: календарь не вылезает за своё окошко
@@ -213,6 +221,12 @@ const hoverCheck = () => {
   await p.locator('.pf-filter-btn button').first().click(); await p.waitForTimeout(400);
   add(await p.evaluate(scan, 'панель'));
   await p.locator('.pf-filter-btn button').first().click(); await p.waitForTimeout(300);
+  // R24: прошлая неделя — там есть все статусы, включая «Отложена»; и карточка отложенной задачи
+  { await p.locator('.pf-period-arrow:not(.next)').click(); await p.waitForTimeout(600); add(await p.evaluate(scan, 'прошлая неделя'));
+    const off = p.locator('.proto-card').filter({ hasText: 'Отложена' }).first();
+    if (await off.count()) { await off.locator('[data-proto="title"]').click(); await p.waitForTimeout(900); add(await p.evaluate(scan, 'карточка отложенной')); await p.reload(); await p.waitForTimeout(3500); await p.locator('.pf-period-arrow:not(.next)').click(); await p.waitForTimeout(600); }
+    else add(['[прошлая неделя] R24 нет отложенной задачи — проверять нечего']);
+    await p.locator('.pf-period-arrow.next').click(); await p.waitForTimeout(600); }
   // меню периода: галочка выбранного пресета
   await p.locator('.pf-period-btn').click(); await p.waitForTimeout(500); add(await p.evaluate(scan, 'меню периода')); await p.keyboard.press('Escape'); await p.mouse.click(700, 80); await p.waitForTimeout(300);
   // меню статуса в карточке
