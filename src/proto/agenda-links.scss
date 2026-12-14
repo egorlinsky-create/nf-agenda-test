@@ -44,3 +44,16 @@
 
 // v55: выпадашка связей в списке — те же мини-карточки
 .pe-links-pop.pe-links-pop { max-height: 520px; .lk-list { padding: 8px 12px 12px; } .lk-group-title { padding: 8px 0 0; } .lk-group + .lk-group { margin-top: 8px; } }
+
+// v63: модалка «Привязать» по макету 14808:15432 — 480 px, шапка и поиск под разделителями, список с отступом 24 и своей прокруткой
+.dialog-content.dialog-content:has(.lk2-dialog) { padding: 0 !important; overflow: hidden;
+  .dialog-wrap > :not(.dialog-close):first-of-type, .dialog-wrap > [class*="Dialog-header"] { padding: 24px; margin: 0; border-bottom: 1px solid var(--c-dropDownColorBorderDefault); } }
+.lk2-dialog.lk2-dialog { width: 480px; gap: 0; }
+.lk2-dialog .lk2-search { padding: 24px; border-bottom: 1px solid var(--c-dropDownColorBorderDefault); }
+.lk2-dialog .lk2-hint { padding: 12px 24px 0; }
+.lk2-dialog .lk2-pick-list { gap: 12px; max-height: min(432px, calc(100vh - 280px)); padding: 24px 16px 24px 24px; margin-right: 0; scrollbar-gutter: stable;
+  &::-webkit-scrollbar { width: 8px; } &::-webkit-scrollbar-thumb { background: var(--c-buttonColorBgGhostActive); border-radius: var(--n-buttonBorderRadius2x); } }
+.lk2-dialog .lk2-pick-list.is-scroll { mask-image: none; }
+.lk2-dialog .lk2-card { flex-shrink: 0; padding: 12px 12px 12px 16px; }
+// меню «Создать новую / Привязать существующую»: ширина и воздух между пунктами по макету 14808:14172
+.lk2-opt.lk2-opt { min-width: 286px; padding: 6px 0; gap: 4px; }

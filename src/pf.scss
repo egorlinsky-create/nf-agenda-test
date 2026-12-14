@@ -622,3 +622,8 @@ body { color: var(--c-dropDownColorTextDefault); }
 .lbl-hint { display: flex; gap: var(--n-buttonSpacing2x); font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); svg { flex: none; } }
 .lbl-error { font-size: 12px; line-height: 16px; color: var(--c-badgeColorTextNegative, #DC2626); }
 .lbl-foot { display: grid; grid-template-columns: 1fr 1fr; gap: var(--n-buttonSpacing4x); > * { justify-content: center; } }
+
+// v63: фокус активного блока быстрого создания — обводка 2px и полупрозрачное кольцо, как в макете 15419:22279
+[class*="AgendaAddItem-editorRoot"]:focus-within { border-width: 2px; padding: 11px 15px;
+  box-shadow: 0 0 0 2px var(--c-buttonColorBgSecondaryDefault), 0 4px 8px 0 rgba(0, 0, 0, .08), 0 -2px 8px 0 rgba(0, 0, 0, .08); }
+.lk2-new { padding: 0 2px; }   // кольцо не упирается в край секции
