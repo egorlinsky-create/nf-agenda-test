@@ -60,26 +60,25 @@ const isClosed = (s: string) => s === 'completed' || s === 'cancelled';
 export const DateControl = ({ activity, children }: { activity: any; children: React.ReactNode }) => {
   const { id, type, status } = activity.common;
   const isMeeting = type === 'meeting';
-  const postponed = status === 'postponed';
   const pop = usePop(304, 380, true);
   if (!isPeriodVariant() || isClosed(status)) return <>{children}</>;
-  const raw = isMeeting ? activity.meeting?.meetingStartAt : postponed ? activity.task?.returnDate : activity.task?.plannedDueDate;
+  const raw = isMeeting ? activity.meeting?.meetingStartAt : activity.task?.plannedDueDate;
   const current = toDate(raw);
-  const title = isMeeting ? 'Дата встречи' : postponed ? 'Вернуться к задаче' : 'Срок выполнения';
+  const title = isMeeting ? 'Дата встречи' : 'Срок выполнения';
   const time = isMeeting && activity.meeting?.meetingStartAt
     ? `${String(activity.meeting.meetingStartAt).slice(11, 16)}${activity.meeting.meetingEndAt ? `–${String(activity.meeting.meetingEndAt).slice(11, 16)}` : ''}` : '';
   const pick = (d: Date) => {
     const day = isoDay(d);
     if (current && day === isoDay(current)) { pop.close(); return; }
-    emitEdit(id, isMeeting ? { start: day } : postponed ? { returnDate: day } : { due: day });
+    emitEdit(id, isMeeting ? { start: day } : { due: day });
     const text = format(d, 'd MMMM', { locale: ru });
-    notify.info({ title: isMeeting ? `Встреча перенесена на ${text}` : postponed ? `Вернёмся к задаче ${text}` : `Новый срок — ${text}`, type: 'success', icon: 'success' } as any);
+    notify.info({ title: isMeeting ? `Встреча перенесена на ${text}` : `Новый срок — ${text}`, type: 'success', icon: 'success' } as any);
     pop.close();
   };
   return (
     <span className="pe-date" onClick={stop} onKeyDown={pop.onKeyDown}>
       <button ref={pop.trigger} type="button" className="pe-date-btn" data-ux={isMeeting ? 'list.date.meeting' : 'list.date.task'}
-        aria-haspopup="dialog" aria-expanded={!!pop.pos} title={isMeeting ? 'Изменить дату встречи' : postponed ? 'Изменить дату возврата' : 'Изменить срок'} onClick={pop.toggle}>
+        aria-haspopup="dialog" aria-expanded={!!pop.pos} title={isMeeting ? 'Изменить дату встречи' : 'Изменить срок'} onClick={pop.toggle}>
         {children}
       </button>
       {pop.pos && ReactDOM.createPortal(
@@ -107,9 +106,9 @@ const whenOf = (a: any) => {
     const d = toDate(a.meeting?.meetingStartAt);
     return d ? `${format(d, 'dd.MM')}, ${String(a.meeting.meetingStartAt).slice(11, 16)}` : 'без даты';
   }
-  const raw = a.common.status === 'postponed' ? a.task?.returnDate : isClosed(a.common.status) ? (a.task?.actualDueDate ?? a.task?.plannedDueDate) : a.task?.plannedDueDate;
+  const raw = isClosed(a.common.status) ? (a.task?.actualDueDate ?? a.task?.plannedDueDate) : a.task?.plannedDueDate;
   const d = toDate(raw);
-  return d ? `${a.common.status === 'postponed' ? 'вернуться ' : isClosed(a.common.status) ? '' : 'до '}${format(d, 'dd.MM')}` : 'без срока';
+  return d ? `${isClosed(a.common.status) ? '' : 'до '}${format(d, 'dd.MM')}` : 'без срока';
 };
 // просроченные → открытые по дате → закрытые
 const rank = (a: any) => (isClosed(a.common.status) ? 2 : a.indicators?.isOverdue ? 0 : 1);

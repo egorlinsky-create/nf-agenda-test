@@ -21,7 +21,7 @@ import './agenda-views.scss';
 
 const open = ({ common, task, meeting }: any) => window.dispatchEvent(new CustomEvent('proto:open-activity', {
   detail: {
-    id: common.id, title: common.title, type: common.type, status: common.status, due: task?.plannedDueDate ?? null, returnDate: task?.returnDate ?? null,
+    id: common.id, title: common.title, type: common.type, status: common.status, due: task?.plannedDueDate ?? null,
     start: meeting?.meetingStartAt ?? null, end: meeting?.meetingEndAt ?? null, responsible: task?.responsible,
     participants: meeting?.participants ?? task?.participants ?? [], contentTypes: meeting?.contentTypes ?? [],
   },
@@ -214,7 +214,7 @@ const Row = ({ activity, order, markOf }: { activity: any; order: ColumnKey[]; m
       )}
     />
   ) : null;
-  const planDue = !isMeeting ? fmt(common.status === 'postponed' ? task?.returnDate : task?.plannedDueDate, false) : null;
+  const planDue = !isMeeting ? fmt(task?.plannedDueDate, false) : null;
   const tags: any[] = isMeeting ? labelTags(meeting?.contentTypes) : [];
   const checklist = indicators.checklist && indicators.checklist.total > 0 ? `${indicators.checklist.completed} из ${indicators.checklist.total}` : null;
   const comments = indicators.comments?.unreadCount ? String(indicators.comments.unreadCount) : null;
@@ -240,7 +240,7 @@ const Row = ({ activity, order, markOf }: { activity: any; order: ColumnKey[]; m
       </td>
     ),
     participants: (mark) => <td {...mark}>{participants.length ? (isMeeting ? <PeopleControl activity={activity}>{avatars(participants)}</PeopleControl> : avatars(participants)) : dash}</td>,
-    planDue: (mark) => <td {...mark}>{planDue ? <span className="pt-date">{`${common.status === 'postponed' ? 'до ' : ''}${planDue}`}{!isMeeting && overdueBadge}</span> : dash}</td>,
+    planDue: (mark) => <td {...mark}>{planDue ? <span className="pt-date">{planDue}{!isMeeting && overdueBadge}</span> : dash}</td>,
     factDue: (mark) => <td {...mark}>{(!isMeeting && fmt(task?.actualDueDate, false)) || dash}</td>,
     planMeet: (mark) => <td {...mark}>{isMeeting && fmt(meeting?.meetingStartAt, true) ? <span className="pt-date">{fmt(meeting?.meetingStartAt, true)}{overdueBadge}</span> : dash}</td>,
     factMeet: (mark) => <td {...mark}>{(isMeeting && fmt(meeting?.meetingFactDate, true)) || dash}</td>,

@@ -5,7 +5,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import cl from 'classnames';
 import { AgendaItemTitleProto } from './AgendaItemTitleProto';
-import { DatePickerFinance } from '@finance/toolkit/date-picker-finance';
 import type { Locale } from 'date-fns/locale/types';
 import { Dialog } from '@finance/toolkit/dialog';
 import { notify } from '@finance/toolkit/notify';
@@ -340,38 +339,6 @@ const taskRuleCaption = (overdue: boolean) => (overdue
   : 'Напомним ответственному и участникам за день до срока');
 const isoToRu = (s: string) => { const [y, m, d] = s.slice(0, 10).split('-'); return `${d}.${m}.${y}`; };
 
-// ---------- UXU-54: окно «Отложить задачу» — дата возврата обязательна (быстрые варианты или своя дата) ----------
-type Back = '7' | '14' | '30' | 'custom';
-const BASE_TODAY = new Date(2026, 10, 10);
-const plusDays = (n: number) => { const d = new Date(BASE_TODAY); d.setDate(d.getDate() + n); return d; };
-const ruDay = (d: Date) => d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-export const PostponeDialog = ({ onSave, onClose }: { onSave: (d: Date) => void; onClose: () => void }) => {
-  const [back, setBack] = useState<Back>('7');
-  const [custom, setCustom] = useState<Date | null>(null);
-  const date = back === 'custom' ? custom : plusDays(+back);
-  return (
-    <Dialog visible type="default" title="Отложить задачу" onClose={onClose}>
-      <div className="proto-postpone">
-        <p className="proto-postpone-text">Пока задача отложена, она не считается просроченной и напоминания о сроке не приходят. В выбранный день ответственному придёт уведомление вернуться к задаче.</p>
-        <div className="proto-field-label">Вернуться к задаче</div>
-        <Segmented<Back> full size="s" ariaLabel="Вернуться к задаче" value={back} onChange={setBack}
-          items={[{ value: '7', label: 'Через неделю' }, { value: '14', label: 'Через 2 недели' }, { value: '30', label: 'Через месяц' }, { value: 'custom', label: 'Своя дата' }]} />
-        {back === 'custom' && (
-          <div className="proto-postpone-cal" translate="no">
-            <DatePickerFinance date={custom ?? plusDays(1)} minDate={plusDays(1)} onChange={(d: Date) => setCustom(d)} locale={ru as Locale} />
-          </div>
-        )}
-        <div className={cl('proto-hint', { 'is-warn': !date })}>{date ? `Вернёмся к задаче ${ruDay(date)}` : 'Выберите дату возврата'}</div>
-        <div className="proto-postpone-foot">
-          <Button size={IButton.Size.Medium} color={IButton.Color.Secondary} onClick={onClose}>Отменить</Button>
-          <Button size={IButton.Size.Medium} color={IButton.Color.Primary} disabled={!date} onClick={() => date && onSave(date)}>Отложить</Button>
-        </div>
-      </div>
-    </Dialog>
-  );
-};
-const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
 // embedded — карточка внутри общего прототипа: открывается кликом по задаче в списке
 export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?: boolean; demoUsers?: IAgenda.User[] }) => {
   const dialogStyles = useAgendaDialogStyles();
@@ -390,10 +357,8 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
   const [showNotifs, setShowNotifs] = useState(false);
   const [open, setOpen] = useState(!embedded);
   const [meetLead, setMeetLead] = useState<Lead>('30');
-  // UXU-54: смена статуса в карточке и дата возврата у «Отложена»
+  // UXU-54: смена статуса в карточке
   const [statusOv, setStatusOv] = useState<string | null>(null);
-  const [backDate, setBackDate] = useState<string | null>(null);
-  const [postponeOpen, setPostponeOpen] = useState(false);
 
   useEffect(() => {
     if (!embedded) return undefined;
@@ -401,7 +366,7 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
       const d = (e as CustomEvent).detail as Picked & { due: string | null };
       setPicked({ ...d, due: d.due ? isoToRu(d.due) : TASKS.normal.due });
       setMeetLead('30');
-      setStatusOv(null); setBackDate((d as any).returnDate ?? null); setPostponeOpen(false);
+      setStatusOv(null);
       // состояние напоминания задано у задач в списке — без отдельной панели переключателей
       apply(SCENARIO_BY_TASK[d.id] ?? 'off');
       setOpen(true);
@@ -549,7 +514,7 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
           resize={{ name: 'agendaCardProto', maxWidth: 1800, minWidth: 992 }}
           onClose={() => setOpen(false)}
           title={<AgendaItemTitleProto id={record ? showId(record) : String(task.id)} type={isMeeting ? 'meeting' : 'task'} status={activity.common.status} createdByName="Быкова Елена" createdAt="2026-10-12" methods={ALL_METHODS as any}
-            onStatusChange={(v: string) => { if (v === 'postponed') { setPostponeOpen(true); return; } setStatusOv(v); setBackDate(null); emitEdit(task.id, { status: v, returnDate: null }); }} />}
+            onStatusChange={(v: string) => { setStatusOv(v); emitEdit(task.id, { status: v }); }} />}
           rightPanel={{ component: <LiveComments />, visibleTablet: false }}
         >
           <AgendaItemDetails
@@ -565,9 +530,8 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
               // общий прототип: «напоминание клиенту» снято на уточнение — уведомления ответственному и участникам
               ...(embedded ? {
                 dateCaption: isMeeting ? meetingCaption(meetLead)
-                  : activity.common.status === 'postponed' && backDate
-                    ? `Отложена до ${ruDay(new Date(`${backDate}T00:00:00`))} — в этот день напомним ответственному вернуться к задаче. Просрочки пока нет`
-                    : taskRuleCaption(overdue),
+                  : activity.common.status === 'postponed' ? undefined
+                  : taskRuleCaption(overdue),
                 dateBell: isMeeting && picked?.start
                   ? <MeetingBell lead={meetLead} start={picked.start} now={now} participants={(picked.participants ?? []).length} onSave={setMeetLead} /> : undefined,
               } : {
@@ -577,10 +541,6 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
             }}
           />
         </Dialog>
-      )}
-      {postponeOpen && (
-        <PostponeDialog onClose={() => setPostponeOpen(false)}
-          onSave={(d) => { setStatusOv('postponed'); setBackDate(isoDay(d)); emitEdit(task.id, { status: 'postponed', returnDate: isoDay(d) }); setPostponeOpen(false); notify.info({ title: `Задача отложена до ${ruDay(d)}`, type: 'success', icon: 'success' } as any); }} />
       )}
     </>
   );

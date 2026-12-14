@@ -39,8 +39,7 @@ const isDone = (a: any) => a.common.status === 'completed';
 const isCancelled = (a: any) => a.common.status === 'cancelled';
 const isClosed = (a: any) => isDone(a) || isCancelled(a);
 const whenOf = (a: any): Date | null => {
-  // UXU-54: отложенная задача стоит в плане по дате возврата
-  const s = a.common.type === 'meeting' ? a.meeting?.meetingStartAt : (a.common.status === 'postponed' ? a.task?.returnDate : a.task?.plannedDueDate);
+  const s = a.common.type === 'meeting' ? a.meeting?.meetingStartAt : a.task?.plannedDueDate;
   return s ? new Date(s.length <= 10 ? `${s}T00:00:00` : s) : null;
 };
 // тот же признак, что у фильтра «Просрочено» в основном списке
@@ -174,7 +173,7 @@ const Row = ({ a, active, onOpen }: { a: any; active: boolean; onOpen: (a: any) 
   const hint = [
     cleanTitle(a.common.title),
     `${meeting ? 'Встреча' : 'Задача'} · ${STATUS_LABEL[a.common.status] ?? ''}`,
-    meeting && d ? `Начало ${format(d, 'd MMMM, HH:mm', { locale: ru })}` : a.common.status === 'postponed' && d ? `Вернуться ${format(d, 'd MMMM', { locale: ru })}` : d ? `Срок ${format(d, 'd MMMM', { locale: ru })}` : '',
+    meeting && d ? `Начало ${format(d, 'd MMMM, HH:mm', { locale: ru })}` : d ? `Срок ${format(d, 'd MMMM', { locale: ru })}` : '',
     overdue ? `Просрочена на ${days} дн.` : '',
   ].filter(Boolean).join('\n');
   return (

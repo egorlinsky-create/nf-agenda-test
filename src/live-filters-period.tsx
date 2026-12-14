@@ -1,7 +1,7 @@
 // 08.12 (v26): панель фильтров упрощена — плоские аккордеоны без рамок внутри, разделители-линии, значение в заголовке только когда выбрано
 // (рефы: Linear, Attio, Baymard). Прежняя панель с разделами и полями в рамках — тег period-v1.
 // ВЕРСИЯ «ПЕРИОД» 07.12 (v25, отдельный файл; основной вариант — live-filters.tsx). Период — контекст списка в тулбаре: день / неделя / месяц / свой / всё время.
-// Правило попадания (Г1): открытая задача — по плановому сроку, отложенная — по дате возврата, выполненная/отменённая — по факту, встреча — по дате встречи.
+// Правило попадания (Г1): открытая задача (и отложенная) — по плановому сроку, выполненная/отменённая — по факту, встреча — по дате встречи.
 // ПРОТОТИП 04.12 (v24): фильтры «План встреч и задач» ЛК клиента — панель справа по варианту, который понравился команде
 // (nf-agenda-filter-sidebar.html). Разделы «Тип и статус», «Люди», «Сроки»; поля раскрываются на месте; применённое — чипсами под тулбаром.
 // Названия фильтров — как в продукте и в Figma UI-2026 `14637:66013`: Тип деятельности, Статус задач, Статус встреч (UXU-54 `14706:29763`), Ответственный, Участники,
@@ -72,7 +72,7 @@ const readSort = (): Sort => {
 };
 // дата и время встречи в карточке: у завершённой факт, если он есть, иначе план
 const meetAt = (a: any): string | null => (a.common.status === 'completed' && a.meeting?.meetingFactDate) || a.meeting?.meetingStartAt || null;
-const dueKey = (a: any) => { const s = a.common.type === 'meeting' ? a.meeting?.meetingStartAt : (a.common.status === 'postponed' ? a.task?.returnDate : a.task?.plannedDueDate); return s ? +new Date(s.length <= 10 ? `${s}T00:00:00` : s) : null; };
+const dueKey = (a: any) => { const s = a.common.type === 'meeting' ? a.meeting?.meetingStartAt : a.task?.plannedDueDate; return s ? +new Date(s.length <= 10 ? `${s}T00:00:00` : s) : null; };
 const isClosed = (a: any) => ['completed', 'cancelled'].includes(a.common.status);
 // по умолчанию (07.12): открытые сверху по сроку, выполненные и отменённые — внизу
 const defaultOrder = (list: any[]) => [...list].sort((x, y) => {
@@ -167,13 +167,12 @@ const day10 = (s?: string | null) => (s ? String(s).slice(0, 10) : null);
 const periodDate = (a: any): string | null => {
   if (a.common.type === 'meeting') return day10(meetAt(a));
   if (['completed', 'cancelled'].includes(a.common.status)) return day10(a.task?.actualDueDate ?? a.task?.plannedDueDate);
-  if (a.common.status === 'postponed') return day10(a.task?.returnDate ?? a.task?.plannedDueDate);
   return day10(a.task?.plannedDueDate);
 };
 // дата, по которой идёт порядок: та же, что в карточке
 const sortStamp = (a: any): string => String((a.common.type === 'meeting' ? meetAt(a) : periodDate(a)) ?? '');
 const byStamp = (list: any[], dir: 'asc' | 'desc') => [...list].sort((x, y) => (dir === 'asc' ? 1 : -1) * sortStamp(x).localeCompare(sortStamp(y)));
-const DATE_RULE = 'Открытые задачи попадают в период по сроку, отложенные — по дате возврата, выполненные и отменённые — по дате закрытия. Встречи — по дате встречи.';
+const DATE_RULE = 'Открытые задачи попадают в период по сроку, выполненные и отменённые — по дате закрытия. Встречи — по дате встречи.';
 
 const matchPanel = (a: any, p: Panel) => {
   if (p.kind !== 'all' && a.common.type !== p.kind) return false;
@@ -424,7 +423,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const range = idQ ? null : rangeOf(period);
   const isCurrent = !!range && range[0] <= TODAY_ISO && TODAY_ISO <= range[1];
   // v29 (08.12): список периода разбит на группы — «Просрочено», дни периода, «Без срока».
-  // Каждая запись стоит под той датой, по которой попала в период; в карточке показана эта же дата (план, возврат или факт).
+  // Каждая запись стоит под той датой, по которой попала в период; в карточке показана эта же дата (план или факт).
   // v44 (09.12): созданные сейчас записи всегда первыми под строкой создания — вне периода, фильтров и сортировки (новые сверху).
   // Учитывается только поиск. После перезагрузки (следующий заход) запись встаёт на место по сортировке.
   const freshIds = useMemo(() => new Set(added.map((a) => Number(a.common.id))), [added]);
@@ -1092,17 +1091,14 @@ export const makeDemo = (seed: any[]) => {
     };
   });
   const today = DEMO_TODAY;
-  const POSTPONED: Record<number, string> = { 906: '2026-11-20', 913: '2026-12-01', 921: '2026-11-17' };
+  const POSTPONED = new Set([906, 913, 921]);
   const fix = (a0: any) => {
-    const a = POSTPONED[a0.common.id] && a0.common.type === 'task'
-      ? { ...a0, common: { ...a0.common, status: 'postponed' }, task: { ...a0.task, returnDate: POSTPONED[a0.common.id] } } : a0;
+    const a = POSTPONED.has(a0.common.id) && a0.common.type === 'task'
+      ? { ...a0, common: { ...a0.common, status: 'postponed' } } : a0;
     // у встречи только «Запланирована / Завершена / Отменена» (черновик и «в работе» — статусы задач)
     if (a.common.type !== 'task') return { ...a, common: { ...a.common, status: ['draft', 'in_progress'].includes(a.common.status) ? 'planned' : a.common.status }, indicators: { ...a.indicators, isOverdue: false, overdueDays: 0 } };
-    // отложенная: просрочки нет, пока не прошла дата возврата
-    if (a.common.status === 'postponed') {
-      const back = Math.round((+new Date(`${a.task.returnDate}T00:00:00`) - +today) / 864e5);
-      return { ...a, indicators: { ...a.indicators, isOverdue: back < 0, overdueDays: back < 0 ? -back : 0, daysLeft: null } };
-    }
+    // отложенная не считается просроченной
+    if (a.common.status === 'postponed') return { ...a, indicators: { ...a.indicators, isOverdue: false, overdueDays: 0, daysLeft: null } };
     const d = new Date(`${a.task.plannedDueDate}T00:00:00`);
     const diff = Math.round((+d - +today) / 864e5);
     const closed = a.common.status === 'completed' || a.common.status === 'cancelled';

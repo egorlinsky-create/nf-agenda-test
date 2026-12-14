@@ -115,11 +115,6 @@ export const AgendaListItem = ({
       return `${startFormatted} - ${format(endDate, TIME_FORMAT)}`;
     }
 
-    if (isPostponed && (task as any)?.returnDate) {
-      const back = getDate((task as any).returnDate);
-      return back ? `до ${format(back, 'dd.MM')}` : '';
-    }
-
     // v46 (Р7): у выполненной задачи в версии B — фактическая дата
     const factDue = isPeriodVariant() && common.status === 'completed' ? task?.actualDueDate : null;
     const rawDate =
@@ -174,8 +169,8 @@ export const AgendaListItem = ({
   const overdueTip = isPeriodVariant() ? `Просрочено на ${overdueBadgeLabel}` : overdueTooltip;
 
   // v46 (Р7, UI-2026 18:83608): перед датой бейдж «П» — плановая дата, «Ф» — фактическая. Запланированная, черновик, в работе — «П»;
-  // выполненная задача / завершённая встреча — «Ф». У отложенной («до 20.11» — дата возврата) и отменённой бейджа нет: это не план и не факт выполнения.
-  const pfKind: 'plan' | 'fact' | null = !isPeriodVariant() || isPostponed || common.status === 'cancelled' ? null
+  // выполненная задача / завершённая встреча — «Ф». У отменённой бейджа нет: это не план и не факт выполнения.
+  const pfKind: 'plan' | 'fact' | null = !isPeriodVariant() || common.status === 'cancelled' ? null
     : common.status === 'completed' ? 'fact' : 'plan';
   const pfTooltip = pfKind ? `${isMeeting ? 'Дата встречи' : 'Дата выполнения'} ${pfKind === 'fact' ? 'факт' : 'план'}` : '';
 
@@ -185,7 +180,7 @@ export const AgendaListItem = ({
   const bundleText = bundleDate ? format(bundleDate, DATE_TIME_UI_FORMAT) : '';
   const bundleKind = !bundle || bundle.cancelled ? null : bundle.fact ? 'fact' : 'plan';
   const bundleTip = `Дата встречи${bundleKind ? (bundleKind === 'fact' ? ' факт' : ' план') : ''}`;
-  const ownWord = common.status === 'completed' ? 'выполнена' : isPostponed ? 'отложена' : 'срок';
+  const ownWord = common.status === 'completed' ? 'выполнена' : 'срок';
 
   const checklistCounter = indicators.checklist;
   const checklistLabel = checklistCounter

@@ -8,10 +8,9 @@ import { notify } from '@finance/toolkit/notify';
 import { EditFieldContext } from '@finance/contexts';
 import { getActivityStatusOptionsMap } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/constants/activityMeta';
 import { AgendaPeopleField, type AgendaPerson, type PersonField } from './AgendaPeopleField';
-import { PostponeDialog } from './CardLive';
 
 // v32 (08.12): due — срок задачи (yyyy-MM-dd), start — день встречи (yyyy-MM-dd; время и длительность сохраняются)
-export type EditPatch = { status?: string; returnDate?: string | null; responsible?: any; participants?: any[]; due?: string; start?: string };
+export type EditPatch = { status?: string; responsible?: any; participants?: any[]; due?: string; start?: string };
 export const emitEdit = (id: number, patch: EditPatch) =>
   window.dispatchEvent(new CustomEvent('proto:edit-activity', { detail: { id, patch } }));
 
@@ -35,17 +34,15 @@ export const applyEdit = (a: any, p?: EditPatch) => {
   const meetingStart = isMeeting && p.start ? shift(a.meeting?.meetingStartAt, p.start) ?? `${p.start}T10:00:00` : null;
   const meetingEnd = isMeeting && p.start ? shift(a.meeting?.meetingEndAt, p.start) : null;
   let indicators = a.indicators;
-  const recount = !isMeeting && !!(p.due || p.returnDate);
+  const recount = !isMeeting && !!(p.due || p.status);
   if (recount) {
-    const ref = status === 'postponed' ? (p.returnDate ?? a.task?.returnDate) : (p.due ?? a.task?.plannedDueDate);
+    const ref = p.due ?? a.task?.plannedDueDate;
     const open = !['completed', 'cancelled'].includes(status);
     const diff = ref ? dayDiff(ref) : null;
-    const over = open && diff != null && diff < 0;
+    const over = open && status !== 'postponed' && diff != null && diff < 0;
     indicators = { ...indicators, displayDate: ref ?? indicators.displayDate, isOverdue: over, overdueDays: over ? -diff! : 0, daysLeft: open && !over && status !== 'postponed' ? diff : null };
   }
   if (meetingStart) indicators = { ...indicators, displayDate: meetingStart, ...(meetingEnd ? { displayDateEnd: meetingEnd } : {}) };
-  // отложенная не просрочена, пока не прошла дата возврата
-  if (status === 'postponed' && !recount) indicators = { ...indicators, isOverdue: false };
   return {
     ...a,
     common: { ...a.common, status, ...(isMeeting && p.participants ? { participants: p.participants } : {}) },
@@ -53,7 +50,6 @@ export const applyEdit = (a: any, p?: EditPatch) => {
       ...a.task,
       ...(p.responsible !== undefined ? { responsible: p.responsible } : {}),
       ...(p.participants ? { participants: p.participants } : {}),
-      ...(p.returnDate !== undefined ? { returnDate: p.returnDate } : {}),
       ...(p.due ? { plannedDueDate: p.due } : {}),
     },
     meeting: a.meeting && {
@@ -70,7 +66,7 @@ export const openActivity = (a: any) => {
   const { common, task, meeting } = a;
   window.dispatchEvent(new CustomEvent('proto:open-activity', {
     detail: {
-      id: common.id, title: common.title, type: common.type, status: common.status, due: task?.plannedDueDate ?? null, returnDate: task?.returnDate ?? null,
+      id: common.id, title: common.title, type: common.type, status: common.status, due: task?.plannedDueDate ?? null,
       start: meeting?.meetingStartAt ?? null, end: meeting?.meetingEndAt ?? null,
       responsible: task?.responsible,
       participants: meeting?.participants ?? task?.participants ?? [], contentTypes: meeting?.contentTypes ?? [],
@@ -84,7 +80,6 @@ const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSt
 
 export const StatusControl = ({ activity }: { activity: any }) => {
   const { t } = useTranslation();
-  const [postpone, setPostpone] = useState(false);
   const { id, type, status } = activity.common;
   const options: any[] = [];
   Object.values(getActivityStatusOptionsMap(t, type) as any).forEach((o: any) => {
@@ -95,18 +90,13 @@ export const StatusControl = ({ activity }: { activity: any }) => {
   });
   const change = (value: string) => {
     if (value === status) return;
-    if (value === 'postponed') { setPostpone(true); return; }
-    emitEdit(id, { status: value, returnDate: null });
+    emitEdit(id, { status: value });
     const label = options.find((o) => o.value === value)?.label;
     notify.info({ title: `#${id}: статус «${label}»`, type: 'success', icon: 'success' } as any);
   };
   return (
     <span className="pe-status" onClick={stop} onKeyDown={stop}>
       <ComboboxStatus<string> value={status} options={options} onChange={change} isPortal positionX="right" />
-      {postpone && (
-        <PostponeDialog onClose={() => setPostpone(false)}
-          onSave={(d: Date) => { emitEdit(id, { status: 'postponed', returnDate: isoDay(d) }); setPostpone(false); }} />
-      )}
     </span>
   );
 };

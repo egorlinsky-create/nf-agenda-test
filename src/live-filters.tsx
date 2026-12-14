@@ -45,7 +45,7 @@ const isOpen = (a: any) => !['completed', 'cancelled'].includes(a.common.status)
 // сортировка (UXU-54, микротексты 11.11)
 type Sort = 'due-asc' | 'due-desc' | 'created-desc' | 'created-asc';
 const SORT_LABEL: Record<Sort, string> = { 'due-asc': 'Сначала срочные', 'due-desc': 'Сначала несрочные', 'created-desc': 'Сначала новые', 'created-asc': 'Сначала старые' };
-const dueKey = (a: any) => { const s = a.common.type === 'meeting' ? a.meeting?.meetingStartAt : (a.common.status === 'postponed' ? a.task?.returnDate : a.task?.plannedDueDate); return s ? +new Date(s.length <= 10 ? `${s}T00:00:00` : s) : null; };
+const dueKey = (a: any) => { const s = a.common.type === 'meeting' ? a.meeting?.meetingStartAt : a.task?.plannedDueDate; return s ? +new Date(s.length <= 10 ? `${s}T00:00:00` : s) : null; };
 // 07.12: открытые всегда сверху, выполненные и отменённые — внизу; внутри групп — выбранная сортировка
 const isClosed = (a: any) => ['completed', 'cancelled'].includes(a.common.status);
 const sortBy = (list: any[], sort: Sort) => [...list].sort((x, y) => {
@@ -529,17 +529,14 @@ export const makeDemo = (seed: any[]) => {
     };
   });
   const today = DEMO_TODAY;
-  const POSTPONED: Record<number, string> = { 906: '2026-11-20', 913: '2026-12-01', 921: '2026-11-17' };
+  const POSTPONED = new Set([906, 913, 921]);
   const fix = (a0: any) => {
-    const a = POSTPONED[a0.common.id] && a0.common.type === 'task'
-      ? { ...a0, common: { ...a0.common, status: 'postponed' }, task: { ...a0.task, returnDate: POSTPONED[a0.common.id] } } : a0;
+    const a = POSTPONED.has(a0.common.id) && a0.common.type === 'task'
+      ? { ...a0, common: { ...a0.common, status: 'postponed' } } : a0;
     // у встречи только «Запланирована / Завершена / Отменена» (черновик и «в работе» — статусы задач)
     if (a.common.type !== 'task') return { ...a, common: { ...a.common, status: ['draft', 'in_progress'].includes(a.common.status) ? 'planned' : a.common.status }, indicators: { ...a.indicators, isOverdue: false, overdueDays: 0 } };
-    // отложенная: просрочки нет, пока не прошла дата возврата
-    if (a.common.status === 'postponed') {
-      const back = Math.round((+new Date(`${a.task.returnDate}T00:00:00`) - +today) / 864e5);
-      return { ...a, indicators: { ...a.indicators, isOverdue: back < 0, overdueDays: back < 0 ? -back : 0, daysLeft: null } };
-    }
+    // отложенная не считается просроченной
+    if (a.common.status === 'postponed') return { ...a, indicators: { ...a.indicators, isOverdue: false, overdueDays: 0, daysLeft: null } };
     const d = new Date(`${a.task.plannedDueDate}T00:00:00`);
     const diff = Math.round((+d - +today) / 864e5);
     const closed = a.common.status === 'completed' || a.common.status === 'cancelled';
