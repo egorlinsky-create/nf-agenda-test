@@ -16,6 +16,8 @@
 //  R14 кнопка сортировки всегда показывает поле и направление, значок и подпись на одной оси, без сброса; меню не обрезается
 //  R15 значки в пунктах выпадашек целы (без заливки контура и срезов), справа не ближе внутреннего отступа
 //  R16 цвет, кегль и вес пунктов меню сортировки и связок — как в других выпадашках
+//  R19 календарь целиком внутри окошка
+//  R18 шапка календаря: месяц и год — кнопки без шевронов
 //  R17 связи везде показаны мини-карточками со статусом справа сверху
 //  R12 блок «Просроченные»: отступ от шапки панели равен боковым (±1 px)
 //  R6 ритм групп: от заголовка группы до её первой карточки меньше, чем от последней карточки до следующего заголовка
@@ -142,6 +144,14 @@ const scan = (label) => {
   // R17: в списках связей только мини-карточки, у каждой статус на одном месте — справа сверху
   document.querySelectorAll('.pe-links-pop').forEach((pp) => { if (vis(pp) && pp.querySelector('.lk-row')) out.push('R17 в выпадашке связей строка вместо мини-карточки'); });
   document.querySelectorAll('.lk2-card').forEach((c) => { if (vis(c) && !c.querySelector('.lk2-top .lk2-end [class*=Tag]')) out.push(`R17 у мини-карточки нет статуса справа сверху: ${name(c)}`); });
+  // R19: календарь не вылезает за своё окошко
+  document.querySelectorAll('.pe-date-pop, .pf-period-pop').forEach((pp) => { if (!vis(pp)) return; const extra = pp.scrollHeight - pp.clientHeight; if (extra > 1 && getComputedStyle(pp).overflowY === 'visible') out.push(`R19 календарь вылезает за окошко на ${extra} px`); });
+  // R18: в шапке календаря месяц и год — кнопки без шевронов (режим ДС multi)
+  document.querySelectorAll('.nfDateP__months, .nfDateP__years').forEach((el) => {
+    if (!vis(el)) return;
+    if (el.tagName === 'SELECT' || getComputedStyle(el).backgroundImage !== 'none') out.push(`R18 у «${el.textContent.slice(0, 20)}» в шапке календаря стрелка`);
+    else if (el.getAttribute('role') !== 'button' || el.tabIndex !== 0) out.push(`R18 «${el.textContent}» в шапке календаря не кнопка`);
+  });
   // R10
   document.querySelectorAll('[role=search], [class*=SearchInput-root], [class*=inputWrap]').forEach((box) => {
     if (!vis(box)) return;
@@ -206,6 +216,8 @@ const hoverCheck = () => {
     await trigger.click(); await p.waitForTimeout(400); add(await p.evaluate(scan, 'меню при выбранной'));
     await p.locator('.pf-sort-item').first().click(); await p.waitForTimeout(400);
   }
+  // календарь даты прямо из списка (R18, R19)
+  { const d = p.locator('.pe-date-btn').first(); if (await d.count()) { await d.click(); await p.waitForTimeout(600); add(await p.evaluate(scan, 'календарь из списка')); await p.keyboard.press('Escape'); await p.mouse.click(700, 80); await p.waitForTimeout(300); } }
   // R7
   {
     const card = p.locator('.proto-card').first(); const y0 = (await card.boundingBox()).y;

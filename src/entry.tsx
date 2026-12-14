@@ -16,6 +16,7 @@ const router: any = { push: () => undefined, replace: () => undefined, back: () 
 import './stand.scss';
 import './proto.scss';
 import './pf.scss';
+import './proto/calendarNav';
 import './links.scss';
 import './side.scss';
 import { LinksLiveScene } from './proto/LinksLive';

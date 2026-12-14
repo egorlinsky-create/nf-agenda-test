@@ -194,3 +194,6 @@ button.pg-toggle { cursor: pointer; }
 .proto-card [class*='footerRight'] [class*='InfoTooltip-content'] { display: flex; align-items: center; }
 /* значок и число связей — один элемент: 4 px, как у чек-листа и комментариев */
 .pe-links-btn { gap: var(--n-badgeSpacingX, 4px); }
+
+// v58: календарь из шести недель целиком внутри окошка; в низком окне — прокрутка, а не вылет за край
+.pe-date-pop { overflow-y: auto; }

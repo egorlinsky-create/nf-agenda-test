@@ -571,3 +571,13 @@
   .pf-switch-label { color: var(--c-buttonColorTextSecondaryActive); } }
 .pf-od .pf-switch-row:focus-visible { outline: 2px solid var(--c-switchersColorBorderPrimaryHover); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .pf-od { transition: none; } }
+
+// v58: месяц и год в шапке календаря — текстовые ghost-кнопки без шевронов; ячейки месяцев и лет получают фокус
+.nfDate-MultiNavs { align-items: center; }
+.nfDate-MultiNavs__center { display: flex; align-items: center; gap: var(--n-buttonSpacing2x); }
+.nfDate-MultiNavs__center .nfDateP__months, .nfDate-MultiNavs__center .nfDateP__years { margin: 0; padding: var(--n-buttonSpacingX) var(--n-buttonSpacing2x);
+  background: none; border-radius: var(--n-buttonBorderRadius2x); color: var(--c-buttonColorTextGhostActive); cursor: pointer;
+  &:hover { background: var(--c-buttonColorBgGhostHover); }
+  &:active { background: var(--c-buttonColorBgGhostActive); }
+  &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: 0; } }
+.nfDate-M__item:focus-visible, .nfDate-Y__item:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: -2px; }

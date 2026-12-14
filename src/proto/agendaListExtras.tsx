@@ -61,7 +61,7 @@ const isClosed = (s: string) => s === 'completed' || s === 'cancelled';
 export const DateControl = ({ activity, children }: { activity: any; children: React.ReactNode }) => {
   const { id, type, status } = activity.common;
   const isMeeting = type === 'meeting';
-  const pop = usePop(304, 380, true);
+  const pop = usePop(304, 440, true);
   if (!isPeriodVariant() || isClosed(status)) return <>{children}</>;
   const raw = isMeeting ? activity.meeting?.meetingStartAt : activity.task?.plannedDueDate;
   const current = toDate(raw);
