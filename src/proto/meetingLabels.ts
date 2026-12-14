@@ -8,8 +8,8 @@ export type MeetingLabel = { id: string; name: string; base?: boolean };
 export const LABEL_MAX = 60;
 
 const BASE: MeetingLabel[] = [
-  { id: 'reportPresentation', name: 'Презентация отчетности', base: true },
-  { id: 'resultsReport', name: 'Отчет о результатах', base: true },
+  { id: 'reportPresentation', name: 'Презентация отчётности', base: true },
+  { id: 'resultsReport', name: 'Отчёт о результатах', base: true },
 ];
 let custom: MeetingLabel[] = [
   { id: 'label:Квартальный обзор', name: 'Квартальный обзор' },
@@ -29,11 +29,28 @@ export const createLabel = (raw: string): MeetingLabel => {
   const name = raw.trim().replace(/\s+/g, ' ').slice(0, LABEL_MAX);
   const found = findByName(name);
   if (found) return found;
-  const label = { id: `label:${name}`, name };
+  let id = `label:${name}`;
+  while (custom.some((l) => l.id === id) || removed.has(id)) id += '*';   // переименованная метка держит прежний id
+  const label = { id, name };
   custom = [...custom, label];
   emit();
   return label;
 };
+
+// переименование и удаление своих меток действуют во всех встречах; базовые не меняются
+const removed = new Set<string>();
+export const renameLabel = (id: string, raw: string) => {
+  const name = raw.trim().replace(/\s+/g, ' ').slice(0, LABEL_MAX);
+  custom = custom.map((l) => (l.id === id ? { ...l, name } : l));
+  emit();
+};
+export const deleteLabel = (id: string) => {
+  removed.add(id);
+  custom = custom.filter((l) => l.id !== id);
+  emit();
+};
+
+export const liveLabelIds = (ids: string[] | undefined) => (ids ?? []).filter((id) => !removed.has(id));
 
 export const useLabels = () => {
   const [list, setList] = useState(allLabels);
@@ -46,7 +63,7 @@ export const useLabels = () => {
 };
 
 // теги в списке и таблице: базовые — цветом из продукта, свои — нейтральные
-export const labelTags = (ids: string[] | undefined) => (ids ?? []).map((id) => ({
+export const labelTags = (ids: string[] | undefined) => (ids ?? []).filter((id) => !removed.has(id)).map((id) => ({
   value: id,
   label: labelName(id),
   color: id === 'reportPresentation' ? TagColor.Primary : TagColor.Neutral,

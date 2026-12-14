@@ -10,7 +10,7 @@ import { getActivityStatusOptionsMap } from 'C:/NF/libs/personal-account/connect
 import { AgendaPeopleField, type AgendaPerson, type PersonField } from './AgendaPeopleField';
 
 // v32 (08.12): due — срок задачи (yyyy-MM-dd), start — день встречи (yyyy-MM-dd; время и длительность сохраняются)
-export type EditPatch = { status?: string; responsible?: any; participants?: any[]; due?: string; start?: string };
+export type EditPatch = { status?: string; responsible?: any; participants?: any[]; due?: string; start?: string; contentTypes?: string[] };
 export const emitEdit = (id: number, patch: EditPatch) =>
   window.dispatchEvent(new CustomEvent('proto:edit-activity', { detail: { id, patch } }));
 
@@ -55,6 +55,7 @@ export const applyEdit = (a: any, p?: EditPatch) => {
     meeting: a.meeting && {
       ...a.meeting,
       ...(p.participants ? { participants: p.participants } : {}),
+      ...(p.contentTypes ? { contentTypes: p.contentTypes } : {}),
       ...(meetingStart ? { meetingStartAt: meetingStart, ...(meetingEnd ? { meetingEndAt: meetingEnd } : {}) } : {}),
     },
     indicators,

@@ -17,7 +17,7 @@ import { Button, ButtonGroup, IButton } from '@finance/toolkit/button';
 import { Checkbox, UserLogo } from '@finance/toolkit/lib';
 import { DatePickerFinance, DateRangeFinance, ControllerRange } from '@finance/toolkit/date-picker-finance';
 import { InfoTooltip } from '@finance/toolkit/info-tooltip';
-import { useLabels, labelName } from './proto/meetingLabels';
+import { useLabels, labelName, liveLabelIds } from './proto/meetingLabels';
 import { DECISIONS, OBJECTIVES, decisionById, objectiveById, isClosedDecision, demoDecisionsFor } from './proto/demoDecisions';
 import { FinalSelect } from '@finance/toolkit/final-select';
 import { applyEdit, setDirectory, setEditToday, type EditPatch } from './proto/agendaEdit';
@@ -176,7 +176,7 @@ const matchPanel = (a: any, p: Panel) => {
   }
   if (p.labels.length) {
     if (a.common.type !== 'meeting') return false;
-    const ct: string[] = a.meeting?.contentTypes ?? [];
+    const ct: string[] = liveLabelIds(a.meeting?.contentTypes);
     if (!p.labels.some((l) => (l === NONE ? !ct.length : ct.includes(l)))) return false;
   }
   if (p.objectives.length) {

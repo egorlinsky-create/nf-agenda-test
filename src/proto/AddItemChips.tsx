@@ -6,7 +6,7 @@ import cl from 'classnames';
 import { FormProvider, useForm } from 'react-hook-form';
 import { Checklist, Employee, SwitcherCheck } from '@finance/icons';
 import { Tag, TagColor } from '@finance/toolkit/tag';
-import { Checkbox, UserLogo } from '@finance/toolkit/lib';
+import { UserLogo } from '@finance/toolkit/lib';
 import { Dialog } from '@finance/toolkit/dialog';
 import { Button, IButton } from '@finance/toolkit/button';
 import { InputText } from '@finance/toolkit/hook-form';
@@ -14,15 +14,16 @@ import { notify } from '@finance/toolkit/notify';
 import { SearchInput } from 'C:/NF/libs/personal-account/connectors/common/filters/items/src/lib/SearchInput/SearchInput';
 import { useStyles } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/MeetingContentSelector/MeetingContentSelector.styles';
 import { LABEL_MAX, createLabel, findByName, labelName, useLabels } from './meetingLabels';
+import { LabelsList } from './meetingLabelsUI';
 
 const OFFSET = 8;
 const norm = (s: string) => s.trim().replace(/\s+/g, ' ').toLocaleLowerCase('ru').replace(/ё/g, 'е');
 const fullName = (u: any) => [u?.surname, u?.name].filter(Boolean).join(' ');
 
 // ---------- чип со своим всплывающим окном ----------
-function ChipPopover({ icon, label, active, width = 280, children, onClose }: {
+function ChipPopover({ icon, label, active, width = 280, children, onClose, hold }: {
   icon: React.ReactNode; label: string; active?: boolean; width?: number;
-  children: (close: () => void) => React.ReactNode; onClose?: () => void;
+  children: (close: () => void) => React.ReactNode; onClose?: () => void; hold?: React.MutableRefObject<boolean>;
 }) {
   const styles = useStyles();
   const [open, setOpen] = useState(false);
@@ -35,12 +36,13 @@ function ChipPopover({ icon, label, active, width = 280, children, onClose }: {
     if (!open) return undefined;
     const out = (e: MouseEvent) => {
       const t = e.target as Node;
+      if (hold?.current) return;   // открыта модалка метки
       if (tagRef.current?.contains(t) || popRef.current?.contains(t)) return;
       // клики внутри модалки отмены не закрывают чип
       if ((t as HTMLElement).closest?.('[role="dialog"]')) return;
       close();
     };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !hold?.current) close(); };
     document.addEventListener('mousedown', out);
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('mousedown', out); document.removeEventListener('keydown', esc); };
@@ -146,45 +148,31 @@ function CancelDialog({ onClose, onConfirm }: { onClose: () => void; onConfirm: 
 
 // ---------- Метки «Содержание встречи» ----------
 export function LabelsChip({ value, onChange, onClose }: { value: string[]; onChange: (ids: string[]) => void; onClose?: () => void }) {
-  const labels = useLabels();
   const [q, setQ] = useState('');
+  const modal = useRef(false);
+  const setModal = React.useCallback((v: boolean) => { modal.current = v; }, []);
+  const labels = useLabels();
+  const selected = value.filter((id) => labels.some((l) => l.id === id));
   const query = q.trim().slice(0, LABEL_MAX);
-  const found = query ? labels.filter((l) => norm(l.name).includes(norm(query))) : labels;
-  const canCreate = !!query && !findByName(query);
-  const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
-  const created = () => notify.info({ title: 'Метка создана', type: 'success', icon: 'success' } as any);
-  const label = value.length ? value.map(labelName).join(', ') : 'Содержание встречи';
+  const label = selected.length ? selected.map(labelName).join(', ') : 'Содержание встречи';
   return (
-    <ChipPopover icon={<Checklist width={16} height={16} />} label={label} active={!!value.length} width={300} onClose={() => { setQ(''); onClose?.(); }}>
-        {() => (
-          <>
-            <div className="pa-pop-search" onKeyDown={(e) => {
-              if (e.key !== 'Enter' || !query) return;
-              e.preventDefault();
-              const l = createLabel(query);
-              if (!value.includes(l.id)) onChange([...value, l.id]);
-              if (canCreate) created();
-              setQ('');
-            }}>
-              <SearchInput searchValue={q} setSearchValue={(v: any) => setQ(String(v ?? ''))} placeholder="Найти или создать метку" />
-            </div>
-            <div className="pa-pop-list">
-              {canCreate && (
-                <button type="button" className="pa-opt pa-opt-create" onClick={() => { const l = createLabel(query); onChange([...value, l.id]); created(); setQ(''); }}>
-                  + Создать «{query}»
-                </button>
-              )}
-              {canCreate && found.length > 0 && <div className="pa-opt-sep" />}
-              {found.map((l) => (
-                <div key={l.id} className="pa-opt pa-opt-check">
-                  <Checkbox label={l.name} checked={value.includes(l.id)} onChange={() => toggle(l.id)} />
-                </div>
-              ))}
-              {!found.length && !canCreate && <div className="pa-opt-empty">Меток пока нет</div>}
-            </div>
-            <div className="pa-pop-note">Новая метка будет доступна во всех встречах</div>
-          </>
-        )}
-      </ChipPopover>
+    <ChipPopover icon={<Checklist width={16} height={16} />} label={label} active={!!selected.length} width={300} hold={modal} onClose={() => { setQ(''); onClose?.(); }}>
+      {() => (
+        <>
+          <div className="pa-pop-search" onKeyDown={(e) => {
+            if (e.key !== 'Enter' || !query) return;
+            e.preventDefault();
+            const isNew = !findByName(query);
+            const l = createLabel(query);
+            if (!selected.includes(l.id)) onChange([...selected, l.id]);
+            if (isNew) notify.info({ title: 'Метка создана', type: 'success', icon: 'success' } as any);
+            setQ('');
+          }}>
+            <SearchInput searchValue={q} setSearchValue={(v: any) => setQ(String(v ?? ''))} placeholder="Найти или создать метку" />
+          </div>
+          <LabelsList q={q} setQ={setQ} value={selected} onChange={onChange} onModal={setModal} />
+        </>
+      )}
+    </ChipPopover>
   );
 }

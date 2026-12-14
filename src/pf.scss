@@ -591,3 +591,34 @@ body { color: var(--c-dropDownColorTextDefault); }
   &::-webkit-scrollbar-thumb { background: var(--c-buttonColorBgGhostActive); border-radius: var(--n-buttonBorderRadius2x); } }
 // подсветка ответственного при наведении обнимает имя целиком
 .proto-card .pe-people-btn { max-width: calc(100% + var(--n-dropDownSpacing2x)); }   // поле -4 px с двух сторон иначе срезает 8 px ширины
+
+// v60: метки «Содержание встречи» — поле в карточке и список; цвета и отступы из токенов ДС
+.lbl-wrap { position: relative; min-width: 0; width: 100%; }
+.lbl-field { display: flex; flex-wrap: wrap; align-items: center; gap: var(--n-buttonSpacingX); min-height: 32px; padding: var(--n-buttonSpacingX) var(--n-buttonSpacing2x);
+  border: 1px solid transparent; border-radius: var(--n-buttonBorderRadius2x); cursor: text;
+  &:hover { background: var(--c-buttonColorBgGhostHover); }
+  &.is-open { border-color: var(--c-inputColorBorderPrimaryDefault); background: var(--c-inputColorBgDefault); }
+  &.is-static { cursor: default; &:hover { background: none; } } }
+.lbl-input { flex: 1 1 64px; min-width: 64px; height: 24px; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 14px; line-height: 20px; color: var(--c-inputColorTextPrimaryDefault); }
+.lbl-chip-x { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-left: var(--n-buttonSpacingX); padding: 0; border: 0; border-radius: var(--n-buttonSpacingX);
+  background: none; color: inherit; cursor: pointer; vertical-align: middle;
+  &:hover { background: var(--c-buttonColorBgGhostActive); }
+  &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); } }
+.lbl-pop { position: absolute; z-index: 20; top: calc(100% + var(--n-buttonSpacingX)); left: 0; right: 0; min-width: 280px; display: flex; flex-direction: column; gap: var(--n-buttonSpacingX); padding: var(--n-dropDownSpacing2x);
+  border: 1px solid var(--c-dropDownColorBorderDefault); border-radius: 12px; background: var(--c-inputColorBgDefault); box-shadow: 0 8px 24px rgba(15, 23, 42, .12);
+  font-size: 14px; line-height: 20px; }
+.lbl-row { justify-content: space-between; gap: var(--n-dropDownSpacing2x);
+  > :first-child { flex: 1 1 auto; min-width: 0; } }
+.lbl-base, .lbl-edit { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--n-buttonSpacingX); background: none;
+  color: var(--c-dropDownColorIconDefault);
+  svg path { fill: currentColor; }
+  &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); } }
+.lbl-edit { cursor: pointer; opacity: 0;
+  &:hover { background: var(--c-dropDownColorBgNeutralActive); color: var(--c-dropDownColorIconPrimaryDefault); }
+  &:focus-visible { opacity: 1; } }
+.lbl-row:hover .lbl-edit { opacity: 1; }
+.lbl-dialog { width: 360px; max-width: 100%; display: flex; flex-direction: column; gap: var(--n-buttonSpacing4x); color: var(--c-dropDownColorTextDefault); }
+.lbl-text { font-size: 14px; line-height: 20px; }
+.lbl-hint { display: flex; gap: var(--n-buttonSpacing2x); font-size: 12px; line-height: 16px; color: var(--c-chipsColorIconNeutralDefault); svg { flex: none; } }
+.lbl-error { font-size: 12px; line-height: 16px; color: var(--c-badgeColorTextNegative, #DC2626); }
+.lbl-foot { display: grid; grid-template-columns: 1fr 1fr; gap: var(--n-buttonSpacing4x); > * { justify-content: center; } }

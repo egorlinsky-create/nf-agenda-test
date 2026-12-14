@@ -4,6 +4,7 @@ import { IAgenda } from '@finance/personal-account/connectors/agenda/types';
 import { useStyles } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/AgendaItemDetails/AgendaItemDetails.styles';
 import cl from 'classnames';
 import { useLabels } from './meetingLabels';
+import { LabelsField } from './meetingLabelsUI';
 import type { PersonField } from './AgendaPeopleField';
 import {
   EditFieldDate,
@@ -466,15 +467,7 @@ export const AgendaItemDetails = ({
                 <span className={styles.title}>{t('Содержание встречи')}</span>
               </div>
               <div className={cl(styles.td, styles.tdField)}>
-                <EditFieldFinalSelect
-                  name="contentTypes"
-                  id={activityId}
-                  options={contentTypeOptions}
-                  value={contentTypes}
-                  multi
-                  isActions
-                  normalize={(value) => (Array.isArray(value) ? value : [])}
-                />
+                <LabelsField activityId={activityId} value={contentTypes} />
               </div>
 
               {isPresentationUrlVisible && (

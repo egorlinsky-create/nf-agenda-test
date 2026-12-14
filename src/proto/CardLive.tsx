@@ -520,7 +520,12 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
           <AgendaItemDetails
             key={`${scenario}-${role}`}
             activity={activity}
-            updateField={() => undefined}
+            updateField={(name: string, _id: string, value: unknown) => {
+              if (name !== 'contentTypes') return;   // остальные поля карточка сохраняет своими обработчиками
+              const contentTypes = value as string[];
+              setPicked((p: any) => (p ? { ...p, contentTypes } : p));
+              emitEdit(task.id, { contentTypes });
+            }}
             checklistActions={actions}
             isEditable={role === 'fd'}
             showCustomer={role === 'fd'}
