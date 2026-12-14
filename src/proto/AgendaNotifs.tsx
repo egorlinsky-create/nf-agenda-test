@@ -20,11 +20,11 @@ export const makeAgendaNotifs = (acts: any[]): Item[] => {
   const byId = (id: number) => acts.find((a) => a.common.id === id);
   const t = (id: number) => `«${byId(id)?.common.title ?? ''}»`;
   return [
-    { uuid: 'n1', createdAt: '2026-11-05T10:30:00', title: 'Скоро встреча', template: 'Через 30 минут начнётся встреча {{task}}, {{time}}', values: { task: t(1038), time: '05.11, 11:00–12:30' }, activity: { id: 1038, type: 'meeting' } },
-    { uuid: 'n2', createdAt: '2026-11-05T10:00:00', title: 'Срок задачи завтра', template: 'Завтра срок задачи {{task}} — {{due}}', values: { task: t(1042), due: '06.11.2026' }, activity: { id: 1042, type: 'task' } },
-    { uuid: 'n3', createdAt: '2026-11-02T15:10:00', read: true, title: 'Вас добавили во встречу', template: 'Вы участник встречи {{task}}, {{time}}', values: { task: t(1038), time: '05.11, 11:00–12:30' }, activity: { id: 1038, type: 'meeting' }, initiator: { name: 'Елена', surname: 'Быкова' } },
-    { uuid: 'n4', createdAt: '2026-11-02T12:00:00', read: true, title: 'Вас добавили в задачу', template: 'Вы участник задачи {{task}}, срок {{due}}', values: { task: t(1006), due: '12.11.2026' }, activity: { id: 1006, type: 'task' }, initiator: { name: 'Мария', surname: 'Иванова' } },
-    { uuid: 'n5', createdAt: '2026-10-29T10:00:00', read: true, title: 'Задача просрочена', template: 'Срок задачи {{task}} прошёл {{due}}. Посмотрите, что осталось сделать', values: { task: t(1031), due: '28.10.2026' }, activity: { id: 1031, type: 'task' } },
+    { uuid: 'n1', createdAt: '2026-12-10T10:30:00', title: 'Скоро встреча', template: 'Через 30 минут начнётся встреча {{task}}, {{time}}', values: { task: t(1038), time: '10.12, 11:00–12:30' }, activity: { id: 1038, type: 'meeting' } },
+    { uuid: 'n2', createdAt: '2026-12-10T10:00:00', title: 'Срок задачи завтра', template: 'Завтра срок задачи {{task}} — {{due}}', values: { task: t(1042), due: '11.12.2026' }, activity: { id: 1042, type: 'task' } },
+    { uuid: 'n3', createdAt: '2026-12-07T15:10:00', read: true, title: 'Вас добавили во встречу', template: 'Вы участник встречи {{task}}, {{time}}', values: { task: t(1038), time: '10.12, 11:00–12:30' }, activity: { id: 1038, type: 'meeting' }, initiator: { name: 'Елена', surname: 'Быкова' } },
+    { uuid: 'n4', createdAt: '2026-12-07T12:00:00', read: true, title: 'Вас добавили в задачу', template: 'Вы участник задачи {{task}}, срок {{due}}', values: { task: t(1006), due: '17.12.2026' }, activity: { id: 1006, type: 'task' }, initiator: { name: 'Мария', surname: 'Иванова' } },
+    { uuid: 'n5', createdAt: '2026-12-03T10:00:00', read: true, title: 'Задача просрочена', template: 'Срок задачи {{task}} прошёл {{due}}. Посмотрите, что осталось сделать', values: { task: t(1031), due: '02.12.2026' }, activity: { id: 1031, type: 'task' } },
   ];
 };
 

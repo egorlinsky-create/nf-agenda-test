@@ -30,7 +30,7 @@ const effMode = (tab: Tab, m: Mode): Mode => (tab === 'plan'
   : (m === 'soon' ? 'month' : m === 'day' ? 'week' : m));
 
 // Демо-«сегодня»: данные прототипа — ноябрь 2026
-export const TODAY = new Date(2026, 10, 10);
+export const TODAY = new Date(2026, 11, 14);
 const SOON_MIN = 5;
 const SOON_MAX_DAYS = 30;
 
@@ -288,8 +288,8 @@ const MiniLine = ({ labels, values, label }: { labels: string[]; values: number[
 
 type Tally = { done: number; overdue: number; left: number; postponed: number; held: number; planned: number; cancelled: number };
 const ZERO: Tally = { done: 0, overdue: 0, left: 0, postponed: 0, held: 0, planned: 0, cancelled: 0 };
-const REAL_FROM = new Date(2026, 9, 1);
-const REAL_TO = new Date(2026, 10, 30);
+const REAL_FROM = new Date(2026, 10, 5);
+const REAL_TO = new Date(2027, 0, 4);
 // Демо: в октябре–ноябре 2026 — настоящие записи прототипа; вне них — ровный синтетический фон
 const rnd = (d: Date, k: number) => { const x = Math.sin((+startOfDay(d) / 864e5) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
 const synthDay = (d: Date): Tally => {

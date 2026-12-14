@@ -38,7 +38,7 @@ const iso = (d: string) => `${d}T00:00:00`;
 const ALL_METHODS = { 'agenda/activities/update': {}, 'agenda/activities/delete': {}, 'agenda/activities/duplicate': {} };
 
 const base = (id: number, type: 'task' | 'meeting', status: string, title: string, x: any) => ({
-  common: { id, type, status, workType: 'client', title, customerId: 1, createdBy: U.c, createdAt: iso('2026-10-12'), visibleFields: { checklist: !!x.cl }, decisions: [] },
+  common: { id, type, status, workType: 'client', title, customerId: 1, createdBy: U.c, createdAt: iso('2026-11-16'), visibleFields: { checklist: !!x.cl }, decisions: [] },
   task: type === 'task' ? { responsible: x.owner, plannedDueDate: x.date } : null,
   meeting: type === 'meeting' ? { participants: x.people, meetingStartAt: x.start, meetingEndAt: x.end, contentTypes: x.contents } : null,
   indicators: { displayDate: x.start ?? x.date, displayDateEnd: x.end ?? null, displayDateType: x.dtype ?? 'planned', isOverdue: !!x.overdue, overdueDays: x.overdue ?? 0, daysLeft: x.left ?? null, dateChangesCount: 0, checklist: x.cl, comments: x.unread ? { count: x.unread, unreadCount: x.unread } : null },
@@ -48,16 +48,16 @@ const base = (id: number, type: 'task' | 'meeting', status: string, title: strin
 });
 
 const ACT: any[] = [
-  base(1042, 'task', 'in_progress', 'Подготовить сверку дебиторской задолженности за сентябрь', { owner: U.me, date: '2026-11-06', left: 4, cl: { completed: 2, total: 5 }, unread: 2 }),
-  base(1038, 'meeting', 'planned', 'Презентация отчётности за III квартал', { people: [U.a, U.b, U.me], start: '2026-11-05T11:00:00', end: '2026-11-05T12:30:00', contents: ['reportPresentation', 'resultsReport'], left: 3 }),
-  base(1031, 'task', 'planned', 'Согласовать лимиты по расходам на маркетинг', { owner: U.me, date: '2026-10-28', overdue: 5, cl: { completed: 0, total: 3 }, unread: 5 }),
-  base(1027, 'meeting', 'completed', 'Разбор управленческих решений по закупкам', { people: [U.c], start: '2026-10-15T15:00:00', end: '2026-10-15T16:00:00', contents: ['resultsReport'], dtype: 'actual' }),
-  base(1019, 'task', 'completed', 'Обновить справочник статей движения денег', { owner: U.d, date: '2026-10-10', dtype: 'actual', cl: { completed: 4, total: 4 } }),
-  base(1011, 'task', 'cancelled', 'Подключить банк-клиент второго юрлица', { owner: U.a, date: '2026-10-05' }),
-  base(1006, 'task', 'planned', 'Подготовить предложения по оптимизации налогов', { owner: U.b, date: '2026-11-12', left: 10 }),
+  base(1042, 'task', 'in_progress', 'Подготовить сверку дебиторской задолженности за сентябрь', { owner: U.me, date: '2026-12-11', left: 4, cl: { completed: 2, total: 5 }, unread: 2 }),
+  base(1038, 'meeting', 'planned', 'Презентация отчётности за III квартал', { people: [U.a, U.b, U.me], start: '2026-12-10T11:00:00', end: '2026-12-10T12:30:00', contents: ['reportPresentation', 'resultsReport'], left: 3 }),
+  base(1031, 'task', 'planned', 'Согласовать лимиты по расходам на маркетинг', { owner: U.me, date: '2026-12-02', overdue: 5, cl: { completed: 0, total: 3 }, unread: 5 }),
+  base(1027, 'meeting', 'completed', 'Разбор управленческих решений по закупкам', { people: [U.c], start: '2026-11-19T15:00:00', end: '2026-11-19T16:00:00', contents: ['resultsReport'], dtype: 'actual' }),
+  base(1019, 'task', 'completed', 'Обновить справочник статей движения денег', { owner: U.d, date: '2026-11-14', dtype: 'actual', cl: { completed: 4, total: 4 } }),
+  base(1011, 'task', 'cancelled', 'Подключить банк-клиент второго юрлица', { owner: U.a, date: '2026-11-09' }),
+  base(1006, 'task', 'planned', 'Подготовить предложения по оптимизации налогов', { owner: U.b, date: '2026-12-17', left: 10 }),
 ];
 const count = (f: (a: any) => boolean) => ACT.filter(f).length;
-const range = { startDate: new Date(2026, 10, 2), endDate: new Date(2026, 10, 2) };
+const range = { startDate: new Date(2026, 11, 7), endDate: new Date(2026, 11, 7) };
 const noop = () => undefined;
 
 // ---------- Фильтрация ----------
@@ -235,7 +235,7 @@ const checklist = {
 /** Колокольчик напоминания справа от даты: включено — Primary, выключено — серый. Время — в подсказке (InfoTooltip). */
 const DateBell = ({ on, client }: { on: boolean; client?: boolean }) => (
   <InfoTooltip
-    info={on ? (client ? 'Напоминание придёт 05.11.2026 в 10:00' : 'Напоминание клиенту: 05.11.2026 в 10:00') : 'Напоминание выключено'}
+    info={on ? (client ? 'Напоминание придёт 10.12.2026 в 10:00' : 'Напоминание клиенту: 10.12.2026 в 10:00') : 'Напоминание выключено'}
     content={(
       <span className={on ? 'proto-bell proto-bell-on' : 'proto-bell proto-bell-off'} role={client ? undefined : 'button'} aria-label="Напоминание клиенту" data-proto="date-bell">
         <Bell width={20} height={20} color={on ? '#4B50D8' : '#94A3B8'} />
@@ -256,11 +256,11 @@ const ProtoToggle = ({ on, label }: { on: boolean; label: string }) => (
 type ReminderState = 'filled' | 'off' | 'past' | 'empty' | 'late' | 'error';
 const RS: Record<ReminderState, { on: boolean; date: string; time: string; dateErr?: string; timeErr?: string; dateNote?: string; saveOff?: boolean }> = {
   off: { on: false, date: '', time: '', saveOff: true },
-  filled: { on: true, date: '06.11.2026', time: '10:00' },
-  past: { on: true, date: '28.10.2026', time: '10:00', dateErr: 'Дата уже прошла', saveOff: true },
+  filled: { on: true, date: '11.12.2026', time: '10:00' },
+  past: { on: true, date: '02.12.2026', time: '10:00', dateErr: 'Дата уже прошла', saveOff: true },
   empty: { on: true, date: '', time: '', dateErr: 'Укажите дату', timeErr: 'Укажите время' },
-  late: { on: true, date: '08.11.2026', time: '10:00', dateNote: 'Позже срока выполнения 06.11.2026' },
-  error: { on: true, date: '05.11.2026', time: '10:00' },
+  late: { on: true, date: '13.12.2026', time: '10:00', dateNote: 'Позже срока выполнения 11.12.2026' },
+  error: { on: true, date: '10.12.2026', time: '10:00' },
 };
 const ReminderPopover = ({ state = 'filled' }: { state?: ReminderState }) => {
   const c = RS[state];
@@ -316,7 +316,7 @@ const CardScene = ({ scene }: { scene: string }) => {
       borderBottom
       className="dualPanel proto-dialog"
       title={(
-        <AgendaItemTitle id={String(a.common.id)} type={a.common.type} status={a.common.status} createdByName="Быкова Елена" createdAt="2026-10-12" methods={ALL_METHODS as any} />
+        <AgendaItemTitle id={String(a.common.id)} type={a.common.type} status={a.common.status} createdByName="Быкова Елена" createdAt="2026-11-16" methods={ALL_METHODS as any} />
       )}
       rightPanel={{ component: <div className="proto-comments">Комментарии</div>, visibleTablet: false }}
     >
@@ -335,8 +335,8 @@ const NotifScene = () => (
         count: 2, unreadCount: 1,
         entities: [
           {
-            uuid: 'n1', createdAt: '2026-11-05T10:00:00', title: 'Напоминание о задаче',
-            message: { preview: '', template: 'Срок задачи {{task}} — 06.11.2026. Ответственный: {{owner}}' },
+            uuid: 'n1', createdAt: '2026-12-10T10:00:00', title: 'Напоминание о задаче',
+            message: { preview: '', template: 'Срок задачи {{task}} — 11.12.2026. Ответственный: {{owner}}' },
             values: [
               { key: 'task', needsHighlight: true, isClickable: true, type: 'text', value: '«Подготовить сверку дебиторской задолженности за сентябрь»' },
               { key: 'owner', needsHighlight: false, type: 'text', value: 'Алексей Клиентов' },
@@ -345,8 +345,8 @@ const NotifScene = () => (
             mainAction: { type: 'open_agenda_activity', id: 1042 },
           },
           {
-            uuid: 'n2', createdAt: '2026-10-27T10:00:00', readAt: '2026-10-27T10:05:00', title: 'Напоминание о задаче',
-            message: { preview: '', template: 'Срок задачи {{task}} — 28.10.2026' },
+            uuid: 'n2', createdAt: '2026-12-01T10:00:00', readAt: '2026-12-01T10:05:00', title: 'Напоминание о задаче',
+            message: { preview: '', template: 'Срок задачи {{task}} — 02.12.2026' },
             values: [{ key: 'task', needsHighlight: true, isClickable: true, type: 'text', value: '«Согласовать лимиты по расходам на маркетинг»' }],
             initiator: { id: 2, name: 'Дмитрий', surname: 'Орлов', avatar: null },
             mainAction: { type: 'open_agenda_activity', id: 1031 },

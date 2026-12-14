@@ -55,15 +55,15 @@ type Scenario = 'off' | 'scheduled' | 'sent' | 'overdue';
 type Role = 'fd' | 'client';
 
 const TASKS = {
-  normal: { id: 1042, title: 'Подготовить сверку дебиторской задолженности за сентябрь', due: '06.11.2026' },
-  overdue: { id: 1031, title: 'Согласовать лимиты по расходам на маркетинг', due: '28.10.2026' },
+  normal: { id: 1042, title: 'Подготовить сверку дебиторской задолженности за сентябрь', due: '11.12.2026' },
+  overdue: { id: 1031, title: 'Согласовать лимиты по расходам на маркетинг', due: '02.12.2026' },
 };
 // «Сейчас» для каждого сценария — время в прототипе управляемое, чтобы было что проверять
 const PRESETS: Record<Scenario, { task: keyof typeof TASKS; now: string; reminder: Reminder; label: string }> = {
-  off: { task: 'normal', now: '03.11.2026 11:00', reminder: { status: 'off', date: '', time: '' }, label: 'Не задано' },
-  scheduled: { task: 'normal', now: '03.11.2026 11:00', reminder: { status: 'scheduled', date: '05.11.2026', time: '10:00' }, label: 'Задано' },
-  sent: { task: 'normal', now: '05.11.2026 14:00', reminder: { status: 'sent', date: '05.11.2026', time: '10:00', sentAt: '05.11.2026 в 10:00' }, label: 'Отправлено' },
-  overdue: { task: 'overdue', now: '03.11.2026 11:00', reminder: { status: 'sent', date: '27.10.2026', time: '10:00', sentAt: '27.10.2026 в 10:00' }, label: 'Задача просрочена' },
+  off: { task: 'normal', now: '08.12.2026 11:00', reminder: { status: 'off', date: '', time: '' }, label: 'Не задано' },
+  scheduled: { task: 'normal', now: '08.12.2026 11:00', reminder: { status: 'scheduled', date: '10.12.2026', time: '10:00' }, label: 'Задано' },
+  sent: { task: 'normal', now: '10.12.2026 14:00', reminder: { status: 'sent', date: '10.12.2026', time: '10:00', sentAt: '10.12.2026 в 10:00' }, label: 'Отправлено' },
+  overdue: { task: 'overdue', now: '08.12.2026 11:00', reminder: { status: 'sent', date: '01.12.2026', time: '10:00', sentAt: '01.12.2026 в 10:00' }, label: 'Задача просрочена' },
 };
 const toDate = (s: string) => { const [d, t] = s.split(' '); return parse(d, t) as Date; };
 
@@ -77,9 +77,9 @@ const INITIAL_CHECKLIST = [
 
 const author = (u: typeof U.a, id: number) => ({ id, name: u.name, surname: u.surname, avatar: '', contract: { isActive: true }, daysOff: [] });
 const INITIAL_COMMENTS = [
-  { id: 1, author: author(U.c, 3), body: '<p>Алексей, добрый день! Выгрузите, пожалуйста, ОСВ по 62 счёту за сентябрь — начну сверку.</p>', created_at: '2026-11-02T10:12:00', entity: { id: 1042, type: 'agenda/activity' } },
-  { id: 2, author: author(U.me, 5), body: '<p>Выгрузил, приложил в задачу. По двум покупателям жду акты сверки до среды.</p>', created_at: '2026-11-02T15:40:00', entity: { id: 1042, type: 'agenda/activity' } },
-  { id: 3, author: author(U.c, 3), body: '<p>Спасибо! Поставлю напоминание на 5 ноября, чтобы не потерять акты.</p>', created_at: '2026-11-03T09:05:00', entity: { id: 1042, type: 'agenda/activity' } },
+  { id: 1, author: author(U.c, 3), body: '<p>Алексей, добрый день! Выгрузите, пожалуйста, ОСВ по 62 счёту за сентябрь — начну сверку.</p>', created_at: '2026-12-07T10:12:00', entity: { id: 1042, type: 'agenda/activity' } },
+  { id: 2, author: author(U.me, 5), body: '<p>Выгрузил, приложил в задачу. По двум покупателям жду акты сверки до среды.</p>', created_at: '2026-12-07T15:40:00', entity: { id: 1042, type: 'agenda/activity' } },
+  { id: 3, author: author(U.c, 3), body: '<p>Спасибо! Поставлю напоминание на 10 декабря, чтобы не потерять акты.</p>', created_at: '2026-12-08T09:05:00', entity: { id: 1042, type: 'agenda/activity' } },
 ];
 
 // ---------- колокольчик + форма напоминания ----------
@@ -445,7 +445,7 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
   const checklist = { completedCount: items.filter((i) => i.isCompleted).length, totalCount: items.length, items: items.map((i, k) => ({ ...i, activityId: task.id, position: k + 1 })) };
   const isMeeting = picked?.type === 'meeting';
   const activity: any = {
-    common: { id: task.id, type: isMeeting ? 'meeting' : 'task', status: statusOv ?? picked?.status ?? (overdue ? 'planned' : 'in_progress'), workType: 'client', title: task.title, customerId: 1, customer: { id: 1, name: 'ООО «Ромашка»' }, createdBy: U.c, createdAt: '2026-10-12T00:00:00', visibleFields: { checklist: true }, decisions: [] },
+    common: { id: task.id, type: isMeeting ? 'meeting' : 'task', status: statusOv ?? picked?.status ?? (overdue ? 'planned' : 'in_progress'), workType: 'client', title: task.title, customerId: 1, customer: { id: 1, name: 'ООО «Ромашка»' }, createdBy: U.c, createdAt: '2026-11-16T00:00:00', visibleFields: { checklist: true }, decisions: [] },
     task: isMeeting ? null : { responsible: picked?.responsible ?? U.me, participants: picked?.participants?.length ? picked.participants : [U.a, U.b], plannedDueDate: (() => { const d = parse(task.due) as Date; return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; })() },
     meeting: isMeeting ? { participants: picked?.participants ?? [], meetingStartAt: picked?.start?.replace('T', ' '), meetingEndAt: picked?.end?.replace('T', ' '), contentTypes: picked?.contentTypes ?? [] } : null,
     indicators: { displayDate: null, displayDateEnd: null, displayDateType: 'planned', isOverdue: overdue && (statusOv ?? picked?.status) !== 'postponed', overdueDays, daysLeft: overdue ? null : 3, dateChangesCount: 0, checklist: { completed: checklist.completedCount, total: checklist.totalCount }, comments: null },
@@ -513,7 +513,7 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
           className={cl(dialogStyles.commonDialog, 'dualPanel')}
           resize={{ name: 'agendaCardProto', maxWidth: 1800, minWidth: 992 }}
           onClose={() => setOpen(false)}
-          title={<AgendaItemTitleProto id={record ? showId(record) : String(task.id)} type={isMeeting ? 'meeting' : 'task'} status={activity.common.status} createdByName="Быкова Елена" createdAt="2026-10-12" methods={ALL_METHODS as any}
+          title={<AgendaItemTitleProto id={record ? showId(record) : String(task.id)} type={isMeeting ? 'meeting' : 'task'} status={activity.common.status} createdByName="Быкова Елена" createdAt="2026-11-16" methods={ALL_METHODS as any}
             onStatusChange={(v: string) => { setStatusOv(v); emitEdit(task.id, { status: v }); }} />}
           rightPanel={{ component: <LiveComments />, visibleTablet: false }}
         >

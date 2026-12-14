@@ -30,7 +30,7 @@ const U = { a: person('1', 'Мария', 'Иванова'), b: person('2', 'Дм
 const iso = (d: string) => `${d}T00:00:00`;
 
 const base = (id: number, type: 'task' | 'meeting', status: string, title: string, extra: any) => ({
-  common: { id, type, status, workType: 'nf', title, customerId: 1, createdBy: U.c, createdAt: iso('2026-10-12'), ...extra.common },
+  common: { id, type, status, workType: 'nf', title, customerId: 1, createdBy: U.c, createdAt: iso('2026-11-16'), ...extra.common },
   task: type === 'task' ? { responsible: extra.owner, plannedDueDate: extra.date, ...extra.task } : null,
   meeting: type === 'meeting' ? { participants: extra.people, meetingStartAt: extra.start, meetingEndAt: extra.end, contentTypes: extra.contents, ...extra.meeting } : null,
   indicators: { displayDate: extra.start ?? extra.date, displayDateEnd: extra.end ?? null, displayDateType: extra.dtype ?? 'planned', isOverdue: !!extra.overdue, overdueDays: extra.overdue ?? 0, daysLeft: extra.left ?? null, dateChangesCount: 0, checklist: extra.cl, comments: extra.unread ? { count: extra.unread, unreadCount: extra.unread } : null },
@@ -39,18 +39,18 @@ const base = (id: number, type: 'task' | 'meeting', status: string, title: strin
 });
 
 const ACTIVITIES: any[] = [
-  base(1042, 'task', 'in_progress', 'Подготовить сверку дебиторской задолженности за сентябрь', { owner: U.a, date: '2026-10-28', left: 3, cl: { completed: 2, total: 5 }, unread: 2, isNew: true }),
-  base(1038, 'meeting', 'planned', 'Презентация отчётности за III квартал', { people: [U.a, U.b, U.c, U.d], start: '2026-10-29T11:00:00', end: '2026-10-29T12:30:00', contents: ['reportPresentation', 'resultsReport'], left: 4 }),
-  base(1031, 'task', 'planned', 'Согласовать лимиты по расходам на маркетинг', { owner: U.b, date: '2026-10-20', overdue: 8, cl: { completed: 0, total: 3 }, unread: 5 }),
-  base(1027, 'meeting', 'completed', 'Разбор управленческих решений по закупкам', { people: [U.c], start: '2026-10-15T15:00:00', end: '2026-10-15T16:00:00', contents: ['resultsReport'], dtype: 'actual' }),
-  base(1019, 'task', 'completed', 'Обновить справочник статей движения денег', { owner: U.d, date: '2026-10-10', dtype: 'actual', cl: { completed: 4, total: 4 } }),
-  base(1011, 'task', 'cancelled', 'Подключить банк-клиент второго юрлица', { owner: U.a, date: '2026-10-05' }),
-  base(1006, 'task', 'draft', 'Подготовить предложения по оптимизации налогов', { owner: U.b, date: '2026-11-02', left: 5 }),
+  base(1042, 'task', 'in_progress', 'Подготовить сверку дебиторской задолженности за сентябрь', { owner: U.a, date: '2026-12-02', left: 3, cl: { completed: 2, total: 5 }, unread: 2, isNew: true }),
+  base(1038, 'meeting', 'planned', 'Презентация отчётности за III квартал', { people: [U.a, U.b, U.c, U.d], start: '2026-12-03T11:00:00', end: '2026-12-03T12:30:00', contents: ['reportPresentation', 'resultsReport'], left: 4 }),
+  base(1031, 'task', 'planned', 'Согласовать лимиты по расходам на маркетинг', { owner: U.b, date: '2026-11-24', overdue: 8, cl: { completed: 0, total: 3 }, unread: 5 }),
+  base(1027, 'meeting', 'completed', 'Разбор управленческих решений по закупкам', { people: [U.c], start: '2026-11-19T15:00:00', end: '2026-11-19T16:00:00', contents: ['resultsReport'], dtype: 'actual' }),
+  base(1019, 'task', 'completed', 'Обновить справочник статей движения денег', { owner: U.d, date: '2026-11-14', dtype: 'actual', cl: { completed: 4, total: 4 } }),
+  base(1011, 'task', 'cancelled', 'Подключить банк-клиент второго юрлица', { owner: U.a, date: '2026-11-09' }),
+  base(1006, 'task', 'draft', 'Подготовить предложения по оптимизации налогов', { owner: U.b, date: '2026-12-07', left: 5 }),
 ];
 
 const params = new URLSearchParams(location.search);
 const scene = params.get('scene') ?? (import.meta.env.VITE_SCENE || 'list');
-const range = { startDate: new Date(2026, 9, 28), endDate: new Date(2026, 9, 28) };
+const range = { startDate: new Date(2026, 11, 2), endDate: new Date(2026, 11, 2) };
 
 // Сортировка и фильтры в продукте — OrdersConnector/FiltersConnector (redux); здесь кнопки из того же toolkit
 const sort = <Orders options={[{ text: 'По возрастанию', onClick: () => undefined }, { text: 'По убыванию', onClick: () => undefined }] as any} />;

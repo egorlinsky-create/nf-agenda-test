@@ -51,7 +51,7 @@ const DUE_LABEL: Record<Due, string> = { any: 'Любой срок', today: 'С�
 const KIND_LABEL: Record<Tab, string> = { all: 'Все', task: 'Задачи', meeting: 'Встречи' };
 const KIND_CHIP: Record<Tab, string> = { all: 'Все', task: 'Задача', meeting: 'Встреча' };
 // «сегодня» демо-данных (как в makeDemo): пресеты срока считаются от неё
-export const DEMO_TODAY = new Date(2026, 10, 10);
+export const DEMO_TODAY = new Date(2026, 11, 14);
 setEditToday(DEMO_TODAY);
 const isoToDate = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
 const dmy = (iso: string) => iso.split('-').reverse().join('.');
@@ -354,7 +354,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const [sort, setSort] = useState<Sort>(readSort);
   useEffect(() => { try { localStorage.setItem(SORT_KEY, sort); } catch { /* без сохранения */ } }, [sort]);
   // Период: по умолчанию текущая неделя (Г3), выбор запоминается
-  const PERIOD_KEY = 'nf-proto-period';
+  const PERIOD_KEY = 'nf-proto-period-1412';
   const [period, setPeriod] = useState<Period>(() => { try { const v = JSON.parse(localStorage.getItem(PERIOD_KEY) ?? 'null'); if (v && v.kind) return v as Period; } catch (e) { /* нет доступа */ } return PERIOD0; });
   useEffect(() => { try { localStorage.setItem(PERIOD_KEY, JSON.stringify(period)); } catch (e) { /* без сохранения */ } }, [period]);
   const [showCarry, setShowCarry] = useState(true);   // Г4: просроченные открытые из прошлых периодов
@@ -1057,12 +1057,12 @@ export const makeDemo = (seed: any[]) => {
     const part = [users[(i * 3 + 1) % users.length], users[(i * 11 + 2) % users.length]];
     const left = (i % 9) - 3;
     const overdue = left < 0 && statuses[i % 8] !== 'completed' ? -left : 0;
-    const day = String(1 + (i % 27)).padStart(2, '0');
+    const day = new Date(2026, 11, 6 + (i % 27)).toLocaleDateString('sv');
     return {
-      common: { id: 900 + i, type: isMeeting ? 'meeting' : 'task', status: statuses[i % 8], workType: 'client', title: CHILD_TITLE[900 + i] ?? titles[i % titles.length], parentId: PARENT_OF[900 + i], customerId: 1, createdBy: users[3], createdAt: '2026-10-12T00:00:00', decisions: [] },
-      task: isMeeting ? null : { responsible: owner, plannedDueDate: `2026-11-${day}`, participants: i % 2 ? part : [] },
-      meeting: isMeeting ? { participants: [owner, ...part], meetingStartAt: `2026-11-${day}T11:00:00`, meetingEndAt: `2026-11-${day}T12:00:00`, contentTypes: [['reportPresentation'], ['resultsReport'], ['label:Квартальный обзор'], [], ['resultsReport', 'label:Бюджетирование'], ['reportPresentation', 'label:Квартальный обзор']][i % 6] } : null,
-      indicators: { displayDate: isMeeting ? `2026-11-${day}T11:00:00` : `2026-11-${day}`, displayDateType: 'planned', isOverdue: !!overdue, overdueDays: overdue, daysLeft: overdue ? null : Math.abs(left) * 4, dateChangesCount: 0, checklist: null, comments: null },
+      common: { id: 900 + i, type: isMeeting ? 'meeting' : 'task', status: statuses[i % 8], workType: 'client', title: CHILD_TITLE[900 + i] ?? titles[i % titles.length], parentId: PARENT_OF[900 + i], customerId: 1, createdBy: users[3], createdAt: '2026-11-16T00:00:00', decisions: [] },
+      task: isMeeting ? null : { responsible: owner, plannedDueDate: `${day}`, participants: i % 2 ? part : [] },
+      meeting: isMeeting ? { participants: [owner, ...part], meetingStartAt: `${day}T11:00:00`, meetingEndAt: `${day}T12:00:00`, contentTypes: [['reportPresentation'], ['resultsReport'], ['label:Квартальный обзор'], [], ['resultsReport', 'label:Бюджетирование'], ['reportPresentation', 'label:Квартальный обзор']][i % 6] } : null,
+      indicators: { displayDate: isMeeting ? `${day}T11:00:00` : `${day}`, displayDateType: 'planned', isOverdue: !!overdue, overdueDays: overdue, daysLeft: overdue ? null : Math.abs(left) * 4, dateChangesCount: 0, checklist: null, comments: null },
       isNew: false, methods: {},
     };
   });
@@ -1104,7 +1104,7 @@ export const makeDemo = (seed: any[]) => {
   if (meetings.length) rows.filter((a) => a.common.type === 'task').forEach((a, j) => { if (j % 3 !== 2) link(Number(a.common.id), meetings[j % meetings.length]); });
   // v52: черновики без даты — при сортировке они всегда в конце под «Без даты: N»
   const drafts = ['Проверить договор аренды', 'Подготовить вопросы по кредитной линии'].map((title, i) => ({
-    common: { id: 936 + i, type: 'task', status: 'draft', workType: 'client', title, customerId: 1, createdBy: users[3], createdAt: '2026-10-12T00:00:00', decisions: [], links: [] as number[] },
+    common: { id: 936 + i, type: 'task', status: 'draft', workType: 'client', title, customerId: 1, createdBy: users[3], createdAt: '2026-11-16T00:00:00', decisions: [], links: [] as number[] },
     task: { responsible: users[i + 1], plannedDueDate: null, participants: [] }, meeting: null,
     indicators: { displayDate: null, displayDateType: 'planned', isOverdue: false, overdueDays: 0, daysLeft: null, dateChangesCount: 0, checklist: null, comments: null },
     isNew: false, methods: {},

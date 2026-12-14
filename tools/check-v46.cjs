@@ -28,13 +28,13 @@ const scan = eval(grab('scan')); const hoverCheck = eval(grab('hoverCheck'));
   await p.locator('.pf-period-btn').click(); await p.waitForTimeout(500);
   add(await p.evaluate(scan, 'выпадашка периода'));
   const pres = await p.$$eval('.pf-pp', (l) => l.map((e) => e.innerText.replace(/\n/g, ' | ')));
-  expect(pres.some((x) => /^Сегодня \| 10\.11\.2026/.test(x)) && pres.some((x) => /^Текущая неделя \| 09\.11–15\.11\.2026/.test(x)), `Р2 пресеты: ${pres.join('; ')}`);
+  expect(pres.some((x) => /^Сегодня \| 14\.12\.2026/.test(x)) && pres.some((x) => /^Текущая неделя \| 14\.12–20\.12\.2026/.test(x)), `Р2 пресеты: ${pres.join('; ')}`);
   const fonts = await p.$$eval('.pf-period-pop *', (l) => [...new Set(l.filter((e) => e.children.length === 0 && e.textContent.trim()).map((e) => `${getComputedStyle(e).fontSize}/${getComputedStyle(e).lineHeight}/${getComputedStyle(e).fontWeight}`))]);
   ok.push(`шрифты выпадашки: ${fonts.join(', ')}`);
   await p.locator('.pf-pp').filter({ hasText: 'Текущий месяц' }).click(); await p.waitForTimeout(300);
-  expect(await p.locator('.pf-period-pop').count() === 1 && (await p.locator('.pf-period-range').innerText()).includes('9–15'), 'Р2 пресет без «Применить» список не меняет');
+  expect(await p.locator('.pf-period-pop').count() === 1 && (await p.locator('.pf-period-range').innerText()).includes('14–20'), 'Р2 пресет без «Применить» список не меняет');
   await p.getByRole('button', { name: 'Применить' }).click(); await p.waitForTimeout(400);
-  expect(await p.locator('.pf-period-pop').count() === 0 && /Ноябрь 2026/.test(await p.locator('.pf-period-range').innerText()), 'Р2 «Применить» меняет период и закрывает');
+  expect(await p.locator('.pf-period-pop').count() === 0 && /Декабрь 2026/.test(await p.locator('.pf-period-range').innerText()), 'Р2 «Применить» меняет период и закрывает');
   // Р3: маска
   await p.locator('.pf-period-btn').click(); await p.waitForTimeout(400);
   const inp = p.locator('.pf-period-pop input').first(); await inp.click(); await inp.press('Control+a'); await inp.press('Backspace');

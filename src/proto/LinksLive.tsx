@@ -18,12 +18,12 @@ const UR1 = 'Пересмотреть условия работы с поста�
 const UR2 = 'Лимитирование МЗ для выполнения плана по выручке';
 
 const ACTS: Act[] = [
-  { id: 1201, type: 'meeting', status: 'planned', title: 'Обсуждение результатов месяца', date: '12.11.2026', time: '11:00–12:00', who: P('Мария', 'Иванова'), decision: UR1 },
-  { id: 1202, type: 'task', status: 'in_progress', title: 'Подготовить финансовую модель с несколькими сценариями изменения закупочных цен и отсрочек платежей', date: '15.11.2026', who: P('Дмитрий', 'Орлов'), decision: UR1 },
-  { id: 1203, type: 'meeting', status: 'planned', title: 'Встреча с руководителями отделов закупок и продаж для согласования плана оптимизации затрат', date: '18.11.2026', time: '15:00–16:30', who: P('Елена', 'Быкова'), decision: UR1 },
-  { id: 1204, type: 'task', status: 'in_progress', title: 'Собрать условия текущих договоров с поставщиками', date: '31.10.2026', overdueDays: 3, who: P('Алексей', 'Клиентов'), decision: UR1 },
-  { id: 1205, type: 'task', status: 'completed', title: 'Сверить закупочные цены с рынком', date: '20.10.2026', who: P('Мария', 'Иванова'), decision: UR2 },
-  { id: 1206, type: 'meeting', status: 'completed', title: 'Стартовая встреча по закупкам', date: '10.10.2026', time: '10:00–11:00', who: P('Елена', 'Быкова'), decision: UR2 },
+  { id: 1201, type: 'meeting', status: 'planned', title: 'Обсуждение результатов месяца', date: '17.12.2026', time: '11:00–12:00', who: P('Мария', 'Иванова'), decision: UR1 },
+  { id: 1202, type: 'task', status: 'in_progress', title: 'Подготовить финансовую модель с несколькими сценариями изменения закупочных цен и отсрочек платежей', date: '20.12.2026', who: P('Дмитрий', 'Орлов'), decision: UR1 },
+  { id: 1203, type: 'meeting', status: 'planned', title: 'Встреча с руководителями отделов закупок и продаж для согласования плана оптимизации затрат', date: '23.12.2026', time: '15:00–16:30', who: P('Елена', 'Быкова'), decision: UR1 },
+  { id: 1204, type: 'task', status: 'in_progress', title: 'Собрать условия текущих договоров с поставщиками', date: '05.12.2026', overdueDays: 3, who: P('Алексей', 'Клиентов'), decision: UR1 },
+  { id: 1205, type: 'task', status: 'completed', title: 'Сверить закупочные цены с рынком', date: '24.11.2026', who: P('Мария', 'Иванова'), decision: UR2 },
+  { id: 1206, type: 'meeting', status: 'completed', title: 'Стартовая встреча по закупкам', date: '14.11.2026', time: '10:00–11:00', who: P('Елена', 'Быкова'), decision: UR2 },
 ];
 const isDone = (a: Act) => a.status === 'completed' || a.status === 'cancelled';
 const parse = (s: string) => { const [d, m, y] = s.split('.').map(Number); return new Date(y, m - 1, d).getTime(); };

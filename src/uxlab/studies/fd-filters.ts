@@ -65,7 +65,7 @@ export const fdFilters: Study = {
       text: 'Покажите задачи и встречи на следующую неделю.',
       hypothesis: ['H-period-nav'],
       start: { view: 'cards' },
-      success: { periodKind: 'week', periodFrom: '2026-11-16' },
+      success: { periodKind: 'week', periodFrom: '2026-12-21' },
       limitSec: 120,
     },
     {

@@ -35,7 +35,7 @@ const DUE_LABEL: Record<Due, string> = { any: 'Любой срок', today: 'С�
 const KIND_LABEL: Record<Tab, string> = { all: 'Все', task: 'Задачи', meeting: 'Встречи' };
 const KIND_CHIP: Record<Tab, string> = { all: 'Все', task: 'Задача', meeting: 'Встреча' };
 // «сегодня» демо-данных (как в makeDemo): пресеты срока считаются от неё
-export const DEMO_TODAY = new Date(2026, 10, 10);
+export const DEMO_TODAY = new Date(2026, 11, 14);
 const isoToDate = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
 const dmy = (iso: string) => iso.split('-').reverse().join('.');
 // дата записи (срок задачи / дата встречи) и сколько дней до неё; null — срока нет
@@ -519,12 +519,12 @@ export const makeDemo = (seed: any[]) => {
     const part = [users[(i * 3 + 1) % users.length], users[(i * 11 + 2) % users.length]];
     const left = (i % 9) - 3;
     const overdue = left < 0 && statuses[i % 8] !== 'completed' ? -left : 0;
-    const day = String(1 + (i % 27)).padStart(2, '0');
+    const day = new Date(2026, 11, 6 + (i % 27)).toLocaleDateString('sv');
     return {
-      common: { id: 900 + i, type: isMeeting ? 'meeting' : 'task', status: statuses[i % 8], workType: 'client', title: `${titles[i % titles.length]} #${900 + i}`, customerId: 1, createdBy: users[3], createdAt: '2026-10-12T00:00:00', decisions: [] },
-      task: isMeeting ? null : { responsible: owner, plannedDueDate: `2026-11-${day}`, participants: i % 2 ? part : [] },
-      meeting: isMeeting ? { participants: [owner, ...part], meetingStartAt: `2026-11-${day}T11:00:00`, meetingEndAt: `2026-11-${day}T12:00:00`, contentTypes: i % 10 === 0 ? ['reportPresentation'] : ['resultsReport'] } : null,
-      indicators: { displayDate: isMeeting ? `2026-11-${day}T11:00:00` : `2026-11-${day}`, displayDateType: 'planned', isOverdue: !!overdue, overdueDays: overdue, daysLeft: overdue ? null : Math.abs(left) * 4, dateChangesCount: 0, checklist: null, comments: null },
+      common: { id: 900 + i, type: isMeeting ? 'meeting' : 'task', status: statuses[i % 8], workType: 'client', title: `${titles[i % titles.length]} #${900 + i}`, customerId: 1, createdBy: users[3], createdAt: '2026-11-16T00:00:00', decisions: [] },
+      task: isMeeting ? null : { responsible: owner, plannedDueDate: `${day}`, participants: i % 2 ? part : [] },
+      meeting: isMeeting ? { participants: [owner, ...part], meetingStartAt: `${day}T11:00:00`, meetingEndAt: `${day}T12:00:00`, contentTypes: i % 10 === 0 ? ['reportPresentation'] : ['resultsReport'] } : null,
+      indicators: { displayDate: isMeeting ? `${day}T11:00:00` : `${day}`, displayDateType: 'planned', isOverdue: !!overdue, overdueDays: overdue, daysLeft: overdue ? null : Math.abs(left) * 4, dateChangesCount: 0, checklist: null, comments: null },
       isNew: false, methods: {},
     };
   });
