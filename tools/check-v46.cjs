@@ -65,7 +65,8 @@ const scan = eval(grab('scan')); const hoverCheck = eval(grab('hoverCheck'));
   await p.goto(URL0); await p.waitForTimeout(2500);
   // Р7: бейджи
   const pf = await p.$$eval('.proto-card', (l) => l.map((c) => ({ st: c.innerText, b: c.querySelector('[data-proto="date-pf"] .pa-pf')?.textContent ?? '', comp: getComputedStyle(c.querySelector('[data-proto="date-pf"] .pa-pf') ?? c).fontSize })));
-  expect(pf.filter((x) => /Запланирована|В работе|Черновик/.test(x.st)).every((x) => x.b === 'П'), 'Р7 открытые — «П»');
+  // v57: записи без даты видны всегда (после «Без даты: N»), бейджа у них нет
+  expect(pf.filter((x) => x.b && /Запланирована|В работе|Черновик/.test(x.st)).every((x) => x.b === 'П'), 'Р7 открытые — «П»');
   // Р6: создание задачи из встречи со статусом и ответственным
   const meet = p.locator('.proto-card').filter({ hasText: 'Встреча' }).first();
   await meet.locator('[data-proto="title"]').click(); await p.waitForTimeout(800);

@@ -59,29 +59,21 @@ const dmy = (iso: string) => iso.split('-').reverse().join('.');
 const dueIso = (a: any): string | null => /^\d{4}-\d{2}-\d{2}/.exec(a.indicators?.displayDate ?? '')?.[0] ?? null;
 const dueDays = (a: any): number | null => { const m = dueIso(a)?.split('-').map(Number); return m ? Math.round((+new Date(m[0], m[1] - 1, m[2]) - +DEMO_TODAY) / 864e5) : null; };
 const isOpen = (a: any) => !['completed', 'cancelled'].includes(a.common.status);
-// v52 (14.12): сортировка по «Дате выполнения» или «Дате встречи»; пока поле не выбрано — прежний порядок, сброс только «×»
+// v52 (14.12): сортировка по «Дате выполнения» или «Дате встречи»; значение выбрано всегда, по умолчанию первый пункт меню (v57), сброса нет
 type SortBy = 'due' | 'meet';
-type Sort = 'def' | `${SortBy}-${'asc' | 'desc'}`;
+type Sort = `${SortBy}-${'asc' | 'desc'}`;
+const SORT_DEFAULT: Sort = 'due-asc';
 const SORT_FIELD: Record<SortBy, string> = { due: 'Дата выполнения', meet: 'Дата встречи' };
 const SORT_DIR = { asc: 'по возрастанию', desc: 'по убыванию' } as const;
-const sortLabel = (s: Sort) => (s === 'def' ? 'Сортировка' : `${SORT_FIELD[s.split('-')[0] as SortBy]} ${s.endsWith('asc') ? '↑' : '↓'}`);
+const sortLabel = (s: Sort) => `${SORT_FIELD[s.split('-')[0] as SortBy]} ${s.endsWith('asc') ? '↑' : '↓'}`;
 const SORT_KEY = 'nf-proto-agenda-sort';
 const readSort = (): Sort => {
   try { const v = localStorage.getItem(SORT_KEY); if (v && /^(due|meet)-(asc|desc)$/.test(v)) return v as Sort; } catch { /* без сохранения */ }
-  return 'def';
+  return SORT_DEFAULT;
 };
 // дата и время встречи в карточке: у завершённой факт, если он есть, иначе план
 const meetAt = (a: any): string | null => (a.common.status === 'completed' && a.meeting?.meetingFactDate) || a.meeting?.meetingStartAt || null;
-const dueKey = (a: any) => { const s = a.common.type === 'meeting' ? a.meeting?.meetingStartAt : a.task?.plannedDueDate; return s ? +new Date(s.length <= 10 ? `${s}T00:00:00` : s) : null; };
 const isClosed = (a: any) => ['completed', 'cancelled'].includes(a.common.status);
-// по умолчанию (07.12): открытые сверху по сроку, выполненные и отменённые — внизу
-const defaultOrder = (list: any[]) => [...list].sort((x, y) => {
-  if (isClosed(x) !== isClosed(y)) return isClosed(x) ? 1 : -1;
-  const a = dueKey(x); const b = dueKey(y);
-  if (a == null && b == null) return 0; if (a == null) return 1; if (b == null) return -1;
-  return a - b;
-});
-
 // ---------- Период (v25) ----------
 type PKind = 'all' | 'day' | 'week' | 'month' | 'custom';
 type Period = { kind: PKind; anchor: string; from: string; to: string };
@@ -366,7 +358,6 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const [period, setPeriod] = useState<Period>(() => { try { const v = JSON.parse(localStorage.getItem(PERIOD_KEY) ?? 'null'); if (v && v.kind) return v as Period; } catch (e) { /* нет доступа */ } return PERIOD0; });
   useEffect(() => { try { localStorage.setItem(PERIOD_KEY, JSON.stringify(period)); } catch (e) { /* без сохранения */ } }, [period]);
   const [showCarry, setShowCarry] = useState(true);   // Г4: просроченные открытые из прошлых периодов
-  const [showNoDate, setShowNoDate] = useState(false); // Г5: без срока
   const [periodMenu, setPeriodMenu] = useState<{ x: number; y: number } | null>(null);
   // v46 (Р2): в выпадашке выбор — черновик; список меняется по «Применить», закрытие без него ничего не меняет
   const [draft, setDraft] = useState<Period>(PERIOD0);
@@ -437,7 +428,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       return { ...a, indicators: { ...a.indicators, displayDate: d, displayDateType: fact ? 'actual' : 'planned' } };
     });
     // v37 (08.12): плашки «Просрочено» нет — просроченные ищутся фильтром «Только просроченные» (за любые даты).
-    // Остальное: список по периоду и сортировке; «Без срока» — единственная группа, снизу.
+    // Остальное: список по периоду и сортировке; записи без даты — в конце, после «Без даты: N».
     const noDate: any[] = []; const rest: any[] = [];
     for (const a of byPanel) {
       const d = periodDate(a);
@@ -447,45 +438,36 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     }
     const groups: AgendaGroup[] = [];
     const list: any[] = [];
-    const push = (g: Omit<AgendaGroup, 'ids'>, items: any[], keepOrder = false) => {
+    const push = (g: Omit<AgendaGroup, 'ids'>, items: any[]) => {
       if (!items.length) return;
-      const sorted = keepOrder ? items : defaultOrder(items);
-      groups.push({ ...g, ids: sorted.map((a) => a.common.id) });
-      list.push(...sorted);
+      groups.push({ ...g, ids: items.map((a) => a.common.id) });
+      list.push(...items);
     };
-    let hidden = 0;
-    if (sort === 'def') {
-      // одна общая группа, без лишнего зазора: сначала новые (в порядке создания, свежая сверху), затем остальные
-      push({ key: 'rest', title: '', plain: true }, [...fresh, ...defaultOrder(rest)], true);
-      push({ key: 'nodate', title: 'Без срока', collapsible: true, collapsed: !showNoDate, note: range ? 'не попадают ни в один период' : 'дата не указана' }, noDate);
-      hidden = showNoDate ? 0 : noDate.length;
+    const [by, dir] = sort.split('-') as [SortBy, 'asc' | 'desc'];
+    const tasks = rest.filter((a) => a.common.type === 'task');
+    const meetings = byStamp(rest.filter((a) => a.common.type === 'meeting'), dir);
+    if (by === 'due') {
+      // задачи одним массивом по дате в карточке (закрытые не уходят вниз), встречи — отдельной группой по своей дате
+      push({ key: 'rest', title: '', plain: true }, [...fresh, ...byStamp(tasks, dir)]);
+      push({ key: 'meetings', title: '', plain: true, divider: `Встречи: не имеют поля «${SORT_FIELD.due}», по своей дате` }, meetings);
     } else {
-      const [by, dir] = sort.split('-') as [SortBy, 'asc' | 'desc'];
-      const tasks = rest.filter((a) => a.common.type === 'task');
-      const meetings = byStamp(rest.filter((a) => a.common.type === 'meeting'), dir);
-      if (by === 'due') {
-        // задачи одним массивом по дате в карточке (закрытые не уходят вниз), встречи — отдельной группой по своей дате
-        push({ key: 'rest', title: '', plain: true }, [...fresh, ...byStamp(tasks, dir)], true);
-        push({ key: 'meetings', title: '', plain: true, divider: `Встречи: не имеют поля «${SORT_FIELD.due}», по своей дате` }, meetings, true);
-      } else {
-        // связки: встреча, под ней привязанные задачи по своей дате по возрастанию; задача стоит только в одной связке
-        const used = new Set<number>();
-        const bundles = meetings.flatMap((m) => {
-          const links = new Set<number>((m.common.links ?? []).map(Number));
-          const linked = byStamp(tasks.filter((t) => !used.has(Number(t.common.id)) && links.has(Number(t.common.id))), 'asc');
-          linked.forEach((t) => used.add(Number(t.common.id)));
-          return [m, ...linked.map((t) => ({ ...t, protoMeeting: { at: meetAt(m), fact: m.common.status === 'completed' && !!m.meeting?.meetingFactDate, cancelled: m.common.status === 'cancelled' } }))];
-        });
-        const free = byStamp(tasks.filter((t) => !used.has(Number(t.common.id))), dir);
-        // встреча задачи может быть отфильтрована или вне периода — тогда задача не «без встречи»
-        const noMeeting = free.every((t) => !(t.common.links ?? []).length);
-        push({ key: 'rest', title: '', plain: true }, [...fresh, ...bundles], true);
-        push({ key: 'free', title: '', plain: true, divider: `${noMeeting ? 'Задачи без встречи' : 'Остальные задачи'}: по своей дате` }, free, true);
-      }
-      push({ key: 'nodate', title: '', plain: true, divider: `Без даты: ${noDate.length}` }, noDate, true);
+      // связки: встреча, под ней привязанные задачи по своей дате по возрастанию; задача стоит только в одной связке
+      const used = new Set<number>();
+      const bundles = meetings.flatMap((m) => {
+        const links = new Set<number>((m.common.links ?? []).map(Number));
+        const linked = byStamp(tasks.filter((t) => !used.has(Number(t.common.id)) && links.has(Number(t.common.id))), 'asc');
+        linked.forEach((t) => used.add(Number(t.common.id)));
+        return [m, ...linked.map((t) => ({ ...t, protoMeeting: { at: meetAt(m), fact: m.common.status === 'completed' && !!m.meeting?.meetingFactDate, cancelled: m.common.status === 'cancelled' } }))];
+      });
+      const free = byStamp(tasks.filter((t) => !used.has(Number(t.common.id))), dir);
+      // встреча задачи может быть отфильтрована или вне периода — тогда задача не «без встречи»
+      const noMeeting = free.every((t) => !(t.common.links ?? []).length);
+      push({ key: 'rest', title: '', plain: true }, [...fresh, ...bundles]);
+      push({ key: 'free', title: '', plain: true, divider: `${noMeeting ? 'Задачи без встречи' : 'Остальные задачи'}: по своей дате` }, free);
     }
-    return { list, groups, total: list.length, visible: list.length - hidden, carry: 0, noDate: noDate.length };
-  }, [base, f, range?.[0], range?.[1], isCurrent, showCarry, showNoDate, sort, period.kind, freshIds]);
+    push({ key: 'nodate', title: '', plain: true, divider: `Без даты: ${noDate.length}` }, noDate);
+    return { list, groups, total: list.length, visible: list.length, carry: 0, noDate: noDate.length };
+  }, [base, f, range?.[0], range?.[1], isCurrent, showCarry, sort, period.kind, freshIds]);
   const shown = facet.list;
   useEffect(() => { setAgendaGroups(facet.groups); }, [facet.groups]);
   useEffect(() => () => setAgendaGroups(null), []);
@@ -496,7 +478,6 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     const on = (e: Event) => {
       const key = (e as CustomEvent).detail;
       if (key === 'overdue') setShowCarry((v) => !v);
-      if (key === 'nodate') setShowNoDate((v) => !v);
     };
     window.addEventListener('proto:agenda-group-toggle', on);
     return () => window.removeEventListener('proto:agenda-group-toggle', on);
@@ -757,11 +738,11 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
 
   // uxlab: состояние экрана для тестирования и сброс к старту задания (без ?t= в адресе ничего не делает)
   useEffect(() => {
-    uxState({ variant: 'B', labels: f.labels, objectives: f.objectives, decisions: f.decisions, pinned, kind: f.kind, statuses: f.statuses, owners: f.owners, participants: f.participants, from: f.from, to: f.to, overdue: f.overdue, periodKind: period.kind, periodFrom: range?.[0] ?? null, periodTo: range?.[1] ?? null, periodMenu: !!periodMenu, carryShown: showCarry, noDateShown: showNoDate,
+    uxState({ variant: 'B', labels: f.labels, objectives: f.objectives, decisions: f.decisions, pinned, kind: f.kind, statuses: f.statuses, owners: f.owners, participants: f.participants, from: f.from, to: f.to, overdue: f.overdue, periodKind: period.kind, periodFrom: range?.[0] ?? null, periodTo: range?.[1] ?? null, periodMenu: !!periodMenu, carryShown: showCarry, noDateShown: true,
       active: chips.length, query, view, sort, panelOpen: open, chip: pop?.key ?? null, search: searchOpen, count: shown.length });
   });
   useEffect(() => onUxReset((s: any) => {
-    setF({ ...EMPTY, ...(s.filters ?? {}) }); setPeopleQ({}); setQuery(''); setSearchOpen(false); setPop(null); setOpen(false); setSort('def'); setPeriod(s.period ?? PERIOD0); setPeriodMenu(null); setShowCarry(true); setShowNoDate(false); setPinned([]);
+    setF({ ...EMPTY, ...(s.filters ?? {}) }); setPeopleQ({}); setQuery(''); setSearchOpen(false); setPop(null); setOpen(false); setSort(SORT_DEFAULT); setPeriod(s.period ?? PERIOD0); setPeriodMenu(null); setShowCarry(true); setPinned([]);
     if (s.view) setView(s.view);
   }), []);
 
@@ -799,7 +780,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
 
   // v52: меню сортировки — DropDown ДС (ButtonGroup); пункты — настоящие кнопки, чтобы работать с клавиатуры
   const sortRef = useRef<HTMLDivElement>(null);
-  const sortTrigger = () => sortRef.current?.querySelector<HTMLButtonElement>('button:not(.pf-sort-x)');
+  const sortTrigger = () => sortRef.current?.querySelector<HTMLButtonElement>('button');
   const pickSort = (v: Sort) => { setSort(v); setTimeout(() => sortTrigger()?.focus(), 0); };
   const sortKeys = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); document.body.click(); sortTrigger()?.focus(); return; }
@@ -808,12 +789,12 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     const items = [...document.querySelectorAll<HTMLButtonElement>('.pf-sort-menu .pf-sort-item')];
     items[(items.indexOf(e.currentTarget) + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
   };
-  const sortItem = (v: Sort, text: string, label: string, icon: React.ReactNode, first: boolean) => ({
+  const sortItem = (v: Sort, text: string, label: string, icon: React.ReactNode) => ({
     id: v,
     onClick: () => pickSort(v),
     text: (
       <button type="button" className={cl('pf-sort-item', { on: v === sort })} aria-pressed={v === sort} aria-label={label} onKeyDown={sortKeys}
-        ref={v === sort || (sort === 'def' && first) ? (el) => { if (el && !el.dataset.focused) { el.dataset.focused = '1'; setTimeout(() => el.focus({ preventScroll: true }), 30); } } : undefined}>
+        ref={v === sort ? (el) => { if (el && !el.dataset.focused) { el.dataset.focused = '1'; setTimeout(() => el.focus({ preventScroll: true }), 30); } } : undefined}>
         <span className="pf-sort-ico" aria-hidden="true">{icon}</span>
         <span className="pf-sort-text">{text}</span>
         {v === sort && <span className="pf-pp-check" aria-hidden="true"><Check width={14} height={10} /></span>}
@@ -824,7 +805,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     ...(by === 'due' ? [] : ['line']),
     { id: `head-${by}`, textStyles: 'pf-sort-headrow', onClick: () => false, text: <span className="pf-sort-head">{SORT_FIELD[by]}</span> },
     ...(['asc', 'desc'] as const).map((d) => sortItem(`${by}-${d}`, cap(SORT_DIR[d]), `${SORT_FIELD[by]}, ${SORT_DIR[d]}`,
-      d === 'asc' ? <SortUp width={16} height={16} /> : <SortDown width={16} height={16} />, by === 'due' && d === 'asc')),
+      d === 'asc' ? <SortUp width={16} height={16} /> : <SortDown width={16} height={16} />)),
   ];
 
   const controls = (
@@ -852,20 +833,15 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
           {query && <button type="button" className="pf-search-clear" aria-label="Очистить поиск" title="Очистить поиск" onClick={() => { setQuery(''); focusTitle(); }}><Close width={16} height={16} /></button>}
         </div>
         <div className="pf-right">
-          <div ref={sortRef} className={cl('pf-sort', { applied: sort !== 'def' })}>
+          <div ref={sortRef} className="pf-sort">
             <ButtonGroup
               iconLeft={<ArrowSort />} size={IButton.Size.Medium} color={IButton.Color.Secondary} positionX="right" isPortal
-              ariaLabel={sort === 'def' ? 'Сортировка' : `Сортировка: ${SORT_FIELD[sort.split('-')[0] as SortBy]}, ${SORT_DIR[sort.split('-')[1] as 'asc' | 'desc']}`}
+              ariaLabel={`Сортировка: ${SORT_FIELD[sort.split('-')[0] as SortBy]}, ${SORT_DIR[sort.split('-')[1] as 'asc' | 'desc']}`}
               optionsMenuClassName="pf-sort-menu"
               options={[...sortGroup('due'), ...sortGroup('meet')] as any}
             >
               {sortLabel(sort)}
             </ButtonGroup>
-            {sort !== 'def' && (
-              <button type="button" className="pf-sort-x" aria-label="Сбросить сортировку" title="Сбросить сортировку" onClick={() => { pickSort('def'); }}>
-                <Close width={12} height={12} />
-              </button>
-            )}
           </div>
           <div className="pf-anchor">
             <div className={cl('pf-filter-btn', { open, applied: isApplied })} title={open ? 'Скрыть фильтры' : 'Показать фильтры'}>

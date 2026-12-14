@@ -12,8 +12,8 @@
 //  R10 иконки в поле: лупа, крестик и другие иконки внутри поля ввода не перекрываются (проверка с введённым запросом)
 //  v43: те же правила в карточке встречи — блок связей, меню «Добавить связку», модалка привязки
 //  R11 нижняя строка карточки: центры значков, бейджей, даты и чисел по вертикали — в пределах 1 px
-//  R13 сортировка и тулбар: внешний отступ не меньше внутреннего; область × не меньше 24 px
-//  R14 кнопка сортировки и × на одной оси, меню не обрезается
+//  R13 сортировка и тулбар: внешний отступ не меньше внутреннего
+//  R14 кнопка сортировки всегда показывает поле и направление, значок и подпись на одной оси, без сброса; меню не обрезается
 //  R15 значки в пунктах выпадашек целы (без заливки контура и срезов), справа не ближе внутреннего отступа
 //  R16 цвет, кегль и вес пунктов меню сортировки и связок — как в других выпадашках
 //  R17 связи везде показаны мини-карточками со статусом справа сверху
@@ -43,7 +43,8 @@ const scan = (label) => {
   // R1: контролы в состоянии наведения/раскрытия проверяем отдельно (hovered), здесь — раскрытые
   // R3
   document.querySelectorAll('input').forEach((inp) => {
-    if (!vis(inp) || !/inputWrap/.test(String(inp.parentElement.className)) || !inp.parentElement.querySelector('[class*=valueSingle]')) return; const wrap = inp.parentElement; // только выбор одного значения; у мультивыбора перенос чипсов нормален const sib = [...wrap.children].find((c) => c !== inp && vis(c));
+    if (!vis(inp) || !/inputWrap/.test(String(inp.parentElement.className)) || !inp.parentElement.querySelector('[class*=valueSingle]')) return; const wrap = inp.parentElement; // только выбор одного значения; у мультивыбора перенос чипсов нормален
+    const sib = [...wrap.children].find((c) => c !== inp && vis(c));
     if (sib && inp.getBoundingClientRect().top >= sib.getBoundingClientRect().bottom - 1) out.push(`R3 инпут перенесён на вторую строку: ${name(wrap.closest('[class*=block],[class*=wrap]') || wrap)}`);
   });
   // R6
@@ -83,21 +84,20 @@ const scan = (label) => {
     const top = o.top - head.getBoundingClientRect().bottom; const left = o.left - bd.left; const right = bd.left + body.clientWidth - o.right;
     if (Math.abs(top - left) > 1 || Math.abs(top - right) > 1) out.push(`R12 блок «Просроченные»: сверху ${top.toFixed(0)} px, слева ${left.toFixed(0)} px, справа ${right.toFixed(0)} px`);
   });
-  // R13 сортировка: снаружи не меньше, чем внутри (меню → пункт → значок–текст; край кнопки → × ≥ текст–×; соседи по тулбару)
+  // R13 сортировка: снаружи не меньше, чем внутри (меню → пункт → значок–текст; соседи по тулбару)
   const px = (v) => parseFloat(v) || 0;
   const rect = (e) => e.getBoundingClientRect();
   document.querySelectorAll('.pf-sort').forEach((w) => {
-    const btn = w.querySelector('button:not(.pf-sort-x)'); const x = w.querySelector('.pf-sort-x');
+    const btn = w.querySelector('button');
     const gap = px(getComputedStyle(btn).columnGap);
     const tw = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT); let t; let text = null;
     while ((t = tw.nextNode())) if (t.textContent.trim()) { const r = document.createRange(); r.selectNodeContents(t); const b = r.getBoundingClientRect(); text = text ? { right: Math.max(text.right, b.right) } : { right: b.right }; }
     const toolbar = [...w.parentElement.children].filter(vis).map((e) => rect(e));
     for (let i = 1; i < toolbar.length; i++) { const g = toolbar[i].left - toolbar[i - 1].right; if (g + 0.5 < gap) out.push(`R13 между кнопками тулбара ${g.toFixed(0)} px меньше зазора значок–текст ${gap} px`); }
-    if (!x) return;
-    const b = rect(btn); const xr = rect(x); const toText = xr.left - text.right; const toEdge = b.right - xr.right;
-    if (toEdge + 0.5 < toText) out.push(`R13 от × до края кнопки ${toEdge.toFixed(0)} px меньше, чем от текста до × ${toText.toFixed(0)} px`);
-    if (xr.width < 24 || xr.height < 24) out.push(`R13 область × меньше 24 px: ${xr.width}×${xr.height}`);
-    if (Math.abs((xr.top + xr.height / 2) - (b.top + b.height / 2)) > 1) out.push('R14 кнопка сортировки и × не на одной оси');
+    if (w.querySelectorAll(':scope button').length !== 1) out.push('R14 у сортировки лишняя кнопка (сброса быть не должно)');
+    if (!/(Дата выполнения|Дата встречи) [↑↓]/.test(btn.textContent)) out.push(`R14 на кнопке сортировки нет выбранного значения: ${btn.textContent}`);
+    const ico = btn.querySelector('svg'); const label = [...btn.querySelectorAll('span')].find((s) => s.textContent.trim() && !s.querySelector('svg'));
+    if (ico && label && Math.abs((rect(ico).top + rect(ico).height / 2) - (rect(label).top + rect(label).height / 2)) > 1) out.push('R14 значок и подпись кнопки сортировки не на одной оси');
   });
   document.querySelectorAll('.pf-sort-menu ul').forEach((ul) => {
     const m = rect(ul); const items = [...ul.querySelectorAll('.pf-sort-item, .pf-sort-head')];
@@ -198,13 +198,13 @@ const hoverCheck = () => {
   await p.locator('.pf-period-btn').click(); await p.waitForTimeout(500); add(await p.evaluate(scan, 'меню периода')); await p.keyboard.press('Escape'); await p.mouse.click(700, 80); await p.waitForTimeout(300);
   // меню статуса в карточке
   { const st = p.locator('.pe-status button, .pe-status [class*=Combobox]').nth(1); if (await st.count()) { await st.click(); await p.waitForTimeout(500); add(await p.evaluate(scan, 'меню статуса')); await p.keyboard.press('Escape'); await p.mouse.click(700, 80); await p.waitForTimeout(300); } }
-  // сортировка: меню закрыто и открыто, без поля и с выбранным полем
+  // сортировка: меню при значении по умолчанию и после другого выбора; в конце — обратно на первый пункт
   {
     const trigger = p.locator('.pf-sort > div > button');
     await trigger.click(); await p.waitForTimeout(400); add(await p.evaluate(scan, 'меню сортировки'));
     await p.locator('.pf-sort-item').nth(2).click(); await p.waitForTimeout(500); add(await p.evaluate(scan, 'сортировка выбрана'));
     await trigger.click(); await p.waitForTimeout(400); add(await p.evaluate(scan, 'меню при выбранной'));
-    await p.keyboard.press('Escape'); await p.locator('.pf-sort-x').click(); await p.waitForTimeout(400);
+    await p.locator('.pf-sort-item').first().click(); await p.waitForTimeout(400);
   }
   // R7
   {
