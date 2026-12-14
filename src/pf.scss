@@ -581,3 +581,13 @@
   &:active { background: var(--c-buttonColorBgGhostActive); }
   &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: 0; } }
 .nfDate-M__item:focus-visible, .nfDate-Y__item:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: -2px; }
+
+// v59: цвет текста по умолчанию — токен ДС, а не чёрный браузера (пункты меню, значения в карточке, заголовки модалок)
+body { color: var(--c-dropDownColorTextDefault); }
+.nfDate-MultiNavs__center .nfDateP__months, .nfDate-MultiNavs__center .nfDateP__years { line-height: 28px; }
+// карточки списка по правому краю совпадают с тулбаром и строкой создания: полоса прокрутки уходит за край колонки
+.pg-cards.pg-cards, [class*=AgendaList-rootWithScroll] { margin-right: calc(-1 * var(--n-dropDownSpacing2x)); padding-right: 0; scrollbar-gutter: stable;
+  &::-webkit-scrollbar { width: var(--n-dropDownSpacing2x); }
+  &::-webkit-scrollbar-thumb { background: var(--c-buttonColorBgGhostActive); border-radius: var(--n-buttonBorderRadius2x); } }
+// подсветка ответственного при наведении обнимает имя целиком
+.proto-card .pe-people-btn { max-width: calc(100% + var(--n-dropDownSpacing2x)); }   // поле -4 px с двух сторон иначе срезает 8 px ширины

@@ -16,6 +16,7 @@
 //  R14 кнопка сортировки всегда показывает поле и направление, значок и подпись на одной оси, без сброса; меню не обрезается
 //  R15 значки в пунктах выпадашек целы (без заливки контура и срезов), справа не ближе внутреннего отступа
 //  R16 цвет, кегль и вес пунктов меню сортировки и связок — как в других выпадашках
+//  R20 нет чёрного текста вместо токена; R21 подсветка обнимает содержимое; R22 края карточек и тулбара; R23 ghost без обводки
 //  R19 календарь целиком внутри окошка
 //  R18 шапка календаря: месяц и год — кнопки без шевронов
 //  R17 связи везде показаны мини-карточками со статусом справа сверху
@@ -144,6 +145,14 @@ const scan = (label) => {
   // R17: в списках связей только мини-карточки, у каждой статус на одном месте — справа сверху
   document.querySelectorAll('.pe-links-pop').forEach((pp) => { if (vis(pp) && pp.querySelector('.lk-row')) out.push('R17 в выпадашке связей строка вместо мини-карточки'); });
   document.querySelectorAll('.lk2-card').forEach((c) => { if (vis(c) && !c.querySelector('.lk2-top .lk2-end [class*=Tag]')) out.push(`R17 у мини-карточки нет статуса справа сверху: ${name(c)}`); });
+  // R20: чёрный цвет браузера вместо токена текста
+  document.querySelectorAll('[class*=Body-content] *, .pe-pop *, .pf-cpop *, [class*=Dialog] *, [class*=Drawer] *, [class*=ButtonGroup-option] *, [class*=Combobox] *').forEach((el) => { if (!vis(el) || ![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return; if (getComputedStyle(el).color === 'rgb(0, 0, 0)') out.push(`R20 чёрный текст вместо токена ДС: ${name(el)} «${el.textContent.trim().slice(0, 30)}»`); });
+  // R21: содержимое не выступает из подсветки контрола
+  document.querySelectorAll('.pe-people-btn, .pe-date-btn, .pe-links-btn, .pf-period-btn').forEach((el) => { if (!vis(el)) return; const r = el.getBoundingClientRect(); const last = [...el.querySelectorAll('*')].reduce((m, c) => Math.max(m, c.getBoundingClientRect().right), 0); if (last > r.right - 1) out.push(`R21 содержимое выступает из кнопки на ${Math.round(last - r.right)} px: ${name(el)}`); });
+  // R22: карточки списка по правому краю совпадают с тулбаром
+  { const card = document.querySelector('.proto-card'); const btn = document.querySelector('.pf-filter-btn'); if (card && btn && vis(card) && vis(btn) && !document.querySelector('[class*=Filters], .pf-panel.open') ) { const d = Math.round(btn.getBoundingClientRect().right - card.getBoundingClientRect().right); if (Math.abs(d) > 1) out.push(`R22 правый край карточек и тулбара расходятся на ${d} px`); } }
+  // R23: стрелки периода — ghost без обводки
+  document.querySelectorAll('.pf-period-arrow').forEach((el) => { if (vis(el) && parseFloat(getComputedStyle(el).borderTopWidth) > 0) out.push('R23 у ghost-стрелки периода обводка'); });
   // R19: календарь не вылезает за своё окошко
   document.querySelectorAll('.pe-date-pop, .pf-period-pop').forEach((pp) => { if (!vis(pp)) return; const extra = pp.scrollHeight - pp.clientHeight; if (extra > 1 && getComputedStyle(pp).overflowY === 'visible') out.push(`R19 календарь вылезает за окошко на ${extra} px`); });
   // R18: в шапке календаря месяц и год — кнопки без шевронов (режим ДС multi)
