@@ -14,6 +14,7 @@ export type AgendaGroup = {
   collapsed?: boolean;
   collapsible?: boolean;
   plain?: boolean;        // v35: без заголовка — основной список
+  divider?: string;       // v52: строка-разделитель перед записями (сортировка)
 };
 
 let current: AgendaGroup[] | null = null;

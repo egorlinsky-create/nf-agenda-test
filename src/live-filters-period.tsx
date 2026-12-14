@@ -12,7 +12,7 @@ import cl from 'classnames';
 import { useTranslation } from 'react-i18next';
 import { Agenda, getActivityStatusOptionsMap } from '@finance/personal-account/connectors/agenda/ui';
 import { SearchInput } from 'C:/NF/libs/personal-account/connectors/common/filters/items/src/lib/SearchInput/SearchInput';
-import { ArrowSort, Calendar, Check, Close, DownOutlined, FilterAdjust, SearchOutlined } from '@finance/icons';
+import { ArrowSort, Calendar, Check, Close, DownOutlined, FilterAdjust, SearchOutlined, SortDown, SortUp } from '@finance/icons';
 import { Button, ButtonGroup, IButton } from '@finance/toolkit/button';
 import { Checkbox, UserLogo } from '@finance/toolkit/lib';
 import { DatePickerFinance, DateRangeFinance, ControllerRange } from '@finance/toolkit/date-picker-finance';
@@ -59,21 +59,27 @@ const dmy = (iso: string) => iso.split('-').reverse().join('.');
 const dueIso = (a: any): string | null => /^\d{4}-\d{2}-\d{2}/.exec(a.indicators?.displayDate ?? '')?.[0] ?? null;
 const dueDays = (a: any): number | null => { const m = dueIso(a)?.split('-').map(Number); return m ? Math.round((+new Date(m[0], m[1] - 1, m[2]) - +DEMO_TODAY) / 864e5) : null; };
 const isOpen = (a: any) => !['completed', 'cancelled'].includes(a.common.status);
-// сортировка (UXU-54, микротексты 11.11)
-type Sort = 'due-asc' | 'due-desc' | 'created-desc' | 'created-asc';
-const SORT_LABEL: Record<Sort, string> = { 'due-asc': 'Сначала срочные', 'due-desc': 'Сначала несрочные', 'created-desc': 'Сначала новые', 'created-asc': 'Сначала старые' };
+// v52 (14.12): сортировка по «Дате выполнения» или «Дате встречи»; пока поле не выбрано — прежний порядок, сброс только «×»
+type SortBy = 'due' | 'meet';
+type Sort = 'def' | `${SortBy}-${'asc' | 'desc'}`;
+const SORT_FIELD: Record<SortBy, string> = { due: 'Дата выполнения', meet: 'Дата встречи' };
+const SORT_DIR = { asc: 'по возрастанию', desc: 'по убыванию' } as const;
+const sortLabel = (s: Sort) => (s === 'def' ? 'Сортировка' : `${SORT_FIELD[s.split('-')[0] as SortBy]} ${s.endsWith('asc') ? '↑' : '↓'}`);
+const SORT_KEY = 'nf-proto-agenda-sort';
+const readSort = (): Sort => {
+  try { const v = localStorage.getItem(SORT_KEY); if (v && /^(due|meet)-(asc|desc)$/.test(v)) return v as Sort; } catch { /* без сохранения */ }
+  return 'def';
+};
+// дата и время встречи в карточке: у завершённой факт, если он есть, иначе план
+const meetAt = (a: any): string | null => (a.common.status === 'completed' && a.meeting?.meetingFactDate) || a.meeting?.meetingStartAt || null;
 const dueKey = (a: any) => { const s = a.common.type === 'meeting' ? a.meeting?.meetingStartAt : (a.common.status === 'postponed' ? a.task?.returnDate : a.task?.plannedDueDate); return s ? +new Date(s.length <= 10 ? `${s}T00:00:00` : s) : null; };
-// 07.12: открытые всегда сверху, выполненные и отменённые — внизу; внутри групп — выбранная сортировка
 const isClosed = (a: any) => ['completed', 'cancelled'].includes(a.common.status);
-const sortBy = (list: any[], sort: Sort) => [...list].sort((x, y) => {
+// по умолчанию (07.12): открытые сверху по сроку, выполненные и отменённые — внизу
+const defaultOrder = (list: any[]) => [...list].sort((x, y) => {
   if (isClosed(x) !== isClosed(y)) return isClosed(x) ? 1 : -1;
-  if (sort.startsWith('due')) {
-    const a = dueKey(x); const b = dueKey(y);
-    if (a == null && b == null) return 0; if (a == null) return 1; if (b == null) return -1;
-    return sort === 'due-asc' ? a - b : b - a;
-  }
-  const a = +new Date(x.common.createdAt); const b = +new Date(y.common.createdAt);
-  return sort === 'created-desc' ? b - a : a - b;
+  const a = dueKey(x); const b = dueKey(y);
+  if (a == null && b == null) return 0; if (a == null) return 1; if (b == null) return -1;
+  return a - b;
 });
 
 // ---------- Период (v25) ----------
@@ -159,11 +165,14 @@ const periodLabel = (p: Period) => {
 // «актуальная дата» записи для периода (Г1)
 const day10 = (s?: string | null) => (s ? String(s).slice(0, 10) : null);
 const periodDate = (a: any): string | null => {
-  if (a.common.type === 'meeting') return day10(a.meeting?.meetingStartAt);
+  if (a.common.type === 'meeting') return day10(meetAt(a));
   if (['completed', 'cancelled'].includes(a.common.status)) return day10(a.task?.actualDueDate ?? a.task?.plannedDueDate);
   if (a.common.status === 'postponed') return day10(a.task?.returnDate ?? a.task?.plannedDueDate);
   return day10(a.task?.plannedDueDate);
 };
+// дата, по которой идёт порядок: та же, что в карточке
+const sortStamp = (a: any): string => String((a.common.type === 'meeting' ? meetAt(a) : periodDate(a)) ?? '');
+const byStamp = (list: any[], dir: 'asc' | 'desc') => [...list].sort((x, y) => (dir === 'asc' ? 1 : -1) * sortStamp(x).localeCompare(sortStamp(y)));
 const DATE_RULE = 'Открытые задачи попадают в период по сроку, отложенные — по дате возврата, выполненные и отменённые — по дате закрытия. Встречи — по дате встречи.';
 
 const matchPanel = (a: any, p: Panel) => {
@@ -351,7 +360,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => { setSlot(document.getElementById('pf-side-slot')); }, []);
   useLayoutEffect(() => { if (slot) slot.dataset.open = String(open); }, [slot, open]);
-  const [sort, setSort] = useState<Sort>('due-asc');
+  const [sort, setSort] = useState<Sort>(readSort);
+  useEffect(() => { try { localStorage.setItem(SORT_KEY, sort); } catch { /* без сохранения */ } }, [sort]);
   // Период: по умолчанию текущая неделя (Г3), выбор запоминается
   const PERIOD_KEY = 'nf-proto-period';
   const [period, setPeriod] = useState<Period>(() => { try { const v = JSON.parse(localStorage.getItem(PERIOD_KEY) ?? 'null'); if (v && v.kind) return v as Period; } catch (e) { /* нет доступа */ } return PERIOD0; });
@@ -440,14 +450,41 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     const list: any[] = [];
     const push = (g: Omit<AgendaGroup, 'ids'>, items: any[], keepOrder = false) => {
       if (!items.length) return;
-      const sorted = keepOrder ? items : sortBy(items, sort);
+      const sorted = keepOrder ? items : defaultOrder(items);
       groups.push({ ...g, ids: sorted.map((a) => a.common.id) });
       list.push(...sorted);
     };
-    // одна общая группа, без лишнего зазора: сначала новые (в порядке создания, свежая сверху), затем остальные по сортировке
-    push({ key: 'rest', title: '', plain: true }, [...fresh, ...sortBy(rest, sort)], true);
-    push({ key: 'nodate', title: 'Без срока', collapsible: true, collapsed: !showNoDate, note: range ? 'не попадают ни в один период' : 'дата не указана' }, noDate);
-    const hidden = showNoDate ? 0 : noDate.length;
+    let hidden = 0;
+    if (sort === 'def') {
+      // одна общая группа, без лишнего зазора: сначала новые (в порядке создания, свежая сверху), затем остальные
+      push({ key: 'rest', title: '', plain: true }, [...fresh, ...defaultOrder(rest)], true);
+      push({ key: 'nodate', title: 'Без срока', collapsible: true, collapsed: !showNoDate, note: range ? 'не попадают ни в один период' : 'дата не указана' }, noDate);
+      hidden = showNoDate ? 0 : noDate.length;
+    } else {
+      const [by, dir] = sort.split('-') as [SortBy, 'asc' | 'desc'];
+      const tasks = rest.filter((a) => a.common.type === 'task');
+      const meetings = byStamp(rest.filter((a) => a.common.type === 'meeting'), dir);
+      if (by === 'due') {
+        // задачи одним массивом по дате в карточке (закрытые не уходят вниз), встречи — отдельной группой по своей дате
+        push({ key: 'rest', title: '', plain: true }, [...fresh, ...byStamp(tasks, dir)], true);
+        push({ key: 'meetings', title: '', plain: true, divider: `Встречи: не имеют поля «${SORT_FIELD.due}», по своей дате` }, meetings, true);
+      } else {
+        // связки: встреча, под ней привязанные задачи по своей дате по возрастанию; задача стоит только в одной связке
+        const used = new Set<number>();
+        const bundles = meetings.flatMap((m) => {
+          const links = new Set<number>((m.common.links ?? []).map(Number));
+          const linked = byStamp(tasks.filter((t) => !used.has(Number(t.common.id)) && links.has(Number(t.common.id))), 'asc');
+          linked.forEach((t) => used.add(Number(t.common.id)));
+          return [m, ...linked.map((t) => ({ ...t, protoMeeting: { at: meetAt(m), fact: m.common.status === 'completed' && !!m.meeting?.meetingFactDate, cancelled: m.common.status === 'cancelled' } }))];
+        });
+        const free = byStamp(tasks.filter((t) => !used.has(Number(t.common.id))), dir);
+        // встреча задачи может быть отфильтрована или вне периода — тогда задача не «без встречи»
+        const noMeeting = free.every((t) => !(t.common.links ?? []).length);
+        push({ key: 'rest', title: '', plain: true }, [...fresh, ...bundles], true);
+        push({ key: 'free', title: '', plain: true, divider: `${noMeeting ? 'Задачи без встречи' : 'Остальные задачи'}: по своей дате` }, free, true);
+      }
+      push({ key: 'nodate', title: '', plain: true, divider: `Без даты: ${noDate.length}` }, noDate, true);
+    }
     return { list, groups, total: list.length, visible: list.length - hidden, carry: 0, noDate: noDate.length };
   }, [base, f, range?.[0], range?.[1], isCurrent, showCarry, showNoDate, sort, period.kind, freshIds]);
   const shown = facet.list;
@@ -725,7 +762,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       active: chips.length, query, view, sort, panelOpen: open, chip: pop?.key ?? null, search: searchOpen, count: shown.length });
   });
   useEffect(() => onUxReset((s: any) => {
-    setF({ ...EMPTY, ...(s.filters ?? {}) }); setPeopleQ({}); setQuery(''); setSearchOpen(false); setPop(null); setOpen(false); setSort('due-asc'); setPeriod(s.period ?? PERIOD0); setPeriodMenu(null); setShowCarry(true); setShowNoDate(false); setPinned([]);
+    setF({ ...EMPTY, ...(s.filters ?? {}) }); setPeopleQ({}); setQuery(''); setSearchOpen(false); setPop(null); setOpen(false); setSort('def'); setPeriod(s.period ?? PERIOD0); setPeriodMenu(null); setShowCarry(true); setShowNoDate(false); setPinned([]);
     if (s.view) setView(s.view);
   }), []);
 
@@ -761,6 +798,36 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   useEffect(() => () => { (window as any).CSS?.highlights?.delete('pf-hit'); }, []);
   useEffect(() => () => setAgendaEmpty(null), []);
 
+  // v52: меню сортировки — DropDown ДС (ButtonGroup); пункты — настоящие кнопки, чтобы работать с клавиатуры
+  const sortRef = useRef<HTMLDivElement>(null);
+  const sortTrigger = () => sortRef.current?.querySelector<HTMLButtonElement>('button:not(.pf-sort-x)');
+  const pickSort = (v: Sort) => { setSort(v); setTimeout(() => sortTrigger()?.focus(), 0); };
+  const sortKeys = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === 'Escape' || e.key === 'Tab') { e.preventDefault(); document.body.click(); sortTrigger()?.focus(); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    e.preventDefault();
+    const items = [...document.querySelectorAll<HTMLButtonElement>('.pf-sort-menu .pf-sort-item')];
+    items[(items.indexOf(e.currentTarget) + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus();
+  };
+  const sortItem = (v: Sort, text: string, label: string, icon: React.ReactNode, first: boolean) => ({
+    id: v,
+    onClick: () => pickSort(v),
+    text: (
+      <button type="button" className={cl('pf-sort-item', { on: v === sort })} aria-pressed={v === sort} aria-label={label} onKeyDown={sortKeys}
+        ref={v === sort || (sort === 'def' && first) ? (el) => { if (el && !el.dataset.focused) { el.dataset.focused = '1'; setTimeout(() => el.focus({ preventScroll: true }), 30); } } : undefined}>
+        <span className="pf-sort-ico" aria-hidden="true">{icon}</span>
+        <span className="pf-sort-text">{text}</span>
+        {v === sort && <span className="pf-sort-check" aria-hidden="true"><Check width={16} height={16} /></span>}
+      </button>
+    ),
+  });
+  const sortGroup = (by: SortBy) => [
+    ...(by === 'due' ? [] : ['line']),
+    { id: `head-${by}`, textStyles: 'pf-sort-headrow', onClick: () => false, text: <span className="pf-sort-head">{SORT_FIELD[by]}</span> },
+    ...(['asc', 'desc'] as const).map((d) => sortItem(`${by}-${d}`, cap(SORT_DIR[d]), `${SORT_FIELD[by]}, ${SORT_DIR[d]}`,
+      d === 'asc' ? <SortUp width={16} height={16} /> : <SortDown width={16} height={16} />, by === 'due' && d === 'asc')),
+  ];
+
   const controls = (
     <div className="pf-controls">
       <div className="pf-row1">
@@ -786,15 +853,21 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
           {query && <button type="button" className="pf-search-clear" aria-label="Очистить поиск" title="Очистить поиск" onClick={() => { setQuery(''); focusTitle(); }}><Close width={16} height={16} /></button>}
         </div>
         <div className="pf-right">
-          <ButtonGroup
-            iconLeft={<ArrowSort />} size={IButton.Size.Medium} color={IButton.Color.Secondary} isSquareButton positionX="right" isPortal ariaLabel={`Сортировка: ${SORT_LABEL[sort]}`}
-            optionsMenuClassName="pf-sort-dsmenu"
-            options={[
-              ...(['due-asc', 'due-desc'] as Sort[]).map((o) => ({ text: SORT_LABEL[o], textStyles: o === sort ? 'pf-sort-on' : undefined, onClick: () => setSort(o) })),
-              'line',
-              ...(['created-desc', 'created-asc'] as Sort[]).map((o) => ({ text: SORT_LABEL[o], textStyles: o === sort ? 'pf-sort-on' : undefined, onClick: () => setSort(o) })),
-            ] as any}
-          />
+          <div ref={sortRef} className={cl('pf-sort', { applied: sort !== 'def' })}>
+            <ButtonGroup
+              iconLeft={<ArrowSort />} size={IButton.Size.Medium} color={IButton.Color.Secondary} positionX="right" isPortal
+              ariaLabel={sort === 'def' ? 'Сортировка' : `Сортировка: ${SORT_FIELD[sort.split('-')[0] as SortBy]}, ${SORT_DIR[sort.split('-')[1] as 'asc' | 'desc']}`}
+              optionsMenuClassName="pf-sort-menu"
+              options={[...sortGroup('due'), ...sortGroup('meet')] as any}
+            >
+              {sortLabel(sort)}
+            </ButtonGroup>
+            {sort !== 'def' && (
+              <button type="button" className="pf-sort-x" aria-label="Сбросить сортировку" title="Сбросить сортировку" onClick={() => { pickSort('def'); }}>
+                <Close width={12} height={12} />
+              </button>
+            )}
+          </div>
           <div className="pf-anchor">
             <div className={cl('pf-filter-btn', { open, applied: isApplied })} title={open ? 'Скрыть фильтры' : 'Показать фильтры'}>
               <Button size={IButton.Size.Medium} color={IButton.Color.Secondary} iconLeft={<FilterAdjust />} isSquareButton
@@ -1057,5 +1130,12 @@ export const makeDemo = (seed: any[]) => {
   const links = new Map<number, number[]>();
   const link = (x: number, y: number) => { links.set(x, [...(links.get(x) ?? []), y]); links.set(y, [...(links.get(y) ?? []), x]); };
   if (meetings.length) rows.filter((a) => a.common.type === 'task').forEach((a, j) => { if (j % 3 !== 2) link(Number(a.common.id), meetings[j % meetings.length]); });
-  return { users, data: rows.map((a) => ({ ...a, common: { ...a.common, links: a.common.links ?? links.get(Number(a.common.id)) ?? [] } })) };
+  // v52: черновики без даты — при сортировке они всегда в конце под «Без даты: N»
+  const drafts = ['Проверить договор аренды', 'Подготовить вопросы по кредитной линии'].map((title, i) => ({
+    common: { id: 936 + i, type: 'task', status: 'draft', workType: 'client', title, customerId: 1, createdBy: users[3], createdAt: '2026-10-12T00:00:00', decisions: [], links: [] as number[] },
+    task: { responsible: users[i + 1], plannedDueDate: null, participants: [] }, meeting: null,
+    indicators: { displayDate: null, displayDateType: 'planned', isOverdue: false, overdueDays: 0, daysLeft: null, dateChangesCount: 0, checklist: null, comments: null },
+    isNew: false, methods: {},
+  }));
+  return { users, data: [...rows.map((a) => ({ ...a, common: { ...a.common, links: a.common.links ?? links.get(Number(a.common.id)) ?? [] } })), ...drafts] };
 };

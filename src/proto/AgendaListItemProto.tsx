@@ -179,6 +179,14 @@ export const AgendaListItem = ({
     : common.status === 'completed' ? 'fact' : 'plan';
   const pfTooltip = pfKind ? `${isMeeting ? 'Дата встречи' : 'Дата выполнения'} ${pfKind === 'fact' ? 'факт' : 'план'}` : '';
 
+  // v52: задача в связке со встречей — подсвечена дата встречи, своя дата задачи серым
+  const bundle = (activity as any).protoMeeting as { at: string | null; fact: boolean; cancelled: boolean } | undefined;
+  const bundleDate = bundle?.at ? getDate(bundle.at) : null;
+  const bundleText = bundleDate ? format(bundleDate, DATE_TIME_UI_FORMAT) : '';
+  const bundleKind = !bundle || bundle.cancelled ? null : bundle.fact ? 'fact' : 'plan';
+  const bundleTip = `Дата встречи${bundleKind ? (bundleKind === 'fact' ? ' факт' : ' план') : ''}`;
+  const ownWord = common.status === 'completed' ? 'выполнена' : isPostponed ? 'отложена' : 'срок';
+
   const checklistCounter = indicators.checklist;
   const checklistLabel = checklistCounter
     && checklistCounter.total > 0
@@ -337,6 +345,14 @@ export const AgendaListItem = ({
             </div>
           )}
           <LinksControl activity={activity} />
+          {bundleText && (
+            <div className={styles.footerRightItem}>
+              <span className="pa-meet" role="group" aria-label={`${bundleTip}: ${bundleText}`} title={bundleTip}>
+                {bundleKind && <Badge color={bundleKind === 'fact' ? BadgeColor.Primary : BadgeColor.Neutral} classNames="pa-pf">{bundleKind === 'fact' ? 'Ф' : 'П'}</Badge>}
+                <span className={styles.date}>{bundleText}</span>
+              </span>
+            </div>
+          )}
           {displayDate && (
             <div className={styles.footerRightItem}>
               <DateControl activity={activity}>
@@ -349,7 +365,9 @@ export const AgendaListItem = ({
                   {indicators.displayDateLabel}
                 </Tag>
               )}
-              {pfKind ? (
+              {bundleText ? (
+                <span className={cl(styles.date, 'pa-own')} title="Дата задачи">{`${ownWord} ${displayDate}`}</span>
+              ) : pfKind ? (
                 <InfoTooltip
                   info={hasDaysLeft ? `${pfTooltip}. ${daysLeftTooltip}` : pfTooltip}
                   content={(

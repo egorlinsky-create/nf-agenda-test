@@ -156,7 +156,26 @@
 .pf-panel { left: 0; right: auto; } // панель раскрывается от левого края кнопки «Фильтровать»: она не в крайнем правом положении, от правого края панель уходила под меню
 
 // UXU-54: выбранная сортировка в меню DS (ButtonGroup) — только начертание, без заливки
-.pf-sort-on { font-weight: 500; }
+// v52: кнопка сортировки; × — отдельная кнопка внутри неё (24×24).
+// Отступы: снаружи не меньше, чем внутри, — меню 8 ≥ пункт 8 ≥ значок–текст 8; край кнопки–× = её боковому полю
+.pf-sort { position: relative; display: inline-flex; align-items: center; }
+.pf-sort > div > button { white-space: nowrap; }
+.pf-sort.applied > div > button { padding-right: calc(var(--n-buttonSpacing4x, 16px) + 24px + var(--n-buttonSpacing2x, 8px)); }
+.pf-sort-x { position: absolute; right: var(--n-buttonSpacing4x, 16px); top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--c-chipsColorIconPrimaryDefault); cursor: pointer; }
+.pf-sort-x svg path { fill: currentColor; }
+.pf-sort-x:hover { background: var(--c-chipsColorBgPrimaryDefault); box-shadow: inset 0 0 0 1px var(--c-chipsColorBorderPrimaryDefault); }
+.pf-sort-x:focus-visible, .pf-sort-item:focus-visible { outline: 2px solid var(--c-chipsColorBorderPrimaryDefault); outline-offset: 0; }
+.pf-sort-menu { margin-top: 4px; }
+.pf-sort-menu ul { box-sizing: border-box; width: 220px; padding: var(--n-dropDownSpacing2x, 8px); }
+.pf-sort-menu li > div > span:first-child { padding: 0; }
+.pf-sort-menu li > div { padding: 0; }
+.pf-sort-item { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14px; line-height: 16px; color: inherit; text-align: left; cursor: pointer; }
+.pf-sort-item.on { background: var(--c-chipsColorBgPrimaryDefault); color: var(--c-chipsColorIconPrimaryDefault); }
+.pf-sort-ico, .pf-sort-check { display: inline-flex; flex: none; }
+.pf-sort-text { flex: 1; }
+.pf-sort-check svg path { fill: currentColor; }
+.pf-sort-menu li > div.pf-sort-headrow { cursor: default; background: none; }
+.pf-sort-head { display: flex; align-items: center; min-height: 32px; padding: 0 8px; font-size: 14px; line-height: 16px; font-weight: 500; }
 
 
 // UXU-54: сегмент типа в строке — высота 40, как у поиска и кнопок

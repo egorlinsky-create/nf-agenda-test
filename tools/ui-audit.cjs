@@ -12,6 +12,8 @@
 //  R10 иконки в поле: лупа, крестик и другие иконки внутри поля ввода не перекрываются (проверка с введённым запросом)
 //  v43: те же правила в карточке встречи — блок связей, меню «Добавить связку», модалка привязки
 //  R11 нижняя строка карточки: центры значков, бейджей, даты и чисел по вертикали — в пределах 1 px
+//  R13 сортировка и тулбар: внешний отступ не меньше внутреннего; область × не меньше 24 px
+//  R14 кнопка сортировки и × на одной оси, меню не обрезается
 //  R12 блок «Просроченные»: отступ от шапки панели равен боковым (±1 px)
 //  R6 ритм групп: от заголовка группы до её первой карточки меньше, чем от последней карточки до следующего заголовка
 const { chromium } = require('playwright');
@@ -78,6 +80,36 @@ const scan = (label) => {
     const top = o.top - head.getBoundingClientRect().bottom; const left = o.left - bd.left; const right = bd.left + body.clientWidth - o.right;
     if (Math.abs(top - left) > 1 || Math.abs(top - right) > 1) out.push(`R12 блок «Просроченные»: сверху ${top.toFixed(0)} px, слева ${left.toFixed(0)} px, справа ${right.toFixed(0)} px`);
   });
+  // R13 сортировка: снаружи не меньше, чем внутри (меню → пункт → значок–текст; край кнопки → × ≥ текст–×; соседи по тулбару)
+  const px = (v) => parseFloat(v) || 0;
+  const rect = (e) => e.getBoundingClientRect();
+  document.querySelectorAll('.pf-sort').forEach((w) => {
+    const btn = w.querySelector('button:not(.pf-sort-x)'); const x = w.querySelector('.pf-sort-x');
+    const gap = px(getComputedStyle(btn).columnGap);
+    const tw = document.createTreeWalker(btn, NodeFilter.SHOW_TEXT); let t; let text = null;
+    while ((t = tw.nextNode())) if (t.textContent.trim()) { const r = document.createRange(); r.selectNodeContents(t); const b = r.getBoundingClientRect(); text = text ? { right: Math.max(text.right, b.right) } : { right: b.right }; }
+    const toolbar = [...w.parentElement.children].filter(vis).map((e) => rect(e));
+    for (let i = 1; i < toolbar.length; i++) { const g = toolbar[i].left - toolbar[i - 1].right; if (g + 0.5 < gap) out.push(`R13 между кнопками тулбара ${g.toFixed(0)} px меньше зазора значок–текст ${gap} px`); }
+    if (!x) return;
+    const b = rect(btn); const xr = rect(x); const toText = xr.left - text.right; const toEdge = b.right - xr.right;
+    if (toEdge + 0.5 < toText) out.push(`R13 от × до края кнопки ${toEdge.toFixed(0)} px меньше, чем от текста до × ${toText.toFixed(0)} px`);
+    if (xr.width < 24 || xr.height < 24) out.push(`R13 область × меньше 24 px: ${xr.width}×${xr.height}`);
+    if (Math.abs((xr.top + xr.height / 2) - (b.top + b.height / 2)) > 1) out.push('R14 кнопка сортировки и × не на одной оси');
+  });
+  document.querySelectorAll('.pf-sort-menu ul').forEach((ul) => {
+    const m = rect(ul); const items = [...ul.querySelectorAll('.pf-sort-item, .pf-sort-head')];
+    items.forEach((it) => {
+      const r = rect(it); const st = getComputedStyle(it); const inner = Math.max(px(st.paddingLeft), px(st.paddingRight), it.matches('.pf-sort-item') ? px(st.columnGap) : 0);
+      const outer = Math.min(r.left - m.left, m.right - r.right);
+      if (outer + 0.5 < inner) out.push(`R13 меню: от края до пункта ${outer.toFixed(0)} px меньше внутреннего ${inner} px: ${name(it)}`);
+    });
+    ul.querySelectorAll('.pf-sort-head').forEach((h) => {
+      const prev = items[items.indexOf(h) - 1]; if (!prev) return;
+      const between = rect(h).top - rect(prev).bottom; const inner = px(getComputedStyle(prev).columnGap);
+      if (between + 0.5 < inner) out.push(`R13 меню: между разделами ${between.toFixed(0)} px меньше внутреннего ${inner} px`);
+    });
+    if (ul.scrollWidth > ul.clientWidth + 1 || ul.scrollHeight > ul.clientHeight + 1 || m.right > innerWidth || m.bottom > innerHeight || m.left < 0) out.push('R14 меню сортировки обрезано');
+  });
   // R10
   document.querySelectorAll('[role=search], [class*=SearchInput-root], [class*=inputWrap]').forEach((box) => {
     if (!vis(box)) return;
@@ -130,6 +162,14 @@ const hoverCheck = () => {
   await p.locator('.pf-filter-btn button').first().click(); await p.waitForTimeout(400);
   add(await p.evaluate(scan, 'панель'));
   await p.locator('.pf-filter-btn button').first().click(); await p.waitForTimeout(300);
+  // сортировка: меню закрыто и открыто, без поля и с выбранным полем
+  {
+    const trigger = p.locator('.pf-sort > div > button');
+    await trigger.click(); await p.waitForTimeout(400); add(await p.evaluate(scan, 'меню сортировки'));
+    await p.locator('.pf-sort-item').nth(2).click(); await p.waitForTimeout(500); add(await p.evaluate(scan, 'сортировка выбрана'));
+    await trigger.click(); await p.waitForTimeout(400); add(await p.evaluate(scan, 'меню при выбранной'));
+    await p.keyboard.press('Escape'); await p.locator('.pf-sort-x').click(); await p.waitForTimeout(400);
+  }
   // R7
   {
     const card = p.locator('.proto-card').first(); const y0 = (await card.boundingBox()).y;
