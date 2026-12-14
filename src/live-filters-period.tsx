@@ -835,7 +835,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
             Ссылки «Сегодня» в тулбаре нет — это пресет в выпадашке; «Сбросить» и «Применить» — внизу выпадашки */}
         <div className="pf-period" role="group" aria-label="Период списка">
           {['day', 'week', 'month'].includes(period.kind) && (
-            <button type="button" className="pf-period-arrow" aria-label={PREV_LABEL[period.kind]} title={PREV_LABEL[period.kind]} onClick={() => setPeriod((p) => shiftPeriod(p, -1))}><DownOutlined width={12} height={12} /></button>
+            <span title={PREV_LABEL[period.kind]}><Button color={IButton.Color.Ghost} isSquareButton className="pf-period-arrow" ariaLabel={PREV_LABEL[period.kind]} iconLeft={<DownOutlined width={16} height={16} />} onClick={() => setPeriod((p) => shiftPeriod(p, -1))} /></span>
           )}
           <button type="button" className={cl('pf-period-btn', { open: !!periodMenu })} aria-haspopup="dialog" aria-expanded={!!periodMenu}
             onClick={(e) => { if (periodMenu) { setPeriodMenu(null); return; } const r = (e.currentTarget.parentElement ?? e.currentTarget).getBoundingClientRect(); setDraft(period); setPeriodMenu({ x: r.left, y: r.bottom + 4 }); }}>
@@ -843,7 +843,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
             <span className="pf-period-range" aria-label={`Период: ${PKIND_LABEL[period.kind]}, ${period.kind === 'all' ? 'без ограничений' : periodLabel(period)}`}>{period.kind === 'all' ? 'За всё время' : periodLabel(period)}</span>
           </button>
           {['day', 'week', 'month'].includes(period.kind) && (
-            <button type="button" className="pf-period-arrow next" aria-label={NEXT_LABEL[period.kind]} title={NEXT_LABEL[period.kind]} onClick={() => setPeriod((p) => shiftPeriod(p, 1))}><DownOutlined width={12} height={12} /></button>
+            <span title={NEXT_LABEL[period.kind]}><Button color={IButton.Color.Ghost} isSquareButton className="pf-period-arrow next" ariaLabel={NEXT_LABEL[period.kind]} iconLeft={<DownOutlined width={16} height={16} />} onClick={() => setPeriod((p) => shiftPeriod(p, 1))} /></span>
           )}
         </div>
         <div ref={titleRef} className={cl('pf-search pf-search-title pf-search-fixed', { 'has-q': !!query })} role="search"

@@ -437,12 +437,6 @@
   &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: 1px; } }
 .pf-period-kind { color: var(--c-chipsColorIconNeutralDefault); }
 .pf-period-range { font-weight: 500; }
-.pf-period-arrow { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--n-inputBorderRadius2x); background: none; cursor: pointer;
-  transform: rotate(90deg); transition: background-color 120ms cubic-bezier(.2, 0, 0, 1);
-  path { fill: var(--c-dropDownColorIconDefault); }
-  &.next { transform: rotate(-90deg); }
-  &:hover { background: var(--c-dropDownColorBgNeutralHover); }
-  &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: 1px; } }
 .pf-period .pf-link { margin-left: var(--n-inputSpacing2x); font-size: 14px; line-height: 20px; font-weight: 500; color: var(--c-linkColorTextPrimaryDefault); border: 0; background: none; cursor: pointer; padding: 0; }
 .pf-period-note { display: flex; flex-wrap: wrap; gap: var(--n-inputSpacingX) var(--n-cardSpacing4x); font-size: 14px; line-height: 20px; color: var(--c-chipsColorIconNeutralDefault);
   .pf-link { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--c-linkColorTextPrimaryDefault); border: 0; background: none; cursor: pointer; padding: 0; } }
@@ -503,10 +497,6 @@
   &.open { background: var(--c-buttonColorBgSecondaryActive); }
   &:focus-visible { outline: 2px solid var(--c-inputColorBorderPrimaryDefault); outline-offset: -2px; } }
 .pf-period-box .pf-period-range { font-weight: 500; }
-.pf-period-box .pf-period-arrow { width: 40px; height: 40px; border-radius: 0;
-  path { fill: var(--c-buttonColorIconSecondaryDefault); }
-  &:hover { background: var(--c-buttonColorBgSecondaryHover); }
-  &:focus-visible { outline-offset: -2px; } }
 .pf-period > .pf-link { margin-left: var(--n-inputSpacingX); }
 
 
@@ -547,7 +537,7 @@
    Внешний отступ между элементами тулбара (период, поиск, сортировка и фильтры) 16 px больше внутреннего в группе периода 4 px. Только токены ДС */
 .pf-row1 { gap: var(--n-cardSpacing4x); }
 .pf-period { display: inline-flex; align-items: center; gap: var(--n-inputSpacingX); margin-left: 0; flex: none; }
-.pf-period .pf-period-btn, .pf-period .pf-period-arrow { box-sizing: border-box; height: 40px; border: 1px solid var(--c-inputColorBorderNeutralDefault); border-radius: var(--n-inputBorderRadius2x);
+.pf-period .pf-period-btn { box-sizing: border-box; height: 40px; border: 1px solid var(--c-inputColorBorderNeutralDefault); border-radius: var(--n-inputBorderRadius2x);
   background: var(--c-inputColorBgDefault); cursor: pointer; transform: none;
   transition: border-color var(--pf-hover) var(--pf-out), background-color var(--pf-hover) var(--pf-out);
   &:hover { border-color: var(--c-inputColorBorderNeutralHover); background: var(--c-inputColorBgNeutralHover); }
@@ -559,9 +549,10 @@
 .pf-period .pf-period-range { font-weight: 400; }
 .pf-period-ico { display: inline-flex; flex: none; color: var(--c-inputColorIconDefaultWithoutBg); }
 .pf-period .pf-period-btn:hover .pf-period-ico, .pf-period .pf-period-btn.open .pf-period-ico { color: var(--c-inputColorIconFilled); }
-.pf-period .pf-period-arrow { display: inline-flex; align-items: center; justify-content: center; width: 40px; padding: 0;
-  svg { transform: rotate(90deg); } path { fill: var(--c-inputColorIconFilled); } }
-.pf-period .pf-period-arrow.next svg { transform: rotate(-90deg); }
+// v56: стрелки — ghost-кнопки ДС (цвета, ховер и фокус из Button); здесь только квадрат 40 под высоту поля и поворот шеврона
+.pf-period .pf-period-arrow.pf-period-arrow { box-sizing: border-box; width: 40px; height: 40px; padding: 0; justify-content: center;
+  svg { transform: rotate(90deg); } path { fill: currentColor; } }
+.pf-period .pf-period-arrow.pf-period-arrow.next svg { transform: rotate(-90deg); }
 
 /* v46 (Р2): выпадашка периода — пресеты и календарь в ряд, внизу «Сбросить» и «Применить»; тексты 14/20, подпись диапазона 12/16 */
 .pf-cpop.pf-pcal { flex-direction: column; }
