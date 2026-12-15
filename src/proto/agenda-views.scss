@@ -1,20 +1,20 @@
 // ПРОТОТИП: таблица и подсказка в поле создания. Цвета — как в стилях раздела agenda
 .pa-invalid { box-shadow: 0 0 0 1px #EF4444 !important; border-color: #EF4444 !important; }
 // плашка ошибки — как в макете «Add-Item + ошибка»: фон bg/negative/default, иконка 16, текст 14/20 body, отступы 4 8 8 12
-.pa-error { display: flex; align-items: center; gap: 4px; margin: 8px -16px -12px; padding: 4px 8px 8px 12px; background: #FEE2E2; border-radius: 0 0 11px 11px; font-size: 14px; line-height: 20px; color: #1E293B;
+.pa-error { display: flex; align-items: center; gap: 4px; margin: var(--n-cardSpacing2x, 8px) -16px -12px; padding: 4px var(--n-cardSpacing2x, 8px) var(--n-cardSpacing2x, 8px) var(--n-cardSpacing3x, 12px); background: #FEE2E2; border-radius: 0 0 11px 11px; font-size: 14px; line-height: 20px; color: #1E293B;
   svg { flex: none; } p { flex: 1; min-width: 0; margin: 0; } }
 .pa-date-bad > div > div > * { border-color: #FCA5A5 !important; background: none !important; }
 .pa-add { display: flex; button:disabled { pointer-events: none; } }
 .pa-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 // рамка и радиус как у карточки рядом (панель фильтров); высота по строкам, чтобы короткий список не растягивал пустую рамку
-.pt-wrap { flex: 0 1 auto; min-height: 0; overflow: auto; margin-top: 12px; border: 1px solid var(--c-cellColorBorderNeutralDefault, #E2E8F0); border-radius: var(--n-cardBorderRadius3x, 12px); }
+.pt-wrap { flex: 0 1 auto; min-height: 0; overflow: auto; margin-top: var(--n-cardSpacing3x, 12px); border: 1px solid var(--c-cellColorBorderNeutralDefault, #E2E8F0); border-radius: var(--n-cardBorderRadius3x, 12px); }
 .pt-wrap .pt-table tbody tr:last-child td { border-bottom: 0; }
 // типографика и границы — как в TableFinance: шапка 14/16, значения 16/24 и 14/20, вес 400
 .pt-table { width: 100%; min-width: 2128px; border-collapse: separate; border-spacing: 0; table-layout: fixed; color: #1E293B; font-size: 14px; line-height: 20px;
   th, td { background: #fff; border-right: 1px solid #E2E8F0; border-bottom: 1px solid #E2E8F0; text-align: left; }
   th { position: sticky; top: 0; z-index: 2; padding: 0; background: #F1F5F9; font-size: 14px; line-height: 16px; font-weight: 400; }
-  td { height: 61px; padding: 4px 8px; vertical-align: middle; }
+  td { height: 61px; padding: 4px var(--n-cardSpacing2x, 8px); vertical-align: middle; }
   .pt-sticky { position: sticky; left: 0; z-index: 1; }
   th.pt-sticky { z-index: 3; }
   .pt-sticky { transition: box-shadow 120ms cubic-bezier(.2, 0, 0, 1); }
@@ -24,15 +24,15 @@
   th.pt-col-active, tbody tr td.pt-col-active { background: #E0E7FF; }
   .pt-drop-before { box-shadow: inset 3px 0 0 #4B50D8; }
   .pt-drop-after { box-shadow: inset -3px 0 0 #4B50D8; } }
-.pt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; width: 100%; min-height: 40px; padding: 12px 8px; border: 0; background: none; font: inherit; color: inherit; text-align: left; }
+.pt-head { display: flex; align-items: center; justify-content: space-between; gap: var(--n-cardSpacing2x, 8px); box-sizing: border-box; width: 100%; min-height: 40px; padding: var(--n-cardSpacing3x, 12px) var(--n-cardSpacing2x, 8px); border: 0; background: none; font: inherit; color: inherit; text-align: left; }
 button.pt-head { cursor: grab; touch-action: manipulation;
   &:focus-visible { outline: 2px solid #797DE2; outline-offset: -2px; } }
 .pt-head-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pt-grip { display: inline-flex; flex: none; color: #94A3B8; opacity: 0; transition: opacity 250ms cubic-bezier(.2, 0, 0, 1); }
 .pt-draggable:hover .pt-grip, button.pt-head:focus-visible .pt-grip { opacity: 1; }
 @media (hover: none) { .pt-grip { opacity: 1; } }
-.pt-ghost { display: inline-flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: 40px; padding: 12px; border: 1px solid #A3A5EB; border-radius: 8px; background: #fff; box-shadow: 0 8px 16px rgba(0, 0, 0, .12); color: #1E293B; font-size: 14px; line-height: 16px; white-space: nowrap; cursor: grabbing; transform: rotate(1.5deg); }
-.pt-reset { display: flex; justify-content: flex-end; margin-top: 8px; }
+.pt-ghost { display: inline-flex; align-items: center; gap: var(--n-cardSpacing2x, 8px); box-sizing: border-box; min-height: 40px; padding: var(--n-cardSpacing3x, 12px); border: 1px solid #A3A5EB; border-radius: 8px; background: #fff; box-shadow: 0 8px 16px rgba(0, 0, 0, .12); color: #1E293B; font-size: 14px; line-height: 16px; white-space: nowrap; cursor: grabbing; transform: rotate(1.5deg); }
+.pt-reset { display: flex; justify-content: flex-end; margin-top: var(--n-cardSpacing2x, 8px); }
 .pt-c-type { width: 92px; }
 .pt-c-status { width: 164px; }
 .pt-c-responsible { width: 188px; }
@@ -53,11 +53,11 @@ button.pt-head { cursor: grab; touch-action: manipulation;
   &:focus-visible { outline: 2px solid #797DE2; outline-offset: 2px; } }
 .pt-id { display: block; color: #64748B; font-size: 14px; line-height: 20px; }
 .pt-inactive { opacity: .7; }
-.pt-person { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pt-person { display: flex; align-items: center; gap: var(--n-cardSpacing2x, 8px); min-width: 0; }
 .pt-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pt-more { color: #64748B; }
 /* 07.12: просрочка в таблице — как в карточке: дата + бейдж «N дн.» (красный текст даты убран) */
-.pt-date { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.pt-date { display: inline-flex; align-items: center; gap: var(--n-cardSpacing2x, 8px); white-space: nowrap; }
 .pt-overdue { display: inline-flex; }
 .pf-view { flex: none; margin-left: auto; display: flex; align-items: center; height: 40px; }
 .pt-tag { display: flex; > * { flex: 0 0 auto; width: auto; } }
@@ -66,8 +66,8 @@ button.pt-head { cursor: grab; touch-action: manipulation;
 .pe-people-btn { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; min-height: 32px; margin: -4px; padding: 4px; border: 1px solid transparent; border-radius: 8px; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
   &:hover, &[aria-expanded='true'] { border-color: #E2E8F0; background: #F8FAFC; }
   &:focus-visible { outline: 2px solid #797DE2; outline-offset: 1px; } }
-.pe-pop { position: fixed; z-index: 900; box-sizing: border-box; width: 328px; padding: 12px 16px 16px; border: 1px solid #E2E8F0; border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, .12); }
-.pe-pop-title { margin-bottom: 8px; color: #64748B; font-size: 14px; line-height: 16px; }
+.pe-pop { position: fixed; z-index: 900; box-sizing: border-box; width: 328px; padding: var(--n-cardSpacing3x, 12px) var(--n-cardSpacing4x, 16px) var(--n-cardSpacing4x, 16px); border: 1px solid #E2E8F0; border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, .12); }
+.pe-pop-title { margin-bottom: var(--n-cardSpacing2x, 8px); color: #64748B; font-size: 14px; line-height: 16px; }
 .proto-card .pe-people { flex: 0 0 auto; max-width: 60%; }
 .proto-card .pe-people-btn span > span { flex: none; max-width: 280px; }
 .pt-name, .pt-table td:not(.pt-sticky) { font-size: 16px; line-height: 24px; }
@@ -77,7 +77,7 @@ button.pt-head { cursor: grab; touch-action: manipulation;
 .pt-resize { position: absolute; top: 0; right: 0; bottom: 0; width: 11px; cursor: ew-resize; touch-action: none; outline: none;
   &::after { content: ''; position: absolute; top: 0; right: 0; bottom: 0; width: 5px; background: #A3A5EB; opacity: 0; transition: opacity 200ms ease; }
   &:hover::after, &:active::after, &:focus-visible::after { opacity: 1; } }
-.pt-head { padding-right: 14px; }
+.pt-head { padding-right: var(--n-cardSpacing3x, 12px); }
 .pt-table td:not(.pt-sticky) { overflow: hidden; }
 
 // настройка столбцов: колонка в конце таблицы, закреплена справа, как «Название» слева
@@ -89,19 +89,19 @@ button.pt-head { cursor: grab; touch-action: manipulation;
 .pt-gear-dot { position: absolute; top: 9px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: #1D23CD; box-shadow: 0 0 0 2px #F1F5F9; }
 .pt-gear:hover .pt-gear-dot, .pt-gear-open .pt-gear-dot { box-shadow: 0 0 0 2px #E0E7FF; }
 .pt-menu { position: fixed; z-index: 1000; box-sizing: border-box; width: 272px; padding: 4px; background: #fff; border: 1px solid #E2E8F0; border-radius: 12px; box-shadow: 0 8px 24px rgba(15, 23, 42, .12); color: #1E293B; }
-.pt-menu-item { display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 16px; line-height: 24px; text-align: left; color: inherit; cursor: pointer; }
+.pt-menu-item { display: block; width: 100%; padding: var(--n-cardSpacing2x, 8px) var(--n-cardSpacing3x, 12px); border: 0; border-radius: 8px; background: none; font: inherit; font-size: 16px; line-height: 24px; text-align: left; color: inherit; cursor: pointer; }
 .pt-menu-item:hover:not(:disabled), .pt-menu-item:focus-visible { background: #F1F5F9; outline: none; }
 .pt-menu-item:disabled { color: #94A3B8; cursor: default; }
-.pt-menu-note { margin: 0; padding: 4px 12px 8px; font-size: 14px; line-height: 20px; color: #64748B; }
+.pt-menu-note { margin: 0; padding: 4px var(--n-cardSpacing3x, 12px) var(--n-cardSpacing2x, 8px); font-size: 14px; line-height: 20px; color: #64748B; }
 
 /* 08.12: чипы быстрого создания — Ответственный, Статус, метки «Содержание встречи» (UI-2026 15415:7066, 15530:19028, 15698:30701) */
 .pa-chip.pa-chip { max-width: 240px; }
 .pa-chip.is-open.is-open { background: var(--c-tagColorBgNeutral, #E2E8F0); }
 .pa-chip .pa-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pa-pop.pa-pop { padding: 8px; gap: 4px; }
+.pa-pop.pa-pop { padding: var(--n-cardSpacing2x, 8px); gap: 4px; }
 .pa-pop-search { padding: 0 0 4px; }
 .pa-pop-list { display: flex; flex-direction: column; max-height: 264px; overflow-y: auto; }
-.pa-opt { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 36px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14px; line-height: 20px; color: var(--c-inputColorTextPrimaryDefault, #1E293B); text-align: left; cursor: pointer; }
+.pa-opt { display: flex; align-items: center; gap: var(--n-cardSpacing3x, 12px); width: 100%; min-height: 36px; padding: 4px var(--n-cardSpacing2x, 8px); border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14px; line-height: 20px; color: var(--c-inputColorTextPrimaryDefault, #1E293B); text-align: left; cursor: pointer; }
 .pa-opt:hover, .pa-opt:focus-visible { background: var(--c-dropdownColorBgHover, #F1F5F9); outline: none; }
 .pa-opt.on { font-weight: 500; }
 .pa-opt-person { min-height: 48px; }
@@ -109,60 +109,60 @@ button.pt-head { cursor: grab; touch-action: manipulation;
 .pa-opt-body small { font-size: 12px; line-height: 16px; color: #64748B; }
 .pa-opt-muted { color: #64748B; }
 .pa-opt-create { color: var(--c-linkColorTextPrimaryDefault, #5B5FC7); }
-.pa-opt-check { padding: 6px 8px; cursor: default; }
+.pa-opt-check { padding: 4px var(--n-cardSpacing2x, 8px); cursor: default; }
 .pa-opt-check label { width: 100%; justify-content: flex-start; }
 .pa-opt-sep { height: 1px; margin: 4px 0; background: #E2E8F0; }
-.pa-opt-empty { padding: 8px; font-size: 14px; color: #64748B; }
-.pa-pop-note { padding: 4px 8px 0; font-size: 12px; line-height: 16px; color: #64748B; }
+.pa-opt-empty { padding: var(--n-cardSpacing2x, 8px); font-size: 14px; color: #64748B; }
+.pa-pop-note { padding: 4px var(--n-cardSpacing2x, 8px) 0; font-size: 12px; line-height: 16px; color: #64748B; }
 
 /* 08.12: группы списка в версии «Период» — «Просрочено», дни, «Без срока». Только токены ДС */
-.pg-cards { display: flex; flex-direction: column; gap: var(--n-cardSpacing4x, 16px); margin-top: 12px; }
+.pg-cards { display: flex; flex-direction: column; gap: var(--n-cardSpacing4x, 16px); margin-top: var(--n-cardSpacing3x, 12px); }
 .pg-section { display: flex; flex-direction: column; gap: var(--n-cardSpacing2x, 8px); }
 .pg-head { display: flex; align-items: center; gap: var(--n-cardSpacing2x, 8px); min-height: 32px; position: sticky; left: 0; }
 .pg-toggle { display: inline-flex; align-items: center; gap: var(--n-cardSpacing2x, 8px); padding: 0; border: 0; background: none; font: inherit; text-align: left; }
 button.pg-toggle { cursor: pointer; }
 .pg-title { font-size: 16px; line-height: 24px; font-weight: 500; color: var(--c-cellColorTextPrimaryDefault, #1E293B); }
 .pg-negative { color: var(--c-cellColorTextNegativeDefault, #EF4444); }
-.pg-badge { font-size: 12px; line-height: 16px; font-weight: 500; padding: 2px 8px; border-radius: 80px; color: var(--c-badgeColorTextPrimary); background: var(--c-badgeColorBgNeutralDefault, #F1F5F9); }
+.pg-badge { font-size: 12px; line-height: 16px; font-weight: 500; padding: 2px var(--n-cardSpacing2x, 8px); border-radius: 80px; color: var(--c-badgeColorTextPrimary); background: var(--c-badgeColorBgNeutralDefault, #F1F5F9); }
 .pg-count { font-size: 14px; line-height: 20px; color: var(--c-badgeColorTextNeutral, #64748B); }
 .pg-note { font-size: 14px; line-height: 20px; color: var(--c-badgeColorTextNeutral, #64748B); }
 .pg-note::before { content: '·'; margin-right: var(--n-cardSpacing2x, 8px); }
 .pg-chev { display: inline-flex; color: var(--c-badgeColorTextNeutral, #64748B); transition: transform .15s; }
 .pg-chev-closed { transform: rotate(-90deg); }
 .pg-info { display: inline-flex; }
-.pt-table .pg-row td { padding: var(--n-cardSpacing4x, 16px) 12px var(--n-cardSpacing2x, 8px); background: var(--c-cardColorBgNeutralDefault, #FFFFFF); cursor: default; }
+.pt-table .pg-row td { padding: var(--n-cardSpacing4x, 16px) var(--n-cardSpacing3x, 12px) var(--n-cardSpacing2x, 8px); background: var(--c-cardColorBgNeutralDefault, #FFFFFF); cursor: default; }
 .pt-table .pg-row:first-child td { padding-top: var(--n-cardSpacing2x, 8px); }
-.pg-empty-slot { margin-top: 12px; }
+.pg-empty-slot { margin-top: var(--n-cardSpacing3x, 12px); }
 
 // v32 (08.12), версия «Период»: дата и связи правятся прямо из карточки списка
 .pe-date, .pe-links { display: inline-flex; align-items: center; }
-.pe-date-btn, .pe-links-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; margin: -4px 0 -4px -6px; padding: 4px 6px; border: 1px solid transparent; border-radius: 8px; background: none; font: inherit; color: inherit; cursor: pointer;
+.pe-date-btn, .pe-links-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; margin: -4px 0 -4px -8px; padding: 4px var(--n-cardSpacing2x, 8px); border: 1px solid transparent; border-radius: 8px; background: none; font: inherit; color: inherit; cursor: pointer;
   &:hover, &[aria-expanded='true'] { border-color: #E2E8F0; background: #F8FAFC; }
   &:focus-visible { outline: 2px solid #797DE2; outline-offset: 1px; } }
 .pe-links-btn { color: #94A3B8; }
 .pe-links-text { color: #475569; font-size: 14px; line-height: 20px; white-space: nowrap; }
-.pe-date-pop { width: auto; padding: 12px 12px 12px; }
-.pe-date-note { margin-top: 8px; color: #64748B; font-size: 12px; line-height: 16px; }
+.pe-date-pop { width: auto; padding: var(--n-cardSpacing3x, 12px) var(--n-cardSpacing3x, 12px) var(--n-cardSpacing3x, 12px); }
+.pe-date-note { margin-top: var(--n-cardSpacing2x, 8px); color: #64748B; font-size: 12px; line-height: 16px; }
 .pe-links-pop { width: 400px; max-height: 360px; display: flex; flex-direction: column; padding: 0; overflow: hidden;
   font-size: var(--n-layoutFontBodySSize14px, 14px); line-height: var(--n-layoutFontBodySLineHeight20px, 20px); color: var(--c-cellColorTextPrimaryDefault, #1E293B);
   // внешний отступ (4 у списка + 12 у пункта = 16) больше внутреннего (8 между точкой, названием и датой)
   .lk-list { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 4px; }
-  .lk-group-title { padding: 12px 12px 4px; font-size: var(--n-layoutFontBodyXSSize12px, 12px); line-height: var(--n-layoutFontBodyXSLineHeight16px, 16px); }
-  .lk-row { height: 36px; gap: 8px; font-size: inherit; line-height: inherit; color: inherit; }
+  .lk-group-title { padding: var(--n-cardSpacing3x, 12px) var(--n-cardSpacing3x, 12px) 4px; font-size: var(--n-layoutFontBodyXSSize12px, 12px); line-height: var(--n-layoutFontBodyXSLineHeight16px, 16px); }
+  .lk-row { height: 36px; gap: var(--n-cardSpacing2x, 8px); font-size: inherit; line-height: inherit; color: inherit; }
   .lk-name { font-size: inherit; line-height: inherit; }
   .lk-when { font-size: var(--n-layoutFontBodyXSSize12px, 12px); line-height: var(--n-layoutFontBodyXSLineHeight16px, 16px); }
-  .lk-foot { padding: 8px 16px; border-top: 1px solid #F1F5F9; font-size: 12px; line-height: 16px; } }
+  .lk-foot { padding: var(--n-cardSpacing2x, 8px) var(--n-cardSpacing4x, 16px); border-top: 1px solid #F1F5F9; font-size: 12px; line-height: 16px; } }
 .pe-overdue { white-space: nowrap; }
 .lk-row-static { cursor: default; &:hover { background: none; } }
 
 // v35 (08.12): ритм групп — заголовок дня ближе к своим карточкам (8), чем к карточкам прошлой группы (24); между карточками 12, как в продукте
 .pg-cards { gap: 24px; }
-.pg-section { gap: 8px; }
+.pg-section { gap: var(--n-cardSpacing2x, 8px); }
 .pg-section > [class*='AgendaList-root'] { margin-top: 0; padding-bottom: 0; overflow: visible; }
 .pg-section > [class*='AgendaList-root'] > .proto-card:first-child { margin-top: 0; }
 
 // v35: список с группами сам прокручивается — как AgendaList продукта (flex 1, min-height 0, своя прокрутка)
-.pg-cards { flex: 1 1 0%; min-height: 0; overflow-y: auto; margin-top: 12px; padding: 0 8px 16px 0; }
+.pg-cards { flex: 1 1 0%; min-height: 0; overflow-y: auto; margin-top: var(--n-cardSpacing3x, 12px); padding: 0 var(--n-cardSpacing2x, 8px) var(--n-cardSpacing4x, 16px) 0; }
 
 // v38: внутри «дата + плашка просрочки» 8 px (меньше внешних 12 между блоками футера)
 .proto-card [class*='footerRightItem'] { gap: var(--n-badgeSpacingX, 4px); } /* v47: внутри элемента 4 px (как в ДС), между элементами футера 12 */
@@ -173,14 +173,14 @@ button.pg-toggle { cursor: pointer; }
 /* v42 (09.12): «Найдено: N» — первая строка списка под строкой создания, как у фронта.
    Относится к списку: до карточек 8 px, от строки создания дальше (12 px отступа списка). */
 .pg-found { font-size: var(--n-inputFontBodySSize14px, 14px); line-height: var(--n-inputFontBodySLineHeight20px, 20px); font-weight: 400;
-  color: var(--c-chipsColorIconNeutralDefault); margin-bottom: 8px; }
+  color: var(--c-chipsColorIconNeutralDefault); margin-bottom: var(--n-cardSpacing2x, 8px); }
 .pg-cards > .pg-found { margin-bottom: -16px; }
 
 /* v46 (Р7): бейдж «П» / «Ф» слева от даты в одной строке; внутри пары 4 px — меньше 8 px до бейджа просрочки */
 .pa-dt { display: inline-flex; align-items: center; gap: var(--n-badgeSpacingX, 4px); white-space: nowrap; }
 .pa-pf { flex: none; font-weight: 500; }
 // v52: задача в связке — дата встречи подсвечена, своя дата серым; разделитель групп сортировки
-.pa-meet { display: inline-flex; align-items: center; gap: var(--n-badgeSpacingX, 4px); height: 24px; padding: 0 8px; border-radius: 8px; white-space: nowrap; background: var(--c-chipsColorBgPrimaryDefault); }
+.pa-meet { display: inline-flex; align-items: center; gap: var(--n-badgeSpacingX, 4px); height: 24px; padding: 0 var(--n-cardSpacing2x, 8px); border-radius: 8px; white-space: nowrap; background: var(--c-chipsColorBgPrimaryDefault); }
 .proto-card .pa-own { color: var(--c-badgeColorTextNeutral, #64748B); white-space: nowrap; }
 .pg-divider { font-size: var(--n-inputFontBodyXSSize12px, 12px); line-height: 16px; color: var(--c-badgeColorTextNeutral, #64748B); padding: 0 4px; }
 
