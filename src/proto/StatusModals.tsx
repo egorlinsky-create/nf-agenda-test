@@ -45,6 +45,11 @@ const CompleteMeeting = ({ req, onClose }: { req: Req; onClose: () => void }) =>
   const methods = useForm<{ when: string; link: string }>({ defaultValues: { when: '', link: '' } });
   const [err, setErr] = useState('');
   const [linkErr, setLinkErr] = useState('');
+  // InputText из hook-form берёт только name (useController): onChange из register не вызывается, маску ставим через watch
+  const when = methods.watch('when');
+  const linkW = methods.watch('link');
+  useEffect(() => { const m = maskRange(when); if (m !== when) methods.setValue('when', m); setErr(''); }, [when]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setLinkErr(''); }, [linkW]);
   const submit = methods.handleSubmit((d) => {
     const r = parseRange(d.when);
     if (typeof r === 'string') { setErr(d.when.trim() ? r : 'Укажи дату и время, когда встреча прошла'); return; }
@@ -59,12 +64,11 @@ const CompleteMeeting = ({ req, onClose }: { req: Req; onClose: () => void }) =>
       <FormProvider {...methods}>
         <form className="proto-postpone pm-form" onSubmit={submit} noValidate>
           <div className="pm-field">
-            <InputText label={<>Дата и время встречи (факт)<span className="pm-req" aria-hidden="true">*</span></>} placeholder="ДД.ММ.ГГГГ ЧЧ:ММ—ЧЧ:ММ" maxLength={22}
-              {...methods.register('when', { onChange: (e) => { e.target.value = maskRange(e.target.value); setErr(''); } })} />
+            <InputText label={<>Дата и время встречи (факт)<span className="pm-req" aria-hidden="true">*</span></>} placeholder="ДД.ММ.ГГГГ ЧЧ:ММ—ЧЧ:ММ" maxLength={22} rows={2} name="when" />
             {err && <div className="pm-err" role="alert">{err}</div>}
           </div>
           <div className="pm-field">
-            <InputText label="Ссылка на презентацию отчётности" placeholder="https://" {...methods.register('link', { onChange: () => setLinkErr('') })} />
+            <InputText label="Ссылка на презентацию отчётности" placeholder="https://" rows={2} name="link" />
             {linkErr && <div className="pm-err" role="alert">{linkErr}</div>}
           </div>
           <Foot onClose={onClose} />
@@ -80,7 +84,7 @@ const CancelTask = ({ req, onClose }: { req: Req; onClose: () => void }) => {
     <Dialog visible type="default" title="Изменить статус на «Отменена»?" onClose={onClose}>
       <FormProvider {...methods}>
         <form className="proto-postpone" onSubmit={methods.handleSubmit((d) => { emitEdit(req.id, { status: 'cancelled', reason: d.reason.trim() }); notifyStatus(req.id, 'task', 'cancelled'); onClose(); })}>
-          <InputText rows={4} maxLength={200} label="Причина отмены" placeholder="Кратко опишите причину. Можно оставить пустым" {...methods.register('reason')} />
+          <InputText rows={4} maxLength={200} label="Причина отмены" placeholder="Кратко опишите причину. Можно оставить пустым" name="reason" />
           <Foot onClose={onClose} />
         </form>
       </FormProvider>
