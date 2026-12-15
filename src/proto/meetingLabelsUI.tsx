@@ -6,7 +6,6 @@ import cl from 'classnames';
 import { FormProvider, useForm } from 'react-hook-form';
 import { Close, Edit, Info } from '@finance/icons';
 import { EditFieldContext } from '@finance/contexts';
-import { Tag, TagColor } from '@finance/toolkit/tag';
 import { Checkbox } from '@finance/toolkit/lib';
 import { Dialog } from '@finance/toolkit/dialog';
 import { Button, IButton } from '@finance/toolkit/button';
@@ -144,17 +143,17 @@ export function LabelsField({ activityId, value }: { activityId: number; value: 
     document.addEventListener('mousedown', out);
     return () => document.removeEventListener('mousedown', out);
   }, [open]);
-  if (!isEditable) return <div className="lbl-field is-static">{selected.map((id) => <Tag key={id} color={TagColor.Neutral} size="small">{labelName(id)}</Tag>)}</div>;
+  if (!isEditable) return <div className="lbl-field is-static">{selected.map((id) => <span key={id} className="lbl-chip">{labelName(id)}</span>)}</div>;
   return (
     <div ref={root} className="lbl-wrap" onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); setQ(''); } }}>
       <div className={cl('lbl-field', { 'is-open': open })} onClick={() => setOpen(true)}>
         {selected.map((id) => (
-          <Tag key={id} color={TagColor.Neutral} size="small">
+          <span key={id} className="lbl-chip">
             {labelName(id)}
             <button type="button" className="lbl-chip-x" aria-label={`Убрать метку «${labelName(id)}»`} onClick={(e) => { e.stopPropagation(); save(value.filter((x) => x !== id)); }}>
               <Close width={12} height={12} />
             </button>
-          </Tag>
+          </span>
         ))}
         <input className="lbl-input" value={q} maxLength={LABEL_MAX} placeholder={selected.length ? '' : 'Добавить'} aria-label="Содержание встречи: найти или создать метку"
           onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true); }}

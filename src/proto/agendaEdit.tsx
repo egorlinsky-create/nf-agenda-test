@@ -47,7 +47,7 @@ export const applyEdit = (a: any, p?: EditPatch) => {
   return {
     ...a,
     common: { ...a.common, status, ...(isMeeting && p.participants ? { participants: p.participants } : {}),
-      ...(!isMeeting && p.status === 'cancelled' ? { cancellationReason: p.reason || 'Причина не указана' } : {}) },
+      ...(p.status === 'cancelled' ? { cancellationReason: p.reason || 'Причина не указана' } : {}) },
     task: a.task && {
       ...a.task,
       ...(p.responsible !== undefined ? { responsible: p.responsible } : {}),
@@ -68,7 +68,7 @@ export const applyEdit = (a: any, p?: EditPatch) => {
 
 // v65 (15.12): переходы статуса через модалки по макетам UI-2026 — knowledge/claude/ui-2026-status-transitions.md.
 // Встреча → «Завершена»: модалка с обязательным фактом даты и времени и необязательной ссылкой на презентацию (11201:5492, 11348:37217).
-// Задача → «Отменена»: модалка с необязательной причиной (15682:9717). Остальные переходы — сразу, без модалки.
+// «Отменена» (задача 15682:9717, встреча — аннотация «Рабочий стол» 18:86702 файла «2026 — Кабинет клиента»): модалка с необязательной причиной. Остальные переходы — сразу, без модалки.
 export const notifyStatus = (id: number | string, type: string, value: string) => {
   const o = (Object.values(getActivityStatusOptionsMap(((k: string) => k) as any, type) as any) as any[]).find((x) => x.value === value);
   notify.info({ title: `#${id}: статус «${value === 'postponed' ? 'Отложена' : o?.label ?? value}»`, type: 'success', icon: 'success' } as any);
@@ -76,7 +76,7 @@ export const notifyStatus = (id: number | string, type: string, value: string) =
 export const requestStatus = (a: any, value: string) => {
   const { id, type, status } = a.common;
   if (value === status) return;
-  const needModal = (type === 'meeting' && value === 'completed') || (type !== 'meeting' && value === 'cancelled');
+  const needModal = (type === 'meeting' && value === 'completed') || value === 'cancelled';
   if (needModal) {
     window.dispatchEvent(new CustomEvent('proto:status-request', {
       detail: { id, type, to: value, title: a.common.title, start: a.meeting?.meetingStartAt ?? null, end: a.meeting?.meetingEndAt ?? null },

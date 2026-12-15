@@ -65,7 +65,7 @@ export const DateControl = ({ activity, children }: { activity: any; children: R
   if (!isPeriodVariant() || isClosed(status)) return <>{children}</>;
   const raw = isMeeting ? activity.meeting?.meetingStartAt : activity.task?.plannedDueDate;
   const current = toDate(raw);
-  const title = isMeeting ? 'Дата встречи' : 'Срок выполнения';
+  const title = isMeeting ? 'Дата встречи' : 'Дата выполнения';
   const time = isMeeting && activity.meeting?.meetingStartAt
     ? `${String(activity.meeting.meetingStartAt).slice(11, 16)}${activity.meeting.meetingEndAt ? `–${String(activity.meeting.meetingEndAt).slice(11, 16)}` : ''}` : '';
   const pick = (d: Date) => {
@@ -73,13 +73,13 @@ export const DateControl = ({ activity, children }: { activity: any; children: R
     if (current && day === isoDay(current)) { pop.close(); return; }
     emitEdit(id, isMeeting ? { start: day } : { due: day });
     const text = format(d, 'd MMMM', { locale: ru });
-    notify.info({ title: isMeeting ? `Встреча перенесена на ${text}` : `Новый срок — ${text}`, type: 'success', icon: 'success' } as any);
+    notify.info({ title: isMeeting ? `Встреча перенесена на ${text}` : `Дата выполнения: ${text}`, type: 'success', icon: 'success' } as any);
     pop.close();
   };
   return (
     <span className="pe-date" onClick={stop} onKeyDown={pop.onKeyDown}>
       <button ref={pop.trigger} type="button" className="pe-date-btn" data-ux={isMeeting ? 'list.date.meeting' : 'list.date.task'}
-        aria-haspopup="dialog" aria-expanded={!!pop.pos} title={isMeeting ? 'Изменить дату встречи' : 'Изменить срок'} onClick={pop.toggle}>
+        aria-haspopup="dialog" aria-expanded={!!pop.pos} title={isMeeting ? 'Изменить дату встречи' : 'Изменить дату выполнения'} onClick={pop.toggle}>
         {children}
       </button>
       {pop.pos && ReactDOM.createPortal(

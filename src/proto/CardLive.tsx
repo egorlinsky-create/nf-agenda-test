@@ -341,9 +341,6 @@ const MeetingBell = (p: { lead: Lead; start: string; now: Date; participants: nu
     </span>
   );
 };
-const taskRuleCaption = (overdue: boolean) => (overdue
-  ? 'Срок прошёл — ответственный и участники получили уведомление о просрочке'
-  : 'Напомним ответственному и участникам за день до срока');
 const isoToRu = (s: string) => { const [y, m, d] = s.slice(0, 10).split('-'); return `${d}.${m}.${y}`; };
 
 // embedded — карточка внутри общего прототипа: открывается кликом по задаче в списке
@@ -553,8 +550,7 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
               // общий прототип: «напоминание клиенту» снято на уточнение — уведомления ответственному и участникам
               ...(embedded ? {
                 dateCaption: isMeeting ? meetingCaption(meetLead)
-                  : activity.common.status === 'postponed' ? undefined
-                  : taskRuleCaption(overdue),
+                  : undefined,   // v67: подпись под датой задачи («срок прошёл…», «до срока…») убрана — к дате выполнения только буква П или Ф
                 dateBell: isMeeting && picked?.start
                   ? <MeetingBell lead={meetLead} start={picked.start} now={now} participants={(picked.participants ?? []).length} onSave={setMeetLead} /> : undefined,
               } : {

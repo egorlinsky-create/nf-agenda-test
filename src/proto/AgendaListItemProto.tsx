@@ -180,7 +180,6 @@ export const AgendaListItem = ({
   const bundleText = bundleDate ? format(bundleDate, DATE_TIME_UI_FORMAT) : '';
   const bundleKind = !bundle || bundle.cancelled ? null : bundle.fact ? 'fact' : 'plan';
   const bundleTip = `Дата встречи${bundleKind ? (bundleKind === 'fact' ? ' факт' : ' план') : ''}`;
-  const ownWord = common.status === 'completed' ? 'выполнена' : 'срок';
 
   const checklistCounter = indicators.checklist;
   const checklistLabel = checklistCounter
@@ -361,7 +360,11 @@ export const AgendaListItem = ({
                 </Tag>
               )}
               {bundleText ? (
-                <span className={cl(styles.date, 'pa-own')} title="Дата задачи">{`${ownWord} ${displayDate}`}</span>
+                // v67 (15.12): своя дата задачи в связке — тоже с буквой П или Ф, без слов «срок» и «выполнена»: буква уже говорит, план это или факт
+                <span className={cl('pa-dt', 'pa-own')} title={pfTooltip || 'Дата выполнения'}>
+                  {pfKind && <Badge color={pfKind === 'fact' ? BadgeColor.Primary : BadgeColor.Neutral} classNames="pa-pf">{pfKind === 'fact' ? 'Ф' : 'П'}</Badge>}
+                  <span className={styles.date}>{displayDate}</span>
+                </span>
               ) : pfKind ? (
                 <InfoTooltip
                   info={hasDaysLeft ? `${pfTooltip}. ${daysLeftTooltip}` : pfTooltip}

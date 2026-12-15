@@ -594,12 +594,18 @@ body { color: var(--c-dropDownColorTextDefault); }
 
 // v60: метки «Содержание встречи» — поле в карточке и список; цвета и отступы из токенов ДС
 .lbl-wrap { position: relative; min-width: 0; width: 100%; }
-.lbl-field { display: flex; flex-wrap: wrap; align-items: center; gap: var(--n-buttonSpacingX); min-height: 32px; padding: var(--n-buttonSpacingX) var(--n-buttonSpacing2x);
-  border: 1px solid transparent; border-radius: var(--n-buttonBorderRadius2x); cursor: text;
+.lbl-field { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: var(--n-buttonSpacingX) var(--n-buttonSpacing2x); min-height: 40px;
+  // v67 (15.12): как поле значения в Drawer (макет 2026 — Кабинет клиента, 11201:4955): чипы от левого края значения на 12 px (11 + рамка 1), высота строки 40
+  padding: calc(var(--n-buttonSpacing2x) - 1px) calc(var(--n-buttonSpacing3x, 12px) - 1px); border: 1px solid transparent; border-radius: var(--n-buttonBorderRadius2x); cursor: text;
   &:hover { background: var(--c-buttonColorBgGhostHover); }
   &.is-open { border-color: var(--c-inputColorBorderPrimaryDefault); background: var(--c-inputColorBgDefault); }
   &.is-static { cursor: default; &:hover { background: none; } } }
-.lbl-input { flex: 1 1 64px; min-width: 64px; height: 24px; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 14px; line-height: 20px; color: var(--c-inputColorTextPrimaryDefault); }
+// чип как Chips ДС (.tag-master): нейтральная заливка, радиус 8, 14/16, паддинг 4×8 — не бейдж; крестик только когда поле открыто на правку (UI-2026 15708)
+.lbl-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 var(--n-buttonSpacing2x); border-radius: var(--n-buttonBorderRadius2x); box-sizing: border-box;
+  background: var(--c-chipsColorBgNeutralDefault, #F1F5F9); color: var(--c-chipsColorTextNeutralDefault, #1E293B); font-size: 14px; line-height: 16px; font-weight: 400; white-space: nowrap; }
+.lbl-field:not(.is-open) .lbl-chip-x { display: none; }
+.lbl-input { flex: 1 1 64px; min-width: 64px; height: 24px; padding: 0; border: 0; outline: none; background: none; font: inherit; font-size: 16px; line-height: 24px; color: var(--c-inputColorTextPrimaryDefault);
+  &::placeholder { color: var(--c-inputColorTextSecondaryDefault); } }
 .lbl-chip-x { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; margin-left: var(--n-buttonSpacingX); padding: 0; border: 0; border-radius: var(--n-buttonSpacingX);
   background: none; color: inherit; cursor: pointer; vertical-align: middle;
   &:hover { background: var(--c-buttonColorBgGhostActive); }
