@@ -1088,7 +1088,7 @@ export const makeDemo = (seed: any[]) => {
     const task = a.task && done && !a.task.actualDueDate && a.task.plannedDueDate
       ? { ...a.task, actualDueDate: new Date(+isoToDate(String(a.task.plannedDueDate).slice(0, 10)) - 864e5).toLocaleDateString('sv') } : a.task;
     const meeting = a.meeting && done && !a.meeting.meetingFactDate && a.meeting.meetingStartAt
-      ? { ...a.meeting, meetingFactDate: `${String(a.meeting.meetingStartAt).slice(0, 14)}10:00` } : a.meeting;
+      ? { ...a.meeting, meetingFactDate: `${String(a.meeting.meetingStartAt).slice(0, 10)}T10:00:00` } : a.meeting;
     const indicators = { ...a.indicators,
       checklist: a.indicators.checklist ?? (id % 4 === 0 && a.common.type === 'task' ? { completed: id % 3, total: 4 } : null),
       comments: a.indicators.comments ?? (id % 5 === 1 ? { unreadCount: 1 + (id % 3) } : null) };
@@ -1098,10 +1098,16 @@ export const makeDemo = (seed: any[]) => {
   };
   // v32 (08.12): связи «задача ↔ встреча» (задачи, поставленные на встрече): у двух третей задач — одна встреча, у встречи — обратные связи
   const rows = [...seed, ...extra].map(fix).map(withFacts);
-  const meetings = rows.filter((a) => a.common.type === 'meeting').map((a) => Number(a.common.id));
   const links = new Map<number, number[]>();
   const link = (x: number, y: number) => { links.set(x, [...(links.get(x) ?? []), y]); links.set(y, [...(links.get(y) ?? []), x]); };
-  if (meetings.length) rows.filter((a) => a.common.type === 'task').forEach((a, j) => { if (j % 3 !== 2) link(Number(a.common.id), meetings[j % meetings.length]); });
+  // v65 (15.12): связки заданы явно, как в жизни — задачу ставят на встрече, срок задачи не раньше встречи.
+  // Раньше связь шла по кругу, и под встречей оказывались задачи с датами «с потолка». 910 ↔ 1006, 924 и 935 ↔ 908, 911 — задания мини-теста.
+  const MEETING_TASKS: Record<number, number[]> = {
+    1027: [1031], 1038: [1042, 906], 900: [901, 904], 930: [931, 932, 933], 935: [908, 909, 911], 910: [1006, 924],
+    915: [916, 917], 920: [923, 922], 925: [926],
+  };
+  const ids = new Set(rows.map((a) => Number(a.common.id)));
+  Object.entries(MEETING_TASKS).forEach(([m, ts]) => ts.forEach((t) => { if (ids.has(Number(m)) && ids.has(t)) link(t, Number(m)); }));
   // v52: черновики без даты — при сортировке они всегда в конце под «Без даты: N»
   const drafts = ['Проверить договор аренды', 'Подготовить вопросы по кредитной линии'].map((title, i) => ({
     common: { id: 936 + i, type: 'task', status: 'draft', workType: 'client', title, customerId: 1, createdBy: users[3], createdAt: '2026-11-16T00:00:00', decisions: [], links: [] as number[] },

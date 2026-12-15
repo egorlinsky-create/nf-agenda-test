@@ -550,7 +550,7 @@ export const makeDemo = (seed: any[]) => {
     const task = a.task && done && !a.task.actualDueDate && a.task.plannedDueDate
       ? { ...a.task, actualDueDate: new Date(+isoToDate(String(a.task.plannedDueDate).slice(0, 10)) - 864e5).toLocaleDateString('sv') } : a.task;
     const meeting = a.meeting && done && !a.meeting.meetingFactDate && a.meeting.meetingStartAt
-      ? { ...a.meeting, meetingFactDate: `${String(a.meeting.meetingStartAt).slice(0, 14)}10:00` } : a.meeting;
+      ? { ...a.meeting, meetingFactDate: `${String(a.meeting.meetingStartAt).slice(0, 10)}T10:00:00` } : a.meeting;
     const indicators = { ...a.indicators,
       checklist: a.indicators.checklist ?? (id % 4 === 0 && a.common.type === 'task' ? { completed: id % 3, total: 4 } : null),
       comments: a.indicators.comments ?? (id % 5 === 1 ? { unreadCount: 1 + (id % 3) } : null) };

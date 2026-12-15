@@ -287,14 +287,17 @@ export const AgendaItemDetails = ({
   const isPlannedResultVisible = common.visibleFields?.plannedResult ?? false;
   const isAuditInstrumentsVisible = common.visibleFields?.auditInstruments ?? false;
   const hasPlannedDueDate = hasValue(task?.plannedDueDate);
-  const hasActualDueDate = hasValue(task?.actualDueDate);
+  const hasActualDueDate = common.status === 'completed' && hasValue(task?.actualDueDate);
   const hasActualResult = hasValue(task?.actualResult);
   const meetingStartAt = meeting?.meetingStartAt ?? null;
-  const meetingEndAt = meeting?.meetingEndAt ?? null;
-  const hasMeetingEndAt = hasValue(meetingEndAt);
+  // v65: факт встречи (UI-2026 11201:4955) — вторая строка под планом, когда встреча завершена; конец встречи — не факт
+  const meetingFactAt = (meeting as any)?.meetingFactDate as string | undefined;
+  const hasMeetingFact = common.status === 'completed' && hasValue(meetingFactAt);
   const contentTypes = meeting?.contentTypes ?? [];
   const presentationUrl = meeting?.presentationUrl ?? '';
+  // когда встреча прошла, поле ссылки появляется (аннотация 11147:6411, п. 3)
   const isPresentationUrlVisible = contentTypes.includes('reportPresentation')
+    || common.status === 'completed'
     || hasValue(presentationUrl);
 
   const plannedDateLabel = (
@@ -314,14 +317,14 @@ export const AgendaItemDetails = ({
   const plannedMeetingDateLabel = (
     <>
       <Badge type={BadgeType.Stroked} classNames={styles.badge} color={BadgeColor.Neutral}>П</Badge>
-      {t('Дата встречи')}
+      {t('Дата и время встречи')}
     </>
   );
 
   const actualMeetingDateLabel = (
     <>
       <Badge type={BadgeType.Stroked} classNames={styles.badge} color={BadgeColor.Primary}>Ф</Badge>
-      {t('Дата встречи')}
+      {t('Дата и время встречи')}
     </>
   );
 
@@ -429,25 +432,25 @@ export const AgendaItemDetails = ({
               </div>
 
 
-              {hasMeetingEndAt && (
+              {hasMeetingFact && (
                 <>
                   <div className={cl(styles.td, styles.tdTitle)}>
                     <span className={styles.title}>{actualMeetingDateLabel}</span>
                   </div>
                   <div className={cl(styles.td, styles.tdField)}>
                     <EditFieldDateWithTime
-                      name="meetingEndAt"
+                      name="meetingFactDate"
                       id={activityId}
-                      value={meetingEndAt ?? undefined}
+                      value={meetingFactAt}
                       isActions
-                      getValueDisplay={() => reformatDateToUi(meetingEndAt ?? undefined) ?? ''}
+                      getValueDisplay={() => reformatDateToUi(meetingFactAt) ?? ''}
                     />
                   </div>
                 </>
               )}
 
               <div className={cl(styles.td, styles.tdTitle)}>
-                <span className={styles.title}>{t('Участники')}</span>
+                <span className={styles.title}>{t('Участники встречи')}</span>
               </div>
               <div className={cl(styles.td, styles.tdField)}>
                 {proto?.renderPeople ? proto.renderPeople('participants', activity?.meeting?.participants ?? []) : <EditFieldFinalSelectRemote

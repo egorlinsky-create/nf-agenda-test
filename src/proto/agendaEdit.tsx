@@ -10,7 +10,8 @@ import { getActivityStatusOptionsMap } from 'C:/NF/libs/personal-account/connect
 import { AgendaPeopleField, type AgendaPerson, type PersonField } from './AgendaPeopleField';
 
 // v32 (08.12): due — срок задачи (yyyy-MM-dd), start — день встречи (yyyy-MM-dd; время и длительность сохраняются)
-export type EditPatch = { status?: string; responsible?: any; participants?: any[]; due?: string; start?: string; contentTypes?: string[] };
+// v65: fact — факт встречи («yyyy-MM-ddTHH:mm:00», до factEnd), link — ссылка на презентацию отчётности, reason — причина отмены задачи (модалки статуса)
+export type EditPatch = { status?: string; responsible?: any; participants?: any[]; due?: string; start?: string; contentTypes?: string[]; fact?: string; factEnd?: string; link?: string; reason?: string };
 export const emitEdit = (id: number, patch: EditPatch) =>
   window.dispatchEvent(new CustomEvent('proto:edit-activity', { detail: { id, patch } }));
 
@@ -45,7 +46,8 @@ export const applyEdit = (a: any, p?: EditPatch) => {
   if (meetingStart) indicators = { ...indicators, displayDate: meetingStart, ...(meetingEnd ? { displayDateEnd: meetingEnd } : {}) };
   return {
     ...a,
-    common: { ...a.common, status, ...(isMeeting && p.participants ? { participants: p.participants } : {}) },
+    common: { ...a.common, status, ...(isMeeting && p.participants ? { participants: p.participants } : {}),
+      ...(!isMeeting && p.status === 'cancelled' ? { cancellationReason: p.reason || 'Причина не указана' } : {}) },
     task: a.task && {
       ...a.task,
       ...(p.responsible !== undefined ? { responsible: p.responsible } : {}),
@@ -57,9 +59,32 @@ export const applyEdit = (a: any, p?: EditPatch) => {
       ...(p.participants ? { participants: p.participants } : {}),
       ...(p.contentTypes ? { contentTypes: p.contentTypes } : {}),
       ...(meetingStart ? { meetingStartAt: meetingStart, ...(meetingEnd ? { meetingEndAt: meetingEnd } : {}) } : {}),
+      ...(isMeeting && p.fact ? { meetingFactDate: p.fact, ...(p.factEnd ? { meetingFactEnd: p.factEnd } : {}) } : {}),
+      ...(isMeeting && p.link ? { presentationUrl: p.link } : {}),
     },
     indicators,
   };
+};
+
+// v65 (15.12): переходы статуса через модалки по макетам UI-2026 — knowledge/claude/ui-2026-status-transitions.md.
+// Встреча → «Завершена»: модалка с обязательным фактом даты и времени и необязательной ссылкой на презентацию (11201:5492, 11348:37217).
+// Задача → «Отменена»: модалка с необязательной причиной (15682:9717). Остальные переходы — сразу, без модалки.
+export const notifyStatus = (id: number | string, type: string, value: string) => {
+  const o = (Object.values(getActivityStatusOptionsMap(((k: string) => k) as any, type) as any) as any[]).find((x) => x.value === value);
+  notify.info({ title: `#${id}: статус «${value === 'postponed' ? 'Отложена' : o?.label ?? value}»`, type: 'success', icon: 'success' } as any);
+};
+export const requestStatus = (a: any, value: string) => {
+  const { id, type, status } = a.common;
+  if (value === status) return;
+  const needModal = (type === 'meeting' && value === 'completed') || (type !== 'meeting' && value === 'cancelled');
+  if (needModal) {
+    window.dispatchEvent(new CustomEvent('proto:status-request', {
+      detail: { id, type, to: value, title: a.common.title, start: a.meeting?.meetingStartAt ?? null, end: a.meeting?.meetingEndAt ?? null },
+    }));
+    return;
+  }
+  emitEdit(id, { status: value });
+  notifyStatus(id, type, value);
 };
 
 // открыть карточку записи (список, связи)
@@ -89,12 +114,7 @@ export const StatusControl = ({ activity }: { activity: any }) => {
       options.push({ value: 'postponed', label: 'Отложена', color: TagColor.Indigo });
     }
   });
-  const change = (value: string) => {
-    if (value === status) return;
-    emitEdit(id, { status: value });
-    const label = options.find((o) => o.value === value)?.label;
-    notify.info({ title: `#${id}: статус «${label}»`, type: 'success', icon: 'success' } as any);
-  };
+  const change = (value: string) => requestStatus(activity, value);
   return (
     <span className="pe-status" onClick={stop} onKeyDown={stop}>
       <ComboboxStatus<string> value={status} options={options} onChange={change} isPortal positionX="right" />

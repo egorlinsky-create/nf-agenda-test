@@ -17,10 +17,11 @@ import { Comments, CommentsContextProvider } from '@finance/connectors/comments/
 import { useStyles as useAgendaDialogStyles } from 'C:/NF/libs/personal-account/connectors/agenda/hooks/src/lib/utils/useAgendaRegisterHash.styles';
 import { useStyles as useCommentsStyles } from 'C:/NF/libs/personal-account/connectors/comments/connector/src/lib/CommentsConnector/CommentsConnector.styles';
 import { AgendaItemDetails } from './AgendaItemDetailsProto';
+import { StatusModals } from './StatusModals';
 import { AgendaPeopleField, PersonName, type AgendaPerson, type PersonField } from './AgendaPeopleField';
 import type { IAgenda } from '@finance/personal-account/connectors/agenda/types';
 import { Segmented } from '../live-filters';
-import { emitEdit } from './agendaEdit';
+import { emitEdit, requestStatus } from './agendaEdit';
 import { showId, useAgendaIndex } from './agendaGroups';
 import { setDefaultOptions } from 'date-fns';
 import { ru } from 'date-fns/locale';
@@ -74,6 +75,12 @@ const INITIAL_CHECKLIST = [
   { id: 4, title: 'Отметить просроченную задолженность', isCompleted: false },
   { id: 5, title: 'Передать сверку финансовому директору', isCompleted: false },
 ];
+// v65 (15.12): в карточке из списка чек-лист ровно такой, как на карточке (выполнено/всего); у записи без чек-листа — пустой, как в макете (0/0)
+const checklistFor = (r: any) => {
+  const c = r?.indicators?.checklist;
+  if (!c?.total) return [];
+  return Array.from({ length: c.total }, (_, k) => ({ id: k + 1, title: INITIAL_CHECKLIST[k % INITIAL_CHECKLIST.length].title, isCompleted: k < (c.completed ?? 0) }));
+};
 
 const author = (u: typeof U.a, id: number) => ({ id, name: u.name, surname: u.surname, avatar: '', contract: { isActive: true }, daysOff: [] });
 const INITIAL_COMMENTS = [
@@ -349,7 +356,12 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
   const preset = PRESETS[scenario];
   const task = picked ?? TASKS[preset.task];
   // ID в шапке — из списка: после привязки задача становится подзадачей и номер меняется сразу
-  const record = useAgendaIndex()?.get(Number(task.id));
+  const index = useAgendaIndex();
+  const record = index?.get(Number(task.id));
+  const indexRef = useRef(index);
+  indexRef.current = index;
+  const taskIdRef = useRef(task.id);
+  taskIdRef.current = task.id;
   const [now, setNow] = useState<Date>(toDate(preset.now));
   const [reminder, setReminder] = useState<Reminder>(preset.reminder);
   const [items, setItems] = useState(INITIAL_CHECKLIST);
@@ -369,6 +381,7 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
       setStatusOv(null);
       // состояние напоминания задано у задач в списке — без отдельной панели переключателей
       apply(SCENARIO_BY_TASK[d.id] ?? 'off');
+      setItems(checklistFor(indexRef.current?.get(Number(d.id))));
       setOpen(true);
     };
     window.addEventListener('proto:open-activity', onOpen);
@@ -400,6 +413,7 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
   useEffect(() => {
     const on = (e: Event) => {
       const { id, patch } = (e as CustomEvent).detail;
+      if (patch.status && Number(id) === Number(taskIdRef.current)) setStatusOv(patch.status);
       const next: Record<string, AgendaPerson[]> = {};
       if (patch.responsible) next[`${id}:responsible`] = [toAgendaPerson(patch.responsible)];
       if (patch.participants) { next[`${id}:participants`] = patch.participants.map(toAgendaPerson); next[`${id}:taskParticipants`] = patch.participants.map(toAgendaPerson); }
@@ -445,9 +459,12 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
   const checklist = { completedCount: items.filter((i) => i.isCompleted).length, totalCount: items.length, items: items.map((i, k) => ({ ...i, activityId: task.id, position: k + 1 })) };
   const isMeeting = picked?.type === 'meeting';
   const activity: any = {
-    common: { id: task.id, type: isMeeting ? 'meeting' : 'task', status: statusOv ?? picked?.status ?? (overdue ? 'planned' : 'in_progress'), workType: 'client', title: task.title, customerId: 1, customer: { id: 1, name: 'ООО «Ромашка»' }, createdBy: U.c, createdAt: '2026-11-16T00:00:00', visibleFields: { checklist: true }, decisions: [] },
-    task: isMeeting ? null : { responsible: picked?.responsible ?? U.me, participants: picked?.participants?.length ? picked.participants : [U.a, U.b], plannedDueDate: (() => { const d = parse(task.due) as Date; return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; })() },
-    meeting: isMeeting ? { participants: picked?.participants ?? [], meetingStartAt: picked?.start?.replace('T', ' '), meetingEndAt: picked?.end?.replace('T', ' '), contentTypes: picked?.contentTypes ?? [] } : null,
+    common: { id: task.id, type: isMeeting ? 'meeting' : 'task', status: record?.common.status ?? statusOv ?? picked?.status ?? (overdue ? 'planned' : 'in_progress'), workType: 'client', title: task.title, customerId: 1, customer: { id: 1, name: 'ООО «Ромашка»' }, createdBy: U.c, createdAt: '2026-11-16T00:00:00', visibleFields: { checklist: true }, decisions: [],
+      ...(record?.common.cancellationReason ? { cancellationReason: record.common.cancellationReason } : {}) },
+    // v65: в карточке из списка участники и факт — из самой записи, а не демо-заглушки (Drawer = то, что на карточке)
+    task: isMeeting ? null : { responsible: picked?.responsible ?? U.me, participants: embedded ? (record?.task?.participants ?? picked?.participants ?? []) : (picked?.participants?.length ? picked.participants : [U.a, U.b]), ...(record?.task?.actualDueDate ? { actualDueDate: record.task.actualDueDate } : {}), plannedDueDate: (() => { const d = parse(task.due) as Date; return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; })() },
+    meeting: isMeeting ? { participants: picked?.participants ?? [], meetingStartAt: (record?.meeting?.meetingStartAt ?? picked?.start)?.replace('T', ' '), meetingEndAt: (record?.meeting?.meetingEndAt ?? picked?.end)?.replace('T', ' '), contentTypes: picked?.contentTypes ?? [],
+      ...(record?.meeting?.meetingFactDate ? { meetingFactDate: String(record.meeting.meetingFactDate).replace('T', ' ') } : {}), ...(record?.meeting?.presentationUrl ? { presentationUrl: record.meeting.presentationUrl } : {}) } : null,
     indicators: { displayDate: null, displayDateEnd: null, displayDateType: 'planned', isOverdue: overdue && (statusOv ?? picked?.status) !== 'postponed', overdueDays, daysLeft: overdue ? null : 3, dateChangesCount: 0, checklist: { completed: checklist.completedCount, total: checklist.totalCount }, comments: null },
     checklist, availableStatusTransitions: [], methods: ALL_METHODS, isNew: false,
   };
@@ -505,6 +522,7 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
         </div>
       )}
 
+      <StatusModals />
       {open && (
         <Dialog
           visible
@@ -514,7 +532,7 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
           resize={{ name: 'agendaCardProto', maxWidth: 1800, minWidth: 992 }}
           onClose={() => setOpen(false)}
           title={<AgendaItemTitleProto id={record ? showId(record) : String(task.id)} type={isMeeting ? 'meeting' : 'task'} status={activity.common.status} createdByName="Быкова Елена" createdAt="2026-11-16" methods={ALL_METHODS as any}
-            onStatusChange={(v: string) => { setStatusOv(v); emitEdit(task.id, { status: v }); }} />}
+            onStatusChange={(v: string) => requestStatus(record ?? { common: { id: task.id, type: isMeeting ? 'meeting' : 'task', status: activity.common.status, title: task.title }, meeting: isMeeting ? { meetingStartAt: picked?.start, meetingEndAt: picked?.end } : null }, v)} />}
           rightPanel={{ component: <LiveComments />, visibleTablet: false }}
         >
           <AgendaItemDetails
@@ -528,7 +546,7 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
             }}
             checklistActions={actions}
             isEditable={role === 'fd'}
-            showCustomer={role === 'fd'}
+            showCustomer={!embedded && role === 'fd'}
             proto={{
               renderPeople,
               taskParticipants: activity.task?.participants ?? [U.a, U.b],

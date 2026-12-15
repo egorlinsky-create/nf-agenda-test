@@ -157,3 +157,9 @@
 .proto-cl-title.proto-cl-title { font-size: 16px; line-height: 24px; color: var(--c-inputColorTextPrimaryDefault, #1E293B); } /* Body/M, colors/text/primary/body */
 .proto-cl-head.proto-cl-head { line-height: 20px; }            /* Heading/Subhead 18/20; паддинги 8px 0 — как в макете */
 .proto-cl-section.proto-cl-section { margin-top: 32px; }           /* Task's Body: gap 32px между секцией полей и чек-листом */
+
+// v65: модалка «Изменить статус на «Завершена»?» — между блоками 16, внутри поля (подпись, ввод, ошибка) 4
+.pm-form { gap: var(--n-cardSpacing4x, 16px); }
+.pm-field { display: flex; flex-direction: column; gap: var(--n-cardSpacing1x, 4px); }
+.pm-req { color: var(--c-inputColorBorderPrimaryDefault, #4B50D8); margin-left: 2px; }
+.pm-err { font-size: 12px; line-height: 16px; color: var(--c-inputColorTextError, #DC2626); }
