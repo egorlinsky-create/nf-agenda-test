@@ -101,5 +101,5 @@ export const StatusModals = () => {
   }, []);
   if (!req) return null;
   const close = () => setReq(null);
-  return req.type === 'meeting' ? <CompleteMeeting key={req.id} req={req} onClose={close} /> : <CancelTask key={req.id} req={req} onClose={close} />;
+  return req.type === 'meeting' && req.to === 'completed' ? <CompleteMeeting key={req.id} req={req} onClose={close} /> : <CancelTask key={req.id} req={req} onClose={close} />;
 };
