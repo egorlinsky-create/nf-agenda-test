@@ -166,7 +166,7 @@ export function LabelsField({ activityId, value }: { activityId: number; value: 
             if (isNew) toast('Метка создана');
             setQ('');
           }} />
-        {!open && !selected.length && <Edit className="lbl-pencil" width={16} height={16} aria-hidden />}
+        {!open && !selected.length && <span className="lbl-pencil" aria-hidden><Edit width={16} height={16} /></span>}
       </div>
       {open && <div className="lbl-pop"><LabelsList q={q} setQ={setQ} value={selected} onChange={save} onModal={setModal} /></div>}
     </div>

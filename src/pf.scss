@@ -602,7 +602,7 @@ body { color: var(--c-dropDownColorTextDefault); }
   // макет 15708:23988: пустое поле — серая заливка, «Добавить» и карандаш справа; со значениями фон появляется при наведении
   &.is-empty { background: var(--c-chipsColorBgNeutralDefault, #F1F5F9); position: relative; padding-right: 40px; }
   &.is-static { cursor: default; &:hover { background: none; } } }
-.lbl-pencil { position: absolute; right: 12px; top: 12px; color: var(--c-buttonColorIconPrimaryDefault, #3B3BD9); pointer-events: none; path { fill: currentColor; } }
+.lbl-pencil { position: absolute; right: 12px; top: 12px; display: inline-flex; line-height: 0; color: var(--c-buttonColorIconPrimaryDefault, #3B3BD9); pointer-events: none; path { fill: currentColor; } }
 // чип как Chips ДС (.tag-master): нейтральная заливка, радиус 8, 14/16, паддинг 4×8 — не бейдж; крестик только когда поле открыто на правку (UI-2026 15708)
 .lbl-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 var(--n-buttonSpacing2x); border-radius: var(--n-buttonBorderRadius2x); box-sizing: border-box;
   background: var(--c-chipsColorBgNeutralDefault, #F1F5F9); color: var(--c-chipsColorTextNeutralDefault, #1E293B); font-size: 14px; line-height: 16px; font-weight: 400; white-space: nowrap; }
