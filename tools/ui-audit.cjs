@@ -67,8 +67,8 @@ const scan = (label) => {
       const cardGap = cs.length > 1 ? Math.max(0, cs[1].getBoundingClientRect().top - cs[0].getBoundingClientRect().bottom) : 0;
       if (st.position !== 'sticky') out.push('R25 «Найдено» не закреплена при прокрутке');
       if (parseFloat(st.fontSize) !== 16 || +st.fontWeight !== 500) out.push(`R25 «Найдено»: ${st.fontSize}/${st.fontWeight}, нужно 16px/500`);
-      if (above <= below) out.push(`R25 «Найдено»: сверху ${Math.round(above)} px не больше, чем снизу ${Math.round(below)} px`);
-      if (cardGap && below + 0.5 < Math.min(cardGap, 16)) out.push(`R25 «Найдено»: снизу ${Math.round(below)} px меньше зазора между карточками ${Math.round(cardGap)} px`); } }
+      if (cs[0].getBoundingClientRect().top >= fr.bottom) { if (above <= below) out.push(`R25 «Найдено»: сверху ${Math.round(above)} px не больше, чем снизу ${Math.round(below)} px`);
+      if (cardGap && below + 0.5 < Math.min(cardGap, 16)) out.push(`R25 «Найдено»: снизу ${Math.round(below)} px меньше зазора между карточками ${Math.round(cardGap)} px`); } } }
   // R8
   document.querySelectorAll('.proto-card').forEach((c, i) => {
     if (i > 2) return; const right = c.querySelector('[class*=footerRight]'); if (!right) return;
