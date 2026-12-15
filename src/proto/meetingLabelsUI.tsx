@@ -146,7 +146,7 @@ export function LabelsField({ activityId, value }: { activityId: number; value: 
   if (!isEditable) return <div className="lbl-field is-static">{selected.map((id) => <span key={id} className="lbl-chip">{labelName(id)}</span>)}</div>;
   return (
     <div ref={root} className="lbl-wrap" onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); setOpen(false); setQ(''); } }}>
-      <div className={cl('lbl-field', { 'is-open': open })} onClick={() => setOpen(true)}>
+      <div className={cl('lbl-field', { 'is-open': open, 'is-empty': !open && !selected.length })} onClick={() => setOpen(true)}>
         {selected.map((id) => (
           <span key={id} className="lbl-chip">
             {labelName(id)}
@@ -166,6 +166,7 @@ export function LabelsField({ activityId, value }: { activityId: number; value: 
             if (isNew) toast('Метка создана');
             setQ('');
           }} />
+        {!open && !selected.length && <Edit className="lbl-pencil" width={16} height={16} aria-hidden />}
       </div>
       {open && <div className="lbl-pop"><LabelsList q={q} setQ={setQ} value={selected} onChange={save} onModal={setModal} /></div>}
     </div>

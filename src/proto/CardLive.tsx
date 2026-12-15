@@ -361,7 +361,7 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
   taskIdRef.current = task.id;
   const [now, setNow] = useState<Date>(toDate(preset.now));
   const [reminder, setReminder] = useState<Reminder>(preset.reminder);
-  const [items, setItems] = useState(INITIAL_CHECKLIST);
+  const [items, setItems] = useState(embedded ? [] : INITIAL_CHECKLIST);
   const [notifs, setNotifs] = useState<Notif[]>([]);
   const [showNotifs, setShowNotifs] = useState(false);
   const [open, setOpen] = useState(!embedded);
@@ -399,7 +399,7 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
 
   const apply = (s: Scenario) => {
     const p = PRESETS[s]; const t = TASKS[p.task];
-    setScenario(s); setNow(toDate(p.now)); setReminder(p.reminder); setItems(INITIAL_CHECKLIST);
+    setScenario(s); setNow(toDate(p.now)); setReminder(p.reminder); setItems(embedded ? [] : INITIAL_CHECKLIST);
     if (!embedded || picked) setOpen(true);
     setNotifs(p.reminder.status === 'sent' ? [sentNotif(p.reminder, t, false, s === 'overdue')] : []);
   };
