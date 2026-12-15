@@ -330,7 +330,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     const me = users.find((u) => u.kratosId === ME);
     const isMeeting = type === 'meeting';
     const start = date ? format(date, isMeeting ? "yyyy-MM-dd'T'HH:mm:ss" : 'yyyy-MM-dd') : null;
-    const st = isMeeting ? 'planned' : status ?? (start ? 'in_progress' : responsible ? 'planned' : 'draft');
+    const st = isMeeting ? (['completed', 'cancelled'].includes(status) ? status : 'planned') : status ?? (start ? 'in_progress' : responsible ? 'planned' : 'draft');
     const done = st === 'completed';
     const open = !['completed', 'cancelled'].includes(st);
     const diff = start ? Math.round((+isoToDate(start.slice(0, 10)) - +DEMO_TODAY) / 864e5) : null;
@@ -338,7 +338,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     setAdded((prev) => [{
       common: { id: newId, type, status: st, workType: 'client', title, customerId: 1, createdBy: me, createdAt: new Date().toISOString(), decisions: [], participants: isMeeting ? [me] : [], ...(st === 'cancelled' ? { cancellationReason: cancelReason || 'Причина не указана' } : {}) },
       task: isMeeting ? null : { responsible: responsible ?? null, plannedDueDate: start, ...(done ? { actualDueDate: start } : {}), participants: [] },
-      meeting: isMeeting ? { participants: [me], meetingStartAt: start, meetingEndAt: null, contentTypes } : null,
+      meeting: isMeeting ? { participants: [me], meetingStartAt: start, meetingEndAt: null, ...(done ? { meetingFactDate: start } : {}), contentTypes } : null,
       indicators: { displayDate: start, displayDateType: done ? 'actual' : 'planned', isOverdue: overdue, overdueDays: overdue ? -diff! : 0, daysLeft: open && diff != null && diff >= 0 ? diff : null, dateChangesCount: 0, checklist: null, comments: null },
       isNew: true, methods: {},
     }, ...prev]);

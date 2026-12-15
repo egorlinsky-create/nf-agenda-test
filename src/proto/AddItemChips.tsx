@@ -107,17 +107,21 @@ export const NEW_STATUS_LABEL: Record<NewStatus, string> = {
   draft: 'Черновик', planned: 'Запланирована', in_progress: 'В работе', completed: 'Выполнена', cancelled: 'Отменена',
 };
 
-export function StatusChip({ value, onChange, onClose }: { value: NewStatus | null; onChange: (s: NewStatus | null, reason?: string) => void; onClose?: () => void }) {
+// у встречи три статуса, как в меню Drawer (UI-2026 11197:3965): Запланирована, Завершена, Отменена; решение Милены 15.12
+const MEETING_STATUS: NewStatus[] = ['planned', 'completed', 'cancelled'];
+const MEETING_LABEL: Partial<Record<NewStatus, string>> = { planned: 'Запланирована', completed: 'Завершена', cancelled: 'Отменена' };
+
+export function StatusChip({ value, onChange, onClose, meeting }: { value: NewStatus | null; meeting?: boolean; onChange: (s: NewStatus | null, reason?: string) => void; onClose?: () => void }) {
   const [askCancel, setAskCancel] = useState(false);
   return (
     <>
-      <ChipPopover icon={<SwitcherCheck width={16} height={16} />} label={value ? NEW_STATUS_LABEL[value] : 'Статус'} active={!!value} width={200} onClose={onClose}>
+      <ChipPopover icon={<SwitcherCheck width={16} height={16} />} label={value ? (meeting ? MEETING_LABEL[value] : undefined) ?? NEW_STATUS_LABEL[value] : 'Статус'} active={!!value} width={200} onClose={onClose}>
         {(close) => (
           <div className="pa-pop-list" role="listbox" aria-label="Статус">
-            {(Object.keys(NEW_STATUS_LABEL) as NewStatus[]).map((s) => (
+            {(meeting ? MEETING_STATUS : (Object.keys(NEW_STATUS_LABEL) as NewStatus[])).map((s) => (
               <button key={s} type="button" role="option" aria-selected={value === s} className={cl('pa-opt', { on: value === s })}
                 onClick={() => { close(); if (s === 'cancelled') setAskCancel(true); else onChange(s); }}>
-                {NEW_STATUS_LABEL[s]}
+                {(meeting ? MEETING_LABEL[s] : undefined) ?? NEW_STATUS_LABEL[s]}
               </button>
             ))}
           </div>

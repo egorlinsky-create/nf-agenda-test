@@ -140,7 +140,7 @@ export const AgendaAddItem = ({
       return;
     }
 
-    setActiveType(next);
+    setActiveType(next); setStatus(null); setCancelReason('');
     trackGoal(next === 'meeting' ? 'mt_meeting_add_open' : 'mt_task_add_open');
   };
 
@@ -160,8 +160,8 @@ export const AgendaAddItem = ({
         date: selectedDate,
         contentTypes: activeType === 'meeting' ? contentTypes : undefined,
         responsible: activeType === 'task' ? responsible : undefined,
-        status: activeType === 'task' ? status : undefined,
-        cancelReason: activeType === 'task' && status === 'cancelled' ? cancelReason : undefined,
+        status,
+        cancelReason: status === 'cancelled' ? cancelReason : undefined,
       });
       resetForm();
     } catch {
@@ -232,6 +232,9 @@ export const AgendaAddItem = ({
               <ResponsibleChip users={getDirectory()} value={responsible} onChange={setResponsible} onClose={focusTitleField} />
               <StatusChip value={status} onChange={(s, reason) => { setStatus(s); setCancelReason(reason ?? ''); }} onClose={focusTitleField} />
             </>
+          )}
+          {activeType === 'meeting' && (
+            <StatusChip meeting value={status} onChange={(s, reason) => { setStatus(s); setCancelReason(reason ?? ''); }} onClose={focusTitleField} />
           )}
           {activeType === 'meeting' && (
             <LabelsChip value={contentTypes} onChange={setContentTypes} onClose={focusTitleField} />
