@@ -419,7 +419,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   // Учитывается только поиск. После перезагрузки (следующий заход) запись встаёт на место по сортировке.
   const freshIds = useMemo(() => new Set(added.map((a) => Number(a.common.id))), [added]);
   const facet = useMemo(() => {
-    const fresh = base.filter((a) => freshIds.has(Number(a.common.id)));
+    // созданные сейчас — вне периода и сортировки, но тип фильтра соблюдают: чужой тип не показываем
+    const fresh = base.filter((a) => freshIds.has(Number(a.common.id)) && (f.kind === 'all' || a.common.type === f.kind));
     const byPanel = base.filter((a) => !freshIds.has(Number(a.common.id)) && matchPanel(a, f)).map((a) => {
       if (a.common.type !== 'task') return a;
       const d = periodDate(a);
@@ -447,9 +448,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     const tasks = rest.filter((a) => a.common.type === 'task');
     const meetings = byStamp(rest.filter((a) => a.common.type === 'meeting'), dir);
     if (by === 'due') {
-      // задачи одним массивом по дате в карточке (закрытые не уходят вниз), встречи — отдельной группой по своей дате
-      push({ key: 'rest', title: '', plain: true }, [...fresh, ...byStamp(tasks, dir)]);
-      push({ key: 'meetings', title: '', plain: true, divider: `Встречи: не имеют поля «${SORT_FIELD.due}», по своей дате` }, meetings);
+      // v69 (15.12, Милена): дата встречи = дата выполнения; задачи и встречи одним массивом по дате в карточке (закрытые не уходят вниз), без групп и заголовков
+      push({ key: 'rest', title: '', plain: true }, [...fresh, ...byStamp(rest, dir)]);
     } else {
       // связки: встреча, под ней все привязанные задачи; задача получает дату встречи (решение Милены 15.12) — стоит под ней независимо
       // от своего срока, периода и пустой даты. Внутри связки задачи по своей дате по возрастанию. Задача стоит только в одной связке.
@@ -467,7 +467,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       const noMeeting = free.every((t) => !(t.common.links ?? []).length);
       for (let i = noDate.length - 1; i >= 0; i--) if (used.has(Number(noDate[i].common.id))) noDate.splice(i, 1);
       push({ key: 'rest', title: '', plain: true }, [...fresh, ...bundles]);
-      push({ key: 'free', title: '', plain: true, divider: `${noMeeting ? 'Задачи без встречи' : 'Остальные задачи'}: по своей дате` }, free);
+      // заголовок группы только когда над ней есть связки; без встреч в списке (фильтр «Задачи») группы нет
+      push({ key: 'free', title: '', plain: true, ...(bundles.length ? { divider: `${noMeeting ? 'Задачи без встречи' : 'Остальные задачи'}: по своей дате` } : {}) }, free);
     }
     push({ key: 'nodate', title: '', plain: true, divider: `Без даты: ${noDate.length}` }, noDate);
     return { list, groups, total: list.length, visible: list.length, carry: 0, noDate: noDate.length };
