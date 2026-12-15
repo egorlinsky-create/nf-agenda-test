@@ -183,7 +183,7 @@ button.pg-toggle { cursor: pointer; }
 // v52: задача в связке — дата встречи подсвечена, своя дата серым; разделитель групп сортировки
 .pa-meet { display: inline-flex; align-items: center; gap: var(--n-badgeSpacingX, 4px); height: 24px; padding: 0 var(--n-cardSpacing2x, 8px); border-radius: 8px; white-space: nowrap; background: var(--c-chipsColorBgPrimaryDefault); }
 .proto-card .pa-own { color: var(--c-badgeColorTextNeutral, #64748B); white-space: nowrap; }
-.pg-divider { font-size: var(--n-inputFontBodyXSSize12px, 12px); line-height: 16px; color: var(--c-badgeColorTextNeutral, #64748B); padding: 0 4px; }
+.pg-divider { font-size: 16px; line-height: 24px; font-weight: 500; color: var(--c-chipsColorTextNeutralDefault, #1E293B); padding: 0 4px; }   // v71: заголовок группы крупнее и темнее (Милена 15.12)
 
 /* v47 (11.12): дата, бейдж П/Ф и бейдж просрочки — одна группа в одной строке: внутри 4 px, до соседних элементов футера 12 px */
 .pe-date-btn { gap: var(--n-badgeSpacingX, 4px); }

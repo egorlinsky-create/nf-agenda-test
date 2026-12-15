@@ -169,16 +169,16 @@ export const AgendaListItem = ({
   const overdueTip = isPeriodVariant() ? `Просрочено на ${overdueBadgeLabel}` : overdueTooltip;
 
   // v46 (Р7, UI-2026 18:83608): перед датой бейдж «П» — плановая дата, «Ф» — фактическая. Запланированная, черновик, в работе — «П»;
-  // выполненная задача / завершённая встреча — «Ф». У отменённой бейджа нет: это не план и не факт выполнения.
-  const pfKind: 'plan' | 'fact' | null = !isPeriodVariant() || common.status === 'cancelled' ? null
-    : common.status === 'completed' ? 'fact' : 'plan';
+  // выполненная задача / завершённая встреча — «Ф». Отменённая (решение Милены 15.12): была запланирована — «П»; если факт уже зафиксирован — «Ф».
+  const pfKind: 'plan' | 'fact' | null = !isPeriodVariant() ? null
+    : common.status === 'completed' || (common.status === 'cancelled' && indicators.displayDateType === 'actual') ? 'fact' : 'plan';
   const pfTooltip = pfKind ? `${isMeeting ? 'Дата встречи' : 'Дата выполнения'} ${pfKind === 'fact' ? 'факт' : 'план'}` : '';
 
   // v52: задача в связке со встречей — подсвечена дата встречи, своя дата задачи серым
   const bundle = (activity as any).protoMeeting as { at: string | null; fact: boolean; cancelled: boolean } | undefined;
   const bundleDate = bundle?.at ? getDate(bundle.at) : null;
   const bundleText = bundleDate ? format(bundleDate, DATE_TIME_UI_FORMAT) : '';
-  const bundleKind = !bundle || bundle.cancelled ? null : bundle.fact ? 'fact' : 'plan';
+  const bundleKind = !bundle ? null : bundle.fact ? 'fact' : 'plan';
   const bundleTip = `Дата встречи${bundleKind ? (bundleKind === 'fact' ? ' факт' : ' план') : ''}`;
 
   const checklistCounter = indicators.checklist;
