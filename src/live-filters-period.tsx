@@ -451,17 +451,21 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       push({ key: 'rest', title: '', plain: true }, [...fresh, ...byStamp(tasks, dir)]);
       push({ key: 'meetings', title: '', plain: true, divider: `Встречи: не имеют поля «${SORT_FIELD.due}», по своей дате` }, meetings);
     } else {
-      // связки: встреча, под ней привязанные задачи по своей дате по возрастанию; задача стоит только в одной связке
+      // связки: встреча, под ней все привязанные задачи; задача получает дату встречи (решение Милены 15.12) — стоит под ней независимо
+      // от своего срока, периода и пустой даты. Внутри связки задачи по своей дате по возрастанию. Задача стоит только в одной связке.
+      // Если встреча отфильтрована или вне периода, её задача идёт как обычная (по своей дате, без даты — в «Без даты»).
       const used = new Set<number>();
+      const pool = byPanel.filter((a) => a.common.type === 'task' && !freshIds.has(Number(a.common.id)));
       const bundles = meetings.flatMap((m) => {
         const links = new Set<number>((m.common.links ?? []).map(Number));
-        const linked = byStamp(tasks.filter((t) => !used.has(Number(t.common.id)) && links.has(Number(t.common.id))), 'asc');
+        const linked = byStamp(pool.filter((t) => !used.has(Number(t.common.id)) && links.has(Number(t.common.id))), 'asc');
         linked.forEach((t) => used.add(Number(t.common.id)));
         return [m, ...linked.map((t) => ({ ...t, protoMeeting: { at: meetAt(m), fact: m.common.status === 'completed' && !!m.meeting?.meetingFactDate, cancelled: m.common.status === 'cancelled' } }))];
       });
       const free = byStamp(tasks.filter((t) => !used.has(Number(t.common.id))), dir);
       // встреча задачи может быть отфильтрована или вне периода — тогда задача не «без встречи»
       const noMeeting = free.every((t) => !(t.common.links ?? []).length);
+      for (let i = noDate.length - 1; i >= 0; i--) if (used.has(Number(noDate[i].common.id))) noDate.splice(i, 1);
       push({ key: 'rest', title: '', plain: true }, [...fresh, ...bundles]);
       push({ key: 'free', title: '', plain: true, divider: `${noMeeting ? 'Задачи без встречи' : 'Остальные задачи'}: по своей дате` }, free);
     }

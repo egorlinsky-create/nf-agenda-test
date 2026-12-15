@@ -171,11 +171,11 @@ button.pg-toggle { cursor: pointer; }
 .pe-pop { max-height: calc(100vh - 16px); }
 
 /* v42 (09.12): «Найдено: N» — первая строка списка под строкой создания, как у фронта.
-   Относится к списку: до карточек 8 px, от строки создания дальше (12 px отступа списка). */
-.pg-found { font-size: var(--n-inputFontBodySSize14px, 14px); line-height: var(--n-inputFontBodySLineHeight20px, 20px); font-weight: 400;
+   v65 (15.12, Милена): закреплена сверху списка при прокрутке, 16 px / medium (500), чтобы надпись была заметнее.
+   Отступы: сверху 16 (12 списка + 4), снизу 12 до первой карточки (не меньше зазора между карточками); паддинг внутри закреплённой плашки, фон закрывает прокручиваемые карточки. */
+.pg-found { font-size: var(--n-inputFontBodyMSize16px, 16px); line-height: var(--n-inputFontBodyMLineHeight24px, 24px); font-weight: 500;
   color: var(--c-chipsColorIconNeutralDefault); margin-bottom: var(--n-cardSpacing2x, 8px); }
-/* v65 (15.12): «Найдено» — подпись ко всему списку. Снизу 12 (не меньше зазора между карточками), сверху 16 (внешний больше внутреннего). */
-.pg-cards > .pg-found { margin-top: var(--n-cardSpacing1x, 4px); margin-bottom: calc(-1 * var(--n-cardSpacing3x, 12px)); }
+.pg-cards > .pg-found { position: sticky; top: 0; z-index: 3; background: #FFFFFF; padding: var(--n-cardSpacing1x, 4px) 0 var(--n-cardSpacing3x, 12px); margin-bottom: -24px; }
 
 /* v46 (Р7): бейдж «П» / «Ф» слева от даты в одной строке; внутри пары 4 px — меньше 8 px до бейджа просрочки */
 .pa-dt { display: inline-flex; align-items: center; gap: var(--n-badgeSpacingX, 4px); white-space: nowrap; }
