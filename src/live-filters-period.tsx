@@ -460,7 +460,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         const links = new Set<number>((m.common.links ?? []).map(Number));
         const linked = byStamp(pool.filter((t) => !used.has(Number(t.common.id)) && links.has(Number(t.common.id))), 'asc');
         linked.forEach((t) => used.add(Number(t.common.id)));
-        return [bi ? { ...m, protoBundleStart: true } : m, ...linked.map((t) => ({ ...t, protoMeeting: { at: meetAt(m), fact: ['completed', 'cancelled'].includes(m.common.status) && !!m.meeting?.meetingFactDate, cancelled: m.common.status === 'cancelled' } }))];
+        return [bi && pool.length ? { ...m, protoBundleStart: true } : m, ...linked.map((t) => ({ ...t, protoMeeting: { at: meetAt(m), fact: ['completed', 'cancelled'].includes(m.common.status) && !!m.meeting?.meetingFactDate, cancelled: m.common.status === 'cancelled' } }))];
       });
       const free = byStamp(tasks.filter((t) => !used.has(Number(t.common.id))), dir);
       for (let i = noDate.length - 1; i >= 0; i--) if (used.has(Number(noDate[i].common.id))) noDate.splice(i, 1);
