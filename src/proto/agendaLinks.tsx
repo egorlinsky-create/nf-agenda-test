@@ -111,7 +111,7 @@ const PickDialog = ({ self, onClose }: { self: any; onClose: () => void }) => {
             </div>
           )}
         </div>
-        {type === 'task' && <div className="lk2-hint">Выбранная задача станет подзадачей</div>}
+        {type === 'task' && kind !== 'meeting' && <div className="lk2-hint">Выбранная задача станет подзадачей</div>}
         <div className={cl('lk2-pick-list', { 'is-scroll': list.length > 3 })}>
           {list.length ? list.map((a) => (
             <MiniCard key={a.common.id} a={a} onOpen={pick} label={`Привязать: ${a.common.title}`} />
