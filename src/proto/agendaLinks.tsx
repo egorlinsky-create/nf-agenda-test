@@ -9,7 +9,7 @@ import cl from 'classnames';
 import { Button, ButtonGroup, IButton } from '@finance/toolkit/button';
 import { Dialog } from '@finance/toolkit/dialog';
 import { notify } from '@finance/toolkit/notify';
-import { Plus } from '@finance/icons';
+import { Check, FilterAdjust, Plus } from '@finance/icons';
 import { SearchInput } from 'C:/NF/libs/personal-account/connectors/common/filters/items/src/lib/SearchInput/SearchInput';
 import { MiniCard } from './MiniCard';
 import { useStyles as useClStyles } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/AgendaItemDetails/CheckList/CheckList.styles';
@@ -44,6 +44,8 @@ const PickDialog = ({ self, onClose }: { self: any; onClose: () => void }) => {
   const w = WORD[type];
   const selfId = Number(self.common.id);
   const [q, setQ] = useState('');
+  // v73 (Милена 16.12): у задачи в окне и задачи, и встречи скопом — иконка-фильтр по типу; у встречи предлагаются только задачи, фильтра нет
+  const [kind, setKind] = useState<'all' | 'task' | 'meeting'>('all');
   const list = useMemo(() => {
     if (!index) return [];
     const s = q.trim().toLowerCase();
@@ -59,10 +61,20 @@ const PickDialog = ({ self, onClose }: { self: any; onClose: () => void }) => {
       if (type === 'meeting') return !linked.has(other);
       return !a.common.parentId && !above.has(other);
     };
-    return [...index.values()].filter(fits)
+    return [...index.values()].filter(fits).filter((a) => kind === 'all' || a.common.type === kind)
       .filter((a) => !s || a.common.title.toLowerCase().includes(s) || (!!id && matchId(a, id)))
       .sort(byDay);
-  }, [index, q]);
+  }, [index, q, kind]);
+  const KIND_OPTS: { v: 'all' | 'task' | 'meeting'; text: string }[] = [{ v: 'all', text: 'Все' }, { v: 'task', text: 'Задачи' }, { v: 'meeting', text: 'Встречи' }];
+  const kindOptions = KIND_OPTS.map(({ v, text }) => ({
+    id: v, onClick: () => setKind(v),
+    text: (
+      <button type="button" className={cl('pf-sort-item', { on: v === kind })} aria-pressed={v === kind}>
+        <span className="pf-sort-text">{text}</span>
+        {v === kind && <span className="pf-pp-check" aria-hidden="true"><Check width={14} height={10} /></span>}
+      </button>
+    ),
+  }));
   // Esc закрывает только модалку (аннотация макета), карточка остаётся открытой
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
@@ -78,13 +90,22 @@ const PickDialog = ({ self, onClose }: { self: any; onClose: () => void }) => {
   return (
     <Dialog visible type="default" title={w.pick} onClose={onClose}>
       <div className="lk2-dialog">
-        <div className="lk2-search"><SearchInput searchValue={q} setSearchValue={(v: any) => setQ(v)} placeholder={w.find} /></div>
+        <div className="lk2-search">
+          <div className="lk2-search-field"><SearchInput searchValue={q} setSearchValue={(v: any) => setQ(v)} placeholder={w.find} /></div>
+          {type === 'task' && (
+            <div className={cl('pf-filter-btn', { applied: kind !== 'all' })} title="Фильтр по типу">
+              <ButtonGroup iconLeft={<FilterAdjust />} size={IButton.Size.Medium} color={IButton.Color.Secondary} positionX="right" isSquareButton isPortal
+                ariaLabel={`Фильтр по типу: ${KIND_OPTS.find((o) => o.v === kind)!.text}`} optionsMenuClassName="pf-sort-menu" options={kindOptions as any} />
+              {kind !== 'all' && <span className="pf-dot-badge" aria-hidden="true" />}
+            </div>
+          )}
+        </div>
         {type === 'task' && <div className="lk2-hint">Выбранная задача станет подзадачей</div>}
         <div className={cl('lk2-pick-list', { 'is-scroll': list.length > 3 })}>
           {list.length ? list.map((a) => (
             <MiniCard key={a.common.id} a={a} onOpen={pick} label={`Привязать: ${a.common.title}`} />
           )) : (
-            <div className="lk2-empty">{q ? `Ничего не нашли по запросу «${q}»` : w.empty}</div>
+            <div className="lk2-empty">{q ? `Ничего не нашли по запросу «${q}»` : kind !== 'all' ? (kind === 'task' ? 'Открытых задач, которые можно привязать, нет' : 'Предстоящих встреч, которые можно привязать, нет') : w.empty}</div>
           )}
         </div>
       </div>
