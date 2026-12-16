@@ -419,9 +419,9 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   // Учитывается только поиск. После перезагрузки (следующий заход) запись встаёт на место по сортировке.
   const freshIds = useMemo(() => new Set(added.map((a) => Number(a.common.id))), [added]);
   const facet = useMemo(() => {
-    // созданные сейчас — вне периода и сортировки, но тип фильтра соблюдают: чужой тип не показываем
-    const fresh = base.filter((a) => freshIds.has(Number(a.common.id)) && (f.kind === 'all' || a.common.type === f.kind));
-    const byPanel = base.filter((a) => !freshIds.has(Number(a.common.id)) && matchPanel(a, f)).map((a) => {
+    // v72 (16.12, Милена): созданные записи живут по тем же правилам, что демо: фильтры, сортировка, связки. От периода освобождены только они
+    // (новая запись с датой вне периода остаётся видимой), но стоят на своём месте по дате, а не сверху.
+    const byPanel = base.filter((a) => matchPanel(a, f)).map((a) => {
       if (a.common.type !== 'task') return a;
       const d = periodDate(a);
       if (!d || String(a.indicators?.displayDate ?? '').slice(0, 10) === d) return a;
@@ -435,7 +435,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       const d = periodDate(a);
       // v45 (09.12): «Только просроченные» работает внутри периода (ноябрь → просроченные со сроком в ноябре); за всё время — все
       if (!d) { noDate.push(a); continue; }
-      if (!range || (d >= range[0] && d <= range[1])) rest.push(a);
+      if (!range || freshIds.has(Number(a.common.id)) || (d >= range[0] && d <= range[1])) rest.push(a);
     }
     const groups: AgendaGroup[] = [];
     const list: any[] = [];
@@ -449,13 +449,13 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     const meetings = byStamp(rest.filter((a) => a.common.type === 'meeting'), dir);
     if (by === 'due') {
       // v69 (15.12, Милена): дата встречи = дата выполнения; задачи и встречи одним массивом по дате в карточке (закрытые не уходят вниз), без групп и заголовков
-      push({ key: 'rest', title: '', plain: true }, [...fresh, ...byStamp(rest, dir)]);
+      push({ key: 'rest', title: '', plain: true }, byStamp(rest, dir));
     } else {
       // связки: встреча, под ней все привязанные задачи; задача получает дату встречи (решение Милены 15.12) — стоит под ней независимо
       // от своего срока, периода и пустой даты. Внутри связки задачи по своей дате по возрастанию. Задача стоит только в одной связке.
       // Если встреча отфильтрована или вне периода, её задача идёт как обычная (по своей дате, без даты — в «Без даты»).
       const used = new Set<number>();
-      const pool = byPanel.filter((a) => a.common.type === 'task' && !freshIds.has(Number(a.common.id)));
+      const pool = byPanel.filter((a) => a.common.type === 'task');
       const bundles = meetings.flatMap((m) => {
         const links = new Set<number>((m.common.links ?? []).map(Number));
         const linked = byStamp(pool.filter((t) => !used.has(Number(t.common.id)) && links.has(Number(t.common.id))), 'asc');
@@ -464,7 +464,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       });
       const free = byStamp(tasks.filter((t) => !used.has(Number(t.common.id))), dir);
       for (let i = noDate.length - 1; i >= 0; i--) if (used.has(Number(noDate[i].common.id))) noDate.splice(i, 1);
-      push({ key: 'rest', title: '', plain: true }, [...fresh, ...bundles]);
+      push({ key: 'rest', title: '', plain: true }, bundles);
       // заголовок группы только когда над ней есть связки; без встреч в списке (фильтр «Задачи») группы нет
       push({ key: 'free', title: '', plain: true, ...(bundles.length ? { divider: 'Остальные задачи' } : {}) }, free);
     }
