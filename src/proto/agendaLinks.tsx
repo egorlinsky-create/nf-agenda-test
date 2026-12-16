@@ -77,7 +77,18 @@ const PickDialog = ({ self, onClose }: { self: any; onClose: () => void }) => {
   }));
   // Esc закрывает только модалку (аннотация макета), карточка остаётся открытой
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      // открыто меню фильтра: Esc закрывает только его (клик мимо меню внутри окна), окно остаётся
+      const menu = document.querySelector<HTMLElement>('.pf-sort-menu');
+      if (menu && menu.getClientRects().length && getComputedStyle(menu).visibility !== 'hidden') {
+        const inside = document.querySelector<HTMLElement>('.lk2-dialog');
+        ['mousedown', 'mouseup', 'click'].forEach((type) => inside?.dispatchEvent(new MouseEvent(type, { bubbles: true })));
+        return;
+      }
+      onClose();
+    };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
   }, [onClose]);
