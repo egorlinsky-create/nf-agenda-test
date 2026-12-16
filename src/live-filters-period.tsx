@@ -456,11 +456,11 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       // Если встреча отфильтрована или вне периода, её задача идёт как обычная (по своей дате, без даты — в «Без даты»).
       const used = new Set<number>();
       const pool = byPanel.filter((a) => a.common.type === 'task');
-      const bundles = meetings.flatMap((m) => {
+      const bundles = meetings.flatMap((m, bi) => {
         const links = new Set<number>((m.common.links ?? []).map(Number));
         const linked = byStamp(pool.filter((t) => !used.has(Number(t.common.id)) && links.has(Number(t.common.id))), 'asc');
         linked.forEach((t) => used.add(Number(t.common.id)));
-        return [m, ...linked.map((t) => ({ ...t, protoMeeting: { at: meetAt(m), fact: ['completed', 'cancelled'].includes(m.common.status) && !!m.meeting?.meetingFactDate, cancelled: m.common.status === 'cancelled' } }))];
+        return [bi ? { ...m, protoBundleStart: true } : m, ...linked.map((t) => ({ ...t, protoMeeting: { at: meetAt(m), fact: ['completed', 'cancelled'].includes(m.common.status) && !!m.meeting?.meetingFactDate, cancelled: m.common.status === 'cancelled' } }))];
       });
       const free = byStamp(tasks.filter((t) => !used.has(Number(t.common.id))), dir);
       for (let i = noDate.length - 1; i >= 0; i--) if (used.has(Number(noDate[i].common.id))) noDate.splice(i, 1);

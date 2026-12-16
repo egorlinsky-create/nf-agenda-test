@@ -218,6 +218,7 @@ export const AgendaListItem = ({
         [styles.cardInactive]: isInactive,
         [styles.cardMeeting]: isMeeting && !isInactive,
         [styles.cardNew]: isRecentlyCreated,
+        'proto-bundle-start': !!(activity as any).protoBundleStart,
       })}
       tabIndex={0}
       role="button"
