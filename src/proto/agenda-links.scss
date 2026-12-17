@@ -64,6 +64,8 @@
 .lk2-none { margin-top: 8px; padding: 32px 48px; border: 1px dashed var(--c-inputColorBorderPrimaryDefault, #CBD5E1); border-radius: 12px; text-align: center; font-size: 16px; line-height: 24px; color: var(--c-badgeColorTextNeutral, #64748B); }
 // меню фильтра по типу в окне привязки — макет 16689:12496: 200 px, пункты по 32, выбранный серой заливкой, без галочки
 .pf-sort-menu.lk2-kind-menu ul { width: 200px; }
+// зазор под кнопкой 4 px по макету (базовое меню даёт 4 + свои 4)
+.pf-sort-menu.lk2-kind-menu { margin-top: 0; }
 
 // v76: пустой результат в окне привязки — макет 16694:13299: заголовок 16/24 тёмный, ниже 16/24 серый, зазор 8; без кнопки создания, фильтр и запрос не сбрасываются
 .lk2-nothing { display: flex; flex-direction: column; gap: 8px; margin: 0; }
