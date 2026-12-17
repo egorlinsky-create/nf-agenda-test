@@ -107,6 +107,7 @@ const PickDialog = ({ self, onClose }: { self: any; onClose: () => void }) => {
             <div className={cl('pf-filter-btn', { applied: kind !== 'all' })} title="Фильтр по типу">
               <ButtonGroup iconLeft={<FilterAdjust />} size={IButton.Size.Medium} color={IButton.Color.Secondary} positionX="right" isSquareButton isPortal
                 ariaLabel={`Фильтр по типу: ${KIND_OPTS.find((o) => o.v === kind)!.text}`} optionsMenuClassName="pf-sort-menu lk2-kind-menu" options={kindOptions as any} />
+              {kind !== 'all' && <span className="pf-dot-badge" aria-hidden="true" />}
             </div>
           )}
         </div>

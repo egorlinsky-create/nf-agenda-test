@@ -70,5 +70,4 @@
 .lk2-nothing p { margin: 0; font-size: 16px; line-height: 24px; }
 .lk2-nothing-title { color: var(--c-inputColorTextPrimaryDefault, #1E293B); }
 .lk2-nothing-text { color: var(--c-badgeColorTextNeutral, #64748B); }
-// фильтр применён (макет 16694:12662): кнопка остаётся нажатой, без точки
-.lk2-dialog .pf-filter-btn.applied button { background: var(--c-buttonColorBgSecondaryActive, #A3A5EB) !important; }
+// фильтр применён: красная точка-индикатор, тот же .pf-dot-badge, что у большого фильтра списка (Милена 17.12)
