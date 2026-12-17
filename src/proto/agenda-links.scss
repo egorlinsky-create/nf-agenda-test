@@ -43,7 +43,13 @@
 .proto-id { white-space: nowrap; }
 
 // v55: выпадашка связей в списке — те же мини-карточки
-.pe-links-pop.pe-links-pop { max-height: 520px; .lk-list { padding: 8px 12px 12px; } .lk-group-title { padding: 8px 0 0; } .lk-group + .lk-group { margin-top: 8px; } }
+.pe-links-pop.pe-links-pop { width: 632px; margin-left: 16px; max-height: 464px; overflow: hidden;
+  .lk-list { padding: 8px; overflow-y: auto; overscroll-behavior: contain; }
+  .lk-group-title { display: flex; align-items: center; height: 28px; padding: 0; margin-bottom: 8px; }
+  .lk-group + .lk-group { margin-top: 24px; }
+  .lk2-list { gap: 8px; }
+  &.is-scroll { width: 648px; margin-left: 0; .lk-list { padding-right: 8px; margin-right: 8px; scrollbar-gutter: stable;
+    &::-webkit-scrollbar { width: 8px; } &::-webkit-scrollbar-thumb { background: var(--c-buttonColorBgGhostActive); border-radius: var(--n-buttonBorderRadius2x); } } } }
 
 // v63: модалка «Привязать» по макету 14808:15432 — 480 px, шапка и поиск под разделителями, список с отступом 24 и своей прокруткой
 .dialog-content.dialog-content:has(.lk2-dialog) { padding: 0 !important; overflow: hidden;

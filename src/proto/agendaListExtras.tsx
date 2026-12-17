@@ -110,7 +110,10 @@ const LinkIcon = () => (
 
 export const LinksControl = ({ activity }: { activity: any }) => {
   const index = useAgendaIndex();
-  const pop = usePop(400, 520, true);
+  const pop = usePop(648, 464, true);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [scroll, setScroll] = useState(false);
+  useEffect(() => { if (!pop.pos) { setScroll(false); return; } const el = listRef.current; if (el) setScroll(el.scrollHeight > el.clientHeight + 1); }, [pop.pos]);
   if (!index) return null;
   const decisions: any[] = activity.common.decisions ?? [];
   const linked = ((activity.common.links ?? []) as number[]).map((id) => index.get(Number(id))).filter(Boolean);
@@ -133,17 +136,17 @@ export const LinksControl = ({ activity }: { activity: any }) => {
   // 11.12: в карточке — значок и число, без слова «Связи»; слово и разбивка — в подсказке и aria-label
   const label = `Связи: ${total}`;
   const breakdown = parts.join(', ');
-  const overdue = [...meetings, ...tasks, ...subtasks, ...(parent ? [parent] : [])].filter((a) => !isClosed(a.common.status) && a.indicators?.isOverdue).length;
+  // ITPLK-519 (макет 16709:9651): две группы — «УР» и «Встречи и задачи»; внутри сначала незавершённые, затем завершённые и отменённые
+  const other = [...(parent ? [parent] : []), ...subtasks, ...meetings, ...tasks];
+  const openFirst = (l: any[]) => [...l].sort((x, y) => Number(isClosed(x.common.status)) - Number(isClosed(y.common.status)));
+  const urs = [...decisions].sort((x, y) => Number(/выполн|отмен/i.test(String(x.status ?? ''))) - Number(/выполн|отмен/i.test(String(y.status ?? ''))));
   const groups = [
-    { key: 'ur', title: 'Управленческие решения', n: decisions.length },
-    { key: 'parent', title: 'Родительская задача', n: parent ? 1 : 0, list: parent ? [parent] : [] },
-    { key: 'sub', title: 'Подзадачи', n: subtasks.length, list: subtasks },
-    { key: 'meeting', title: 'Встречи', n: meetings.length, list: meetings },
-    { key: 'task', title: 'Задачи', n: tasks.length, list: tasks },
+    { key: 'ur', title: 'УР', n: urs.length },
+    { key: 'other', title: 'Встречи и задачи', n: other.length, list: openFirst(other) },
   ].filter((g) => g.n);
   return (
     <span className="pe-links" onClick={stop} onKeyDown={pop.onKeyDown}>
-      <InfoTooltip info={`Связи: ${breakdown}`} content={(
+      <InfoTooltip info="Связи" content={(
         <button ref={pop.trigger} type="button" className="pe-links-btn" data-ux="links.toggle" aria-haspopup="dialog" aria-expanded={!!pop.pos}
           aria-label={`${label}: ${breakdown}`} onClick={pop.toggle}>
           <LinkIcon />
@@ -151,20 +154,19 @@ export const LinksControl = ({ activity }: { activity: any }) => {
         </button>
       )} />
       {pop.pos && ReactDOM.createPortal(
-        <div ref={pop.panel} className="pe-pop pe-links-pop" role="dialog" aria-label="Связанные УР, встречи и задачи" style={pop.pos} onKeyDown={pop.onKeyDown}>
-          <div className="lk-list">
+        <div ref={pop.panel} className={cl('pe-pop pe-links-pop', scroll && 'is-scroll')} role="dialog" aria-label="Связанные УР, встречи и задачи" style={pop.pos} onKeyDown={pop.onKeyDown}>
+          <div ref={listRef} className="lk-list">
             {groups.map((g) => (
               <div key={g.key} className="lk-group">
-                <div className="lk-group-title"><span className="lk-group-name">{g.title}</span><span className="lk-group-n">{g.n}</span></div>
+                <div className="lk-group-title"><span className="lk-group-name">{g.title}</span></div>
                 <div className="lk2-list">
                   {g.key === 'ur'
-                    ? decisions.map((d) => <DecisionMiniCard key={d.id} d={d} />)
+                    ? urs.map((d) => <DecisionMiniCard key={d.id} d={d} />)
                     : g.list!.map((a) => <MiniCard key={a.common.id} a={a} onOpen={(it) => { pop.close(false); openActivity(it); }} />)}
                 </div>
               </div>
             ))}
           </div>
-          {overdue > 0 && <div className="lk-foot"><span className="lk-foot-overdue">{`Просрочено: ${overdue}`}</span></div>}
         </div>, document.body)}
     </span>
   );
