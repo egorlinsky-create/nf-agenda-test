@@ -106,7 +106,6 @@ const PickDialog = ({ self, onClose }: { self: any; onClose: () => void }) => {
             <div className={cl('pf-filter-btn', { applied: kind !== 'all' })} title="Фильтр по типу">
               <ButtonGroup iconLeft={<FilterAdjust />} size={IButton.Size.Medium} color={IButton.Color.Secondary} positionX="right" isSquareButton isPortal
                 ariaLabel={`Фильтр по типу: ${KIND_OPTS.find((o) => o.v === kind)!.text}`} optionsMenuClassName="pf-sort-menu lk2-kind-menu" options={kindOptions as any} />
-              {kind !== 'all' && <span className="pf-dot-badge" aria-hidden="true" />}
             </div>
           )}
         </div>
@@ -115,7 +114,16 @@ const PickDialog = ({ self, onClose }: { self: any; onClose: () => void }) => {
           {list.length ? list.map((a) => (
             <MiniCard key={a.common.id} a={a} onOpen={pick} label={`Привязать: ${a.common.title}`} />
           )) : (
-            <div className="lk2-empty">{q ? `Ничего не нашли по запросу «${q}»` : kind !== 'all' ? (kind === 'task' ? 'Открытых задач, которые можно привязать, нет' : 'Предстоящих встреч, которые можно привязать, нет') : w.empty}</div>
+            <div className="lk2-nothing" data-ux="links.nothing">
+              {q.trim() || kind !== 'all' ? (
+                <>
+                  <p className="lk2-nothing-title">Ничего не найдено</p>
+                  <p className="lk2-nothing-text">{q.trim()
+                    ? `По запросу «${q.trim()}» ${kind === 'meeting' ? 'встреч' : kind === 'task' ? 'задач' : 'задач и встреч'} нет. Измени запрос${kind === 'all' ? '' : ' или выбери другой тип'}.`
+                    : `${kind === 'meeting' ? 'Встреч' : 'Задач'}, которые можно привязать, нет. Выбери другой тип.`}</p>
+                </>
+              ) : <div className="lk2-empty">{w.empty}</div>}
+            </div>
           )}
         </div>
       </div>
