@@ -59,3 +59,8 @@
 .lk2-dialog .lk2-card { flex-shrink: 0; padding: 12px 12px 12px 16px; }
 // меню «Создать новую / Привязать существующую»: ширина и воздух между пунктами по макету 14808:14172
 .lk2-opt.lk2-opt { min-width: 286px; padding: 6px 0; gap: 4px; }
+
+// v76 (17.12, Милена): пустое состояние связей — макет 16691:15669: рамка пунктиром, радиус 12, паддинг 32×48, текст 16/24 серым по центру
+.lk2-none { margin-top: 8px; padding: 32px 48px; border: 1px dashed var(--c-inputColorBorderPrimaryDefault, #CBD5E1); border-radius: 12px; text-align: center; font-size: 16px; line-height: 24px; color: var(--c-badgeColorTextNeutral, #64748B); }
+// меню фильтра по типу в окне привязки — макет 16689:12496: 200 px, пункты по 32, выбранный серой заливкой, без галочки
+.pf-sort-menu.lk2-kind-menu ul { width: 200px; }

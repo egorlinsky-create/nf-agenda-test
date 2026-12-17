@@ -9,7 +9,7 @@ import cl from 'classnames';
 import { Button, ButtonGroup, IButton } from '@finance/toolkit/button';
 import { Dialog } from '@finance/toolkit/dialog';
 import { notify } from '@finance/toolkit/notify';
-import { Check, FilterAdjust, Plus } from '@finance/icons';
+import { FilterAdjust, Plus } from '@finance/icons';
 import { SearchInput } from 'C:/NF/libs/personal-account/connectors/common/filters/items/src/lib/SearchInput/SearchInput';
 import { MiniCard } from './MiniCard';
 import { useStyles as useClStyles } from 'C:/NF/libs/personal-account/connectors/agenda/ui/src/lib/AgendaItemDetails/CheckList/CheckList.styles';
@@ -29,9 +29,9 @@ export const emitAddLinked = (payload: AgendaAddItemPayload, linkTo: number) =>
 
 const toast = (title: string) => notify.info({ title, type: 'success', icon: 'success' } as any);
 const WORD = {
-  task: { section: 'Связанные встречи и задачи', add: 'Добавить задачу или встречу', find: 'Найти', pick: 'Привязать задачу или встречу',
+  task: { section: 'Связанные встречи и задачи', add: 'Добавить связку', find: 'Найти', pick: 'Привязать задачу или встречу',
     makeHint: 'Новая задача станет подзадачей', pickHint: 'Найти задачу или встречу в списке', empty: 'Открытых задач и предстоящих встреч, которые можно привязать, нет' },
-  meeting: { section: 'Задачи', add: 'Добавить задачу', find: 'Найти задачу', pick: 'Привязать задачу',
+  meeting: { section: 'Задачи', add: 'Добавить связку', find: 'Найти задачу', pick: 'Привязать задачу',
     makeHint: 'Задача сразу попадёт во встречу', pickHint: 'Найти задачу в списке', empty: 'Открытых задач, которые можно привязать, нет' },
 };
 const isClosedStatus = (a: any) => ['completed', 'cancelled'].includes(a.common.status);
@@ -71,7 +71,6 @@ const PickDialog = ({ self, onClose }: { self: any; onClose: () => void }) => {
     text: (
       <button type="button" className={cl('pf-sort-item', { on: v === kind })} aria-pressed={v === kind}>
         <span className="pf-sort-text">{text}</span>
-        {v === kind && <span className="pf-pp-check" aria-hidden="true"><Check width={14} height={10} /></span>}
       </button>
     ),
   }));
@@ -103,10 +102,10 @@ const PickDialog = ({ self, onClose }: { self: any; onClose: () => void }) => {
       <div className="lk2-dialog">
         <div className="lk2-search">
           <div className="lk2-search-field"><SearchInput searchValue={q} setSearchValue={(v: any) => setQ(v)} placeholder={w.find} /></div>
-          {type === 'task' && (
+          {(
             <div className={cl('pf-filter-btn', { applied: kind !== 'all' })} title="Фильтр по типу">
               <ButtonGroup iconLeft={<FilterAdjust />} size={IButton.Size.Medium} color={IButton.Color.Secondary} positionX="right" isSquareButton isPortal
-                ariaLabel={`Фильтр по типу: ${KIND_OPTS.find((o) => o.v === kind)!.text}`} optionsMenuClassName="pf-sort-menu" options={kindOptions as any} />
+                ariaLabel={`Фильтр по типу: ${KIND_OPTS.find((o) => o.v === kind)!.text}`} optionsMenuClassName="pf-sort-menu lk2-kind-menu" options={kindOptions as any} />
               {kind !== 'all' && <span className="pf-dot-badge" aria-hidden="true" />}
             </div>
           )}
@@ -192,6 +191,8 @@ const Section = ({ self }: { self: any }) => {
           <AgendaAddItem defaultOpen lockType={type === 'meeting' ? 'task' : undefined} onAdd={create} onCancel={() => setCreating(false)} />
         </div>
       )}
+      {/* пустое состояние по макету 16691:15669 / 16689:12510 (у встречи; текст для задачи в макете не нарисован) */}
+      {!total && !creating && type === 'meeting' && <div className="lk2-none">Задач пока нет</div>}
       {groups.map((g) => <LinkGroup key={g.key} group={g} titled={type === 'task'} />)}
       {dialog && <PickDialog self={self} onClose={() => setDialog(false)} />}
     </section>
