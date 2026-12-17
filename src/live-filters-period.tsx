@@ -880,7 +880,9 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
                 {c.label && <span className="pf-fchip-label">{c.label}:</span>}
                 <span className={cl({ 'pf-fchip-val': !!c.label, 'pf-fchip-empty': !c.has })}>{c.value}</span>
               </button>
-              <button type="button" className="pf-fchip-x" data-ux={`chip.remove.${c.key}`} aria-label={`Убрать фильтр «${c.label ?? c.value}»`} title="Убрать фильтр" onClick={() => { c.remove(); if (pop?.key === c.key) setPop(null); }}><Close width={12} height={12} /></button>
+              <InfoTooltip info="Удалить" content={(
+  <button type="button" className="pf-fchip-x" data-ux={`chip.remove.${c.key}`} aria-label={`Убрать фильтр «${c.label ?? c.value}»`} onClick={() => { c.remove(); if (pop?.key === c.key) setPop(null); }}><Close width={12} height={12} /></button>
+              )} />
             </span>
           ))}
           {chips.length > 0 && <button type="button" className="pf-link" onClick={reset}>Сбросить фильтры</button>}
