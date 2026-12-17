@@ -117,12 +117,16 @@ const PickDialog = ({ self, onClose }: { self: any; onClose: () => void }) => {
             <MiniCard key={a.common.id} a={a} onOpen={pick} label={`Привязать: ${a.common.title}`} />
           )) : (
             <div className="lk2-nothing" data-ux="links.nothing">
-              {q.trim() || kind !== 'all' ? (
+              {q.trim() ? (
                 <>
                   <p className="lk2-nothing-title">Ничего не найдено</p>
-                  <p className="lk2-nothing-text">{q.trim()
-                    ? `По запросу «${q.trim()}» ${kind === 'meeting' ? 'встреч' : kind === 'task' ? 'задач' : 'задач и встреч'} нет. Измени запрос${kind === 'all' ? '' : ' или выбери другой тип'}.`
-                    : `${kind === 'meeting' ? 'Встреч' : 'Задач'}, которые можно привязать, нет. Выбери другой тип.`}</p>
+                  <p className="lk2-nothing-text">{`По запросу «${q.trim()}» ${kind === 'meeting' ? 'встреч' : kind === 'task' ? 'задач' : 'задач и встреч'} нет. Измени запрос${kind === 'all' ? '' : ' или выбери другой тип'}.`}</p>
+                </>
+              ) : kind !== 'all' ? (
+                // тип выбран, поиска нет, записей этого типа для привязки нет (текст до макета: решение 17.12)
+                <>
+                  <p className="lk2-nothing-title">{kind === 'meeting' ? 'Встреч' : 'Задач'} для привязки нет</p>
+                  <p className="lk2-nothing-text">Выбери другой тип.</p>
                 </>
               ) : <div className="lk2-empty">{w.empty}</div>}
             </div>
