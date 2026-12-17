@@ -32,7 +32,7 @@ const WORD = {
   task: { section: 'Связанные встречи и задачи', add: 'Добавить связку', find: 'Найти', pick: 'Привязать задачу или встречу',
     makeHint: 'Новая задача станет подзадачей', pickHint: 'Найти задачу или встречу в списке', empty: 'Открытых задач и предстоящих встреч, которые можно привязать, нет' },
   meeting: { section: 'Связанные встречи и задачи', add: 'Добавить связку', find: 'Найти задачу', pick: 'Привязать задачу',
-    makeHint: 'Задача сразу попадёт во встречу', pickHint: 'Найти задачу в списке', empty: 'Открытых задач, которые можно привязать, нет' },
+    makeHint: 'Задача сразу попадёт во встречу', pickHint: 'Найти задачу или встречу в списке', empty: 'Открытых задач и предстоящих встреч, которые можно привязать, нет' },
 };
 const isClosedStatus = (a: any) => ['completed', 'cancelled'].includes(a.common.status);
 const byDay = (x: any, y: any) => isoDay(x).localeCompare(isoDay(y));
@@ -57,7 +57,8 @@ const PickDialog = ({ self, onClose }: { self: any; onClose: () => void }) => {
     const fits = (a: any) => {
       const other = Number(a.common.id);
       if (isClosedStatus(a) || other === selfId) return false;
-      if (a.common.type === 'meeting') return type === 'task' && !linked.has(other);
+      // встреча привязывается и к встрече (макет 16694:12662, допущение: связь двусторонняя, видна в блоке обеих)
+      if (a.common.type === 'meeting') return !linked.has(other);
       if (type === 'meeting') return !linked.has(other);
       return !a.common.parentId && !above.has(other);
     };
@@ -94,7 +95,7 @@ const PickDialog = ({ self, onClose }: { self: any; onClose: () => void }) => {
   const pick = (a: any) => {
     const other = Number(a.common.id);
     if (type === 'task' && a.common.type === 'task') { emitParent(other, selfId); toast('Задача привязана как подзадача'); }
-    else { emitLink(selfId, other, true); toast(type === 'meeting' ? 'Задача привязана к встрече' : 'Встреча привязана к задаче'); }
+    else { emitLink(selfId, other, true); toast(a.common.type === 'meeting' ? (type === 'meeting' ? 'Встреча привязана к встрече' : 'Встреча привязана к задаче') : 'Задача привязана к встрече'); }
     onClose();
   };
   return (
@@ -164,7 +165,10 @@ const Section = ({ self }: { self: any }) => {
   const parent = type === 'task' && self.common.parentId ? index.get(Number(self.common.parentId)) : undefined;
   const subtasks = [...index.values()].filter((a) => Number(a.common.parentId) === selfId).sort(byDay);
   const all: Group[] = type === 'meeting'
-    ? [{ key: 'task', title: 'Задачи', list: linked('task'), unlinkLabel: 'Убрать из встречи', unlink: unlinkPair('Задача убрана из встречи') }]
+    ? [
+      { key: 'task', title: 'Задачи', list: linked('task'), unlinkLabel: 'Убрать из встречи', unlink: unlinkPair('Задача убрана из встречи') },
+      { key: 'meeting', title: 'Встречи', list: linked('meeting'), unlinkLabel: 'Убрать из связей', unlink: unlinkPair('Встреча убрана из связей') },
+    ]
     : [
       { key: 'parent', title: 'Родительская задача', list: parent ? [parent] : [], unlinkLabel: 'Отвязать от родительской',
         unlink: () => { emitParent(selfId, null); toast('Задача больше не подзадача'); } },
@@ -199,9 +203,9 @@ const Section = ({ self }: { self: any }) => {
           <AgendaAddItem defaultOpen lockType={type === 'meeting' ? 'task' : undefined} onAdd={create} onCancel={() => setCreating(false)} />
         </div>
       )}
-      {/* пустое состояние по макету 16691:15669 (встреча: «Задач пока нет»). Для задачи по той же модели «что пока нет»: она связывается и со встречами, и с задачами */}
-      {!total && !creating && <div className="lk2-none">{type === 'meeting' ? 'Задач пока нет' : 'Встреч и задач пока нет'}</div>}
-      {groups.map((g) => <LinkGroup key={g.key} group={g} titled={type === 'task'} />)}
+      {/* пустое состояние по макету 16691:15669 (в макете у встречи «Задач пока нет»; теперь встреча связывается и со встречами, и с задачами, поэтому у обоих «Встреч и задач пока нет» — решение 17.12) */}
+      {!total && !creating && <div className="lk2-none">Встреч и задач пока нет</div>}
+      {groups.map((g) => <LinkGroup key={g.key} group={g} titled={type === 'task' || groups.length > 1} />)}
       {dialog && <PickDialog self={self} onClose={() => setDialog(false)} />}
     </section>
   );
