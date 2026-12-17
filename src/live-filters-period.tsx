@@ -563,7 +563,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const dateOf = (iso: string) => (iso ? isoToDate(iso) : undefined);
   const isoOf = (d?: Date) => (d ? format(d, 'yyyy-MM-dd') : '');
   const kindBody = (
-    <div className="pf-copts" role="radiogroup" aria-label="Тип деятельности">
+    <div className="pf-copts" role="radiogroup" aria-label="Тип">
       {(['all', 'task', 'meeting'] as Tab[]).map((v) => (
         <button key={v} type="button" role="radio" aria-checked={f.kind === v} className={cl('pf-copt', { on: f.kind === v })} onClick={() => setKind(v)}>{KIND_LABEL[v]}</button>
       ))}
@@ -659,7 +659,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       <div className="pf-panel-body">
         {/* v47: блок просрочек с заливкой (реф — «Просрочено» в фильтрах WB), закреплён сверху панели и не уезжает со списком */}
         <div className="pf-od-wrap"><div className={cl('pf-od', { on: f.overdue })}>{overdueBody}</div></div>
-        {fieldBox('kind', 'Тип деятельности', f.kind === 'all' ? '' : KIND_LABEL[f.kind], kindBody)}
+        {fieldBox('kind', 'Тип', f.kind === 'all' ? '' : KIND_LABEL[f.kind], kindBody)}
         {f.kind !== 'meeting' && statusField('task')}
         {f.kind !== 'task' && statusField('meeting')}
         {peopleField('owner')}
@@ -719,7 +719,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   // Так в исследовании видно, какие фильтры держат постоянно, — кандидаты в фильтры по умолчанию.
   type ChipDef = { label?: string; value: string; has: boolean; clear: () => void };
   const chipDefs: Record<string, ChipDef> = {
-    kind: { label: 'Тип деятельности', value: f.kind === 'all' ? 'Все' : KIND_CHIP[f.kind], has: f.kind !== 'all', clear: () => setKind('all') },
+    kind: { label: 'Тип', value: f.kind === 'all' ? 'Все' : KIND_CHIP[f.kind], has: f.kind !== 'all', clear: () => setKind('all') },
     ts: { label: 'Статус задач', value: summary(statusLabels('task'), 'Все статусы'), has: statusLabels('task').length > 0, clear: () => setF((p) => ({ ...p, statuses: p.statuses.filter((x) => !x.startsWith('task:')) })) },
     ms: { label: 'Статус встреч', value: summary(statusLabels('meeting'), 'Все статусы'), has: statusLabels('meeting').length > 0, clear: () => setF((p) => ({ ...p, statuses: p.statuses.filter((x) => !x.startsWith('meeting:')) })) },
     ow: { label: 'Ответственный', value: summary(peopleLabels(f.owners)), has: f.owners.length > 0, clear: () => setF((p) => ({ ...p, owners: [] })) },
@@ -893,8 +893,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
 
   const popBody: Record<string, { title: string; body: React.ReactNode; wide?: boolean }> = {
     // в панели — вкладки, в выпадашке чипса — список, как в макете 14706:29763
-    kind: { title: 'Тип деятельности', body: (
-      <div className="pf-copts" role="radiogroup" aria-label="Тип деятельности">
+    kind: { title: 'Тип', body: (
+      <div className="pf-copts" role="radiogroup" aria-label="Тип">
         {(['task', 'meeting'] as Tab[]).map((v) => (
           <button key={v} type="button" role="radio" aria-checked={f.kind === v} className={cl('pf-copt', { on: f.kind === v })}
             onClick={() => { setKind(v); setPop(null); }}>{KIND_CHIP[v]}</button>

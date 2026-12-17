@@ -285,7 +285,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const dateOf = (iso: string) => (iso ? isoToDate(iso) : undefined);
   const isoOf = (d?: Date) => (d ? format(d, 'yyyy-MM-dd') : '');
   const kindBody = (
-    <Segmented<Tab> full size="s" ariaLabel="Тип деятельности" value={f.kind} onChange={setKind}
+    <Segmented<Tab> full size="s" ariaLabel="Тип" value={f.kind} onChange={setKind}
       items={(['all', 'task', 'meeting'] as Tab[]).map((v) => ({ value: v, label: KIND_LABEL[v] }))} />
   );
   const datesBody = (
@@ -314,7 +314,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
       <div className="pf-panel-body">
         <section className="pf-sec" aria-label="Тип и статус">
           <div className="pf-sec-title">Тип и статус</div>
-          <div className="pf-label">Тип деятельности</div>
+          <div className="pf-label">Тип</div>
           {kindBody}
           {f.kind !== 'meeting' && statusField('task')}
           {f.kind !== 'task' && statusField('meeting')}
@@ -373,7 +373,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     </div>
   );
   const chips: { key: string; label?: string; value?: string; field?: Field; remove: () => void }[] = [
-    ...(f.kind !== 'all' ? [{ key: 'kind', label: 'Тип деятельности', value: KIND_CHIP[f.kind], remove: () => setKind('all') }] : []),
+    ...(f.kind !== 'all' ? [{ key: 'kind', label: 'Тип', value: KIND_CHIP[f.kind], remove: () => setKind('all') }] : []),
     ...(statusLabels('task').length ? [{ key: 'ts', label: 'Статус задач', value: summary(statusLabels('task')), field: 'taskStatus' as Field, remove: () => setF((p) => ({ ...p, statuses: p.statuses.filter((x) => !x.startsWith('task:')) })) }] : []),
     ...(statusLabels('meeting').length ? [{ key: 'ms', label: 'Статус встреч', value: summary(statusLabels('meeting')), field: 'meetingStatus' as Field, remove: () => setF((p) => ({ ...p, statuses: p.statuses.filter((x) => !x.startsWith('meeting:')) })) }] : []),
     ...(f.owners.length ? [{ key: 'ow', label: 'Ответственный', value: summary(peopleLabels(f.owners)), field: 'owner' as Field, remove: () => setF((p) => ({ ...p, owners: [] })) }] : []),
@@ -467,8 +467,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
 
   const popBody: Record<string, { title: string; body: React.ReactNode; wide?: boolean }> = {
     // в панели — вкладки, в выпадашке чипса — список, как в макете 14706:29763
-    kind: { title: 'Тип деятельности', body: (
-      <div className="pf-copts" role="radiogroup" aria-label="Тип деятельности">
+    kind: { title: 'Тип', body: (
+      <div className="pf-copts" role="radiogroup" aria-label="Тип">
         {(['task', 'meeting'] as Tab[]).map((v) => (
           <button key={v} type="button" role="radio" aria-checked={f.kind === v} className={cl('pf-copt', { on: f.kind === v })}
             onClick={() => { setKind(v); setPop(null); }}>{KIND_CHIP[v]}</button>
