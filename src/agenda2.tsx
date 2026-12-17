@@ -173,7 +173,7 @@ const FilterPanel = () => {
             ))}
           </section>
           <section>
-            <div className="proto-group-title">Содержание встречи</div>
+            <div className="proto-group-title">Метки</div>
             {[['reportPresentation', 'Презентация отчетности', 1], ['resultsReport', 'Отчет о результатах', 2], ['none', 'Не указано', 0]].map(([v, l, n]) => (
               <div className="proto-opt" key={v as string}>
                 <Checkbox checked={false} label={l as string} onChange={noop} disabled={n === 0} />

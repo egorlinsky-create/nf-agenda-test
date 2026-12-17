@@ -1,4 +1,4 @@
-// v60 (14.12): метки «Содержание встречи» — один список для быстрого создания и карточки (Figma UI-2026 15708:12352, 15769:9210).
+// v60 (14.12): метки «Метки» — один список для быстрого создания и карточки (Figma UI-2026 15708:12352, 15769:9210).
 // Поиск = ввод; нет точного совпадения → «+ Создать «…»». Базовые метки нельзя изменить; свои — карандаш при наведении,
 // модалка «Редактировать метку» и подтверждение удаления. Правка и удаление действуют во всех встречах.
 import React, { useContext, useEffect, useRef, useState } from 'react';
@@ -21,7 +21,7 @@ const toast = (title: string) => notify.info({ title, type: 'success', icon: 'su
 // в скольких встречах выбрана метка — для подсказок в модалках
 const useUsage = (id: string) => {
   const index = useAgendaIndex();
-  return index ? [...index.values()].filter((a: any) => a.meeting?.contentTypes?.includes(id)).length : 0;
+  return index ? [...index.values()].filter((a: any) => (a.meeting?.contentTypes ?? a.task?.contentTypes)?.includes(id)).length : 0;
 };
 
 // Esc закрывает только модалку, карточка под ней остаётся открытой
@@ -155,7 +155,7 @@ export function LabelsField({ activityId, value }: { activityId: number; value: 
             </button>
           </span>
         ))}
-        <input className="lbl-input" value={q} maxLength={LABEL_MAX} placeholder={selected.length ? '' : 'Добавить'} aria-label="Содержание встречи: найти или создать метку"
+        <input className="lbl-input" value={q} maxLength={LABEL_MAX} placeholder={selected.length ? '' : 'Добавить'} aria-label="Метки: найти или создать метку"
           onFocus={() => setOpen(true)} onChange={(e) => { setQ(e.target.value); setOpen(true); }}
           onKeyDown={(e) => {
             if (e.key !== 'Enter' || !q.trim()) return;

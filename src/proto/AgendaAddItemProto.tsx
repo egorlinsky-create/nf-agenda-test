@@ -158,7 +158,7 @@ export const AgendaAddItem = ({
         type: activeType,
         title: normalizedTitle,
         date: selectedDate,
-        contentTypes: activeType === 'meeting' ? contentTypes : undefined,
+        contentTypes,
         responsible: activeType === 'task' ? responsible : undefined,
         status,
         cancelReason: status === 'cancelled' ? cancelReason : undefined,
@@ -236,9 +236,7 @@ export const AgendaAddItem = ({
           {activeType === 'meeting' && (
             <StatusChip meeting value={status} onChange={(s, reason) => { setStatus(s); setCancelReason(reason ?? ''); }} onClose={focusTitleField} />
           )}
-          {activeType === 'meeting' && (
-            <LabelsChip value={contentTypes} onChange={setContentTypes} onClose={focusTitleField} />
-          )}
+          <LabelsChip value={contentTypes} onChange={setContentTypes} onClose={focusTitleField} />
         </div>
 
         <div className={styles.editorActions}>

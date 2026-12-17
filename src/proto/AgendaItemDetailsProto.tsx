@@ -293,7 +293,7 @@ export const AgendaItemDetails = ({
   // v65: факт встречи (UI-2026 11201:4955) — вторая строка под планом, когда встреча завершена; конец встречи — не факт
   const meetingFactAt = (meeting as any)?.meetingFactDate as string | undefined;
   const hasMeetingFact = common.status === 'completed' && hasValue(meetingFactAt);
-  const contentTypes = meeting?.contentTypes ?? [];
+  const contentTypes: string[] = meeting?.contentTypes ?? (task as any)?.contentTypes ?? [];
   const presentationUrl = meeting?.presentationUrl ?? '';
   // когда встреча прошла, поле ссылки появляется (аннотация 11147:6411, п. 3)
   const isPresentationUrlVisible = contentTypes.includes('reportPresentation')
@@ -467,7 +467,7 @@ export const AgendaItemDetails = ({
               </div>
 
               <div className={cl(styles.td, styles.tdTitle)}>
-                <span className={styles.title}>{t('Содержание встречи')}</span>
+                <span className={styles.title}>{t('Метки')}</span>
               </div>
               <div className={cl(styles.td, styles.tdField)}>
                 <LabelsField activityId={activityId} value={contentTypes} />
@@ -588,6 +588,14 @@ export const AgendaItemDetails = ({
                   </div>
                 </>
               )}
+
+              {/* 17.12: на проде «Содержание встречи» стало «Метки» и есть у задачи */}
+              <div className={cl(styles.td, styles.tdTitle)}>
+                <span className={styles.title}>{t('Метки')}</span>
+              </div>
+              <div className={cl(styles.td, styles.tdField)}>
+                <LabelsField activityId={activityId} value={contentTypes} />
+              </div>
 
               {isPlannedResultVisible && (
                 <>

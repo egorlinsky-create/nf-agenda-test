@@ -53,6 +53,7 @@ export const applyEdit = (a: any, p?: EditPatch) => {
       ...(p.responsible !== undefined ? { responsible: p.responsible } : {}),
       ...(p.participants ? { participants: p.participants } : {}),
       ...(p.due ? { plannedDueDate: p.due } : {}),
+      ...(p.contentTypes ? { contentTypes: p.contentTypes } : {}),
     },
     meeting: a.meeting && {
       ...a.meeting,
@@ -95,7 +96,7 @@ export const openActivity = (a: any) => {
       id: common.id, title: common.title, type: common.type, status: common.status, due: task?.plannedDueDate ?? null,
       start: meeting?.meetingStartAt ?? null, end: meeting?.meetingEndAt ?? null,
       responsible: task?.responsible,
-      participants: meeting?.participants ?? task?.participants ?? [], contentTypes: meeting?.contentTypes ?? [],
+      participants: meeting?.participants ?? task?.participants ?? [], contentTypes: meeting?.contentTypes ?? (task as any)?.contentTypes ?? [],
     },
   }));
 };

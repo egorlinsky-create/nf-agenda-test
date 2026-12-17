@@ -83,8 +83,8 @@ export const AgendaListItem = ({
   );
 
   const contentTypeTags = useMemo(
-    () => (isMeeting ? labelTags(meeting?.contentTypes) : []),
-    [isMeeting, meeting?.contentTypes, t]
+    () => labelTags(meeting?.contentTypes ?? (task as any)?.contentTypes),
+    [meeting?.contentTypes, (task as any)?.contentTypes, t]
   );
 
   const displayDate = useMemo(() => {

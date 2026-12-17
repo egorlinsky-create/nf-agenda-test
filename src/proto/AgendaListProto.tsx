@@ -23,7 +23,7 @@ const open = ({ common, task, meeting }: any) => window.dispatchEvent(new Custom
   detail: {
     id: common.id, title: common.title, type: common.type, status: common.status, due: task?.plannedDueDate ?? null,
     start: meeting?.meetingStartAt ?? null, end: meeting?.meetingEndAt ?? null, responsible: task?.responsible,
-    participants: meeting?.participants ?? task?.participants ?? [], contentTypes: meeting?.contentTypes ?? [],
+    participants: meeting?.participants ?? task?.participants ?? [], contentTypes: meeting?.contentTypes ?? (task as any)?.contentTypes ?? [],
   },
 }));
 
@@ -34,7 +34,7 @@ type Mark = { className: string };
 const LABEL: Record<ColumnKey, string> = {
   type: 'Тип', status: 'Статус', responsible: 'Ответственный', participants: 'Участники',
   planDue: '(П) Дата выполнения', factDue: '(Ф) Дата выполнения', planMeet: '(П) Дата и время встречи', factMeet: '(Ф) Дата и время встречи',
-  content: 'Содержание встречи', checklist: 'Чек-лист', links: 'Связанные задачи', comments: 'Комментарии', docs: 'Документы',
+  content: 'Метки', checklist: 'Чек-лист', links: 'Связанные задачи', comments: 'Комментарии', docs: 'Документы',
 };
 const DEFAULT_ORDER: ColumnKey[] = ['type', 'status', 'responsible', 'participants', 'planDue', 'factDue', 'planMeet', 'factMeet', 'content', 'checklist', 'links', 'comments', 'docs'];
 const ORDER_KEY = 'nf-proto-agenda-columns';
@@ -215,7 +215,7 @@ const Row = ({ activity, order, markOf }: { activity: any; order: ColumnKey[]; m
     />
   ) : null;
   const planDue = !isMeeting ? fmt(task?.plannedDueDate, false) : null;
-  const tags: any[] = isMeeting ? labelTags(meeting?.contentTypes) : [];
+  const tags: any[] = labelTags(meeting?.contentTypes ?? (task as any)?.contentTypes);
   const checklist = indicators.checklist && indicators.checklist.total > 0 ? `${indicators.checklist.completed} из ${indicators.checklist.total}` : null;
   const comments = indicators.comments?.unreadCount ? String(indicators.comments.unreadCount) : null;
   const inactive = common.status === 'completed' || common.status === 'cancelled';

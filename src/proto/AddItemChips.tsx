@@ -150,7 +150,7 @@ function CancelDialog({ onClose, onConfirm }: { onClose: () => void; onConfirm: 
   );
 }
 
-// ---------- Метки «Содержание встречи» ----------
+// ---------- Метки (у встречи и задачи) ----------
 export function LabelsChip({ value, onChange, onClose }: { value: string[]; onChange: (ids: string[]) => void; onClose?: () => void }) {
   const [q, setQ] = useState('');
   const modal = useRef(false);
@@ -158,7 +158,7 @@ export function LabelsChip({ value, onChange, onClose }: { value: string[]; onCh
   const labels = useLabels();
   const selected = value.filter((id) => labels.some((l) => l.id === id));
   const query = q.trim().slice(0, LABEL_MAX);
-  const label = selected.length ? selected.map(labelName).join(', ') : 'Содержание встречи';
+  const label = selected.length ? selected.map(labelName).join(', ') : 'Метки';
   return (
     <ChipPopover icon={<Checklist width={16} height={16} />} label={label} active={!!selected.length} width={300} hold={modal} onClose={() => { setQ(''); onClose?.(); }}>
       {() => (

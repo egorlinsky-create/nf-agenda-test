@@ -175,8 +175,7 @@ const matchPanel = (a: any, p: Panel) => {
     if (!ok) return false;
   }
   if (p.labels.length) {
-    if (a.common.type !== 'meeting') return false;
-    const ct: string[] = liveLabelIds(a.meeting?.contentTypes);
+    const ct: string[] = liveLabelIds(a.meeting?.contentTypes ?? a.task?.contentTypes);
     if (!p.labels.some((l) => (l === NONE ? !ct.length : ct.includes(l)))) return false;
   }
   if (p.objectives.length) {
@@ -337,7 +336,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     const overdue = !isMeeting && open && diff != null && diff < 0;
     setAdded((prev) => [{
       common: { id: newId, type, status: st, workType: 'client', title, customerId: 1, createdBy: me, createdAt: new Date().toISOString(), decisions: [], participants: isMeeting ? [me] : [], ...(st === 'cancelled' ? { cancellationReason: cancelReason || 'Причина не указана' } : {}) },
-      task: isMeeting ? null : { responsible: responsible ?? null, plannedDueDate: start, ...(done ? { actualDueDate: start } : {}), participants: [] },
+      task: isMeeting ? null : { responsible: responsible ?? null, plannedDueDate: start, ...(done ? { actualDueDate: start } : {}), participants: [], contentTypes: contentTypes ?? [] },
       meeting: isMeeting ? { participants: [me], meetingStartAt: start, meetingEndAt: null, ...(done ? { meetingFactDate: start } : {}), contentTypes } : null,
       indicators: { displayDate: start, displayDateType: done ? 'actual' : 'planned', isOverdue: overdue, overdueDays: overdue ? -diff! : 0, daysLeft: open && diff != null && diff >= 0 ? diff : null, dateChangesCount: 0, checklist: null, comments: null },
       isNew: true, methods: {},
@@ -501,13 +500,13 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const statusLabels = (k: 'task' | 'meeting') => statusOpts(k).filter((o) => f.statuses.includes(`${k}:${o.value}`)).map((o) => o.label);
   const peopleLabels = (ids: string[]) => ids.map((id) => (id === NONE ? 'Без ответственного' : fullName(byId(id))));
   const labelList = useLabels();
-  const labelLabels = (ids: string[]) => ids.map((id) => (id === NONE ? 'Без содержания' : labelName(id)));
+  const labelLabels = (ids: string[]) => ids.map((id) => (id === NONE ? 'Без меток' : labelName(id)));
   const objectiveLabels = (ids: string[]) => ids.map((id) => (id === NONE ? 'Без цели' : objectiveById(Number(id))?.title ?? `Цель №${id}`));
   const decisionLabels = (ids: string[]) => ids.map((id) => (id === NONE ? 'Без УР' : decisionById(Number(id))?.title ?? `УР №${id}`));
   const [decQ, setDecQ] = useState('');
   const [showClosed, setShowClosed] = useState(false);
   // смена типа снимает статусы другого типа (решение 11.11)
-  const setKind = (kind: Tab) => setF((p) => ({ ...p, kind, statuses: kind === 'all' ? p.statuses : p.statuses.filter((x) => x.startsWith(`${kind}:`)), labels: kind === 'task' ? [] : p.labels, owners: kind === 'meeting' ? p.owners.filter((x) => x !== NONE) : p.owners }));
+  const setKind = (kind: Tab) => setF((p) => ({ ...p, kind, statuses: kind === 'all' ? p.statuses : p.statuses.filter((x) => x.startsWith(`${kind}:`)), owners: kind === 'meeting' ? p.owners.filter((x) => x !== NONE) : p.owners }));
   const fPeriod = f.from || f.to ? `${f.from ? dmy(f.from) : '…'} – ${f.to ? dmy(f.to) : '…'}` : '';
   const isApplied = f.kind !== 'all' || f.statuses.length > 0 || f.owners.length > 0 || f.participants.length > 0 || !!fPeriod || f.overdue || f.due !== 'any' || f.labels.length > 0 || f.objectives.length > 0 || f.decisions.length > 0 || pinned.length > 0;
   const reset = () => { setF(EMPTY); setPeopleQ({}); setPinned([]); };
@@ -583,12 +582,12 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     </div>
   );
   const labelsBody = (
-    <div className="pf-checks" role="group" aria-label="Содержание встречи">
+    <div className="pf-checks" role="group" aria-label="Метки">
       {labelList.map((l) => (
         <Checkbox key={l.id} className="pf-cb" checked={f.labels.includes(l.id)} label={l.name}
           onChange={() => setF((p) => ({ ...p, labels: toggle(p.labels, l.id) }))} />
       ))}
-      <Checkbox className="pf-cb" checked={f.labels.includes(NONE)} label="Без содержания"
+      <Checkbox className="pf-cb" checked={f.labels.includes(NONE)} label="Без меток"
         onChange={() => setF((p) => ({ ...p, labels: toggle(p.labels, NONE) }))} />
     </div>
   );
@@ -665,7 +664,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         {f.kind !== 'task' && statusField('meeting')}
         {peopleField('owner')}
         {peopleField('participant')}
-        {f.kind !== 'task' && fieldBox('labels', 'Содержание встречи', summary(labelLabels(f.labels), ''), labelsBody)}
+        {fieldBox('labels', 'Метки', summary(labelLabels(f.labels), ''), labelsBody)}
         {fieldBox('objectives', 'Цели', summary(objectiveLabels(f.objectives), ''), objectivesBody)}
         {fieldBox('decisions', 'УР', summary(decisionLabels(f.decisions), ''), decisionsBody)}
       </div>
@@ -725,7 +724,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     ms: { label: 'Статус встреч', value: summary(statusLabels('meeting'), 'Все статусы'), has: statusLabels('meeting').length > 0, clear: () => setF((p) => ({ ...p, statuses: p.statuses.filter((x) => !x.startsWith('meeting:')) })) },
     ow: { label: 'Ответственный', value: summary(peopleLabels(f.owners)), has: f.owners.length > 0, clear: () => setF((p) => ({ ...p, owners: [] })) },
     pa: { label: 'Участники', value: summary(peopleLabels(f.participants)), has: f.participants.length > 0, clear: () => setF((p) => ({ ...p, participants: [] })) },
-    lb: { label: 'Содержание встречи', value: summary(labelLabels(f.labels)), has: f.labels.length > 0, clear: () => setF((p) => ({ ...p, labels: [] })) },
+    lb: { label: 'Метки', value: summary(labelLabels(f.labels)), has: f.labels.length > 0, clear: () => setF((p) => ({ ...p, labels: [] })) },
     gl: { label: 'Цели', value: summary(objectiveLabels(f.objectives)), has: f.objectives.length > 0, clear: () => setF((p) => ({ ...p, objectives: [] })) },
     dc: { label: 'УР', value: summary(decisionLabels(f.decisions)), has: f.decisions.length > 0, clear: () => setF((p) => ({ ...p, decisions: [] })) },
     od: { label: 'Просроченность', value: f.overdue ? 'Просроченные' : 'Все', has: f.overdue, clear: () => setF((p) => ({ ...p, overdue: false })) },
@@ -908,7 +907,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     pa: { title: 'Участники', body: peopleBody('participant') },
     pe: { title: 'Период выполнения', body: datesBody, wide: true },
     od: { title: 'Просроченность', body: overdueBody },
-    lb: { title: 'Содержание встречи', body: labelsBody },
+    lb: { title: 'Метки', body: labelsBody },
     gl: { title: 'Цели', body: objectivesBody },
     dc: { title: 'УР', body: decisionsBody },
     du: { title: 'До выполнения', body: dueBody },
@@ -1063,7 +1062,7 @@ export const makeDemo = (seed: any[]) => {
     const day = new Date(2026, 11, 6 + (i % 27)).toLocaleDateString('sv');
     return {
       common: { id: 900 + i, type: isMeeting ? 'meeting' : 'task', status: statuses[i % 8], workType: 'client', title: CHILD_TITLE[900 + i] ?? titles[i % titles.length], parentId: PARENT_OF[900 + i], customerId: 1, createdBy: users[3], createdAt: '2026-11-16T00:00:00', decisions: [] },
-      task: isMeeting ? null : { responsible: owner, plannedDueDate: `${day}`, participants: i % 2 ? part : [] },
+      task: isMeeting ? null : { responsible: owner, plannedDueDate: `${day}`, participants: i % 2 ? part : [], contentTypes: [[], ['label:Бюджетирование'], [], ['label:Квартальный обзор'], ['label:Бюджетирование', 'label:Квартальный обзор']][i % 5] },
       meeting: isMeeting ? { participants: [owner, ...part], meetingStartAt: `${day}T11:00:00`, meetingEndAt: `${day}T12:00:00`, contentTypes: [['reportPresentation'], ['resultsReport'], ['label:Квартальный обзор'], [], ['resultsReport', 'label:Бюджетирование'], ['reportPresentation', 'label:Квартальный обзор']][i % 6] } : null,
       indicators: { displayDate: isMeeting ? `${day}T11:00:00` : `${day}`, displayDateType: 'planned', isOverdue: !!overdue, overdueDays: overdue, daysLeft: overdue ? null : Math.abs(left) * 4, dateChangesCount: 0, checklist: null, comments: null },
       isNew: false, methods: {},
