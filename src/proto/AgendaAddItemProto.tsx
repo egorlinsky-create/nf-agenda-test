@@ -79,9 +79,9 @@ export const AgendaAddItem = ({
 
   // сначала название (цель), потом дата встречи
   const titleError = normalizedTitle.length === 0
-    ? t(activeType === 'task' ? 'Добавьте название задачи' : 'Добавьте цель встречи')
+    ? t(activeType === 'task' ? 'Добавь название задачи' : 'Добавь цель встречи')
     : '';
-  const problem = titleError || (isMeetingDateRequired ? t('Укажите дату и время встречи') : '');
+  const problem = titleError || (isMeetingDateRequired ? t('Укажи дату и время встречи') : '');
   const error = touched ? problem : '';
 
   const focusTitleField = () => {

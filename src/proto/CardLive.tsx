@@ -117,8 +117,8 @@ const ReminderForm = ({ reminder, due, now, overdue, failSave, onSave, onClose }
   const at = parse(date, time);
   const dateOnly = parse(date, '23:59');
   const errs = {
-    date: on && tried && !date ? 'Укажите дату' : on && date && !dateOnly ? 'Дата в формате ДД.ММ.ГГГГ' : on && at && at <= now ? 'Дата и время уже прошли' : undefined,
-    time: on && tried && !time ? 'Укажите время' : on && time && !/^\d{1,2}:\d{2}$/.test(time) ? 'Время в формате ЧЧ:ММ' : undefined,
+    date: on && tried && !date ? 'Укажи дату' : on && date && !dateOnly ? 'Дата в формате ДД.ММ.ГГГГ' : on && at && at <= now ? 'Дата и время уже прошли' : undefined,
+    time: on && tried && !time ? 'Укажи время' : on && time && !/^\d{1,2}:\d{2}$/.test(time) ? 'Время в формате ЧЧ:ММ' : undefined,
   };
   const note = on && !overdue && dateOnly && dateOnly > dueDate ? `Позже срока выполнения ${due}` : undefined;
   const changed = on !== (reminder.status === 'scheduled') || (on && (date !== reminder.date || time !== reminder.time));
@@ -425,7 +425,7 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
     return <AgendaPeopleField key={key} activityId={task.id} field={field} people={directory}
       value={assignments[key] ?? users.map(toAgendaPerson)} editable={role === 'fd'}
       onSave={(selected, newDrafts) => {
-        if (failSave) { notify.info({ title: "Не удалось сохранить. Попробуйте ещё раз.", type: "error", icon: "error" }); return false; }
+        if (failSave) { notify.info({ title: "Не удалось сохранить. Попробуй ещё раз.", type: "error", icon: "error" }); return false; }
         setDrafts((current) => [...current, ...newDrafts.filter((draft) => !current.some((person) => person.id === draft.id))]);
         setAssignments((current) => ({ ...current, [key]: selected }));
         const list = selected.map((p) => p.user ?? { kratosId: p.id, surname: p.fullName.split(' ')[0], name: p.fullName.split(' ').slice(1).join(' '), avatar: null });
@@ -515,7 +515,7 @@ export const CardLiveScene = ({ embedded = false, demoUsers = [] }: { embedded?:
             notificationsHideAlertTelegram
             setNotificationsHideAlertTelegram={() => undefined}
           />
-          {!notifs.length && <div className="proto-hint proto-notif-empty">Уведомлений пока нет. Нажмите «Наступило время напоминания».</div>}
+          {!notifs.length && <div className="proto-hint proto-notif-empty">Уведомлений пока нет. Нажми «Наступило время напоминания».</div>}
         </div>
       )}
 

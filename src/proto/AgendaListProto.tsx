@@ -90,7 +90,7 @@ const Resizer = ({ id, label, widths, onResize }: ResizeProps) => {
   return (
     <span className="pt-resize" role="separator" aria-orientation="vertical" tabIndex={0}
       aria-label={`Ширина столбца «${label}»`} aria-valuenow={widths?.[id] ?? DEFAULT_W[id]} aria-valuemin={MIN_W[id]}
-      title="Потяните, чтобы изменить ширину. Двойной клик — вернуть"
+      title="Потяни, чтобы изменить ширину. Двойной клик — вернуть"
       onPointerDown={(e) => {
         if (e.button !== 0) return;
         e.preventDefault();

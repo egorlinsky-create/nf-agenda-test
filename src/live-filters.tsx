@@ -458,7 +458,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         <div className="pf-empty">
           <div className="pf-empty-icon"><FilterAdjust width={24} height={24} /></div>
           <div className="pf-empty-title">Ничего не нашлось</div>
-          <span>Попробуйте убрать часть условий</span>
+          <span>Попробуй убрать часть условий</span>
           <Button size={IButton.Size.Medium} color={IButton.Color.Secondary} onClick={() => { reset(); setQuery(''); setSearchOpen(false); }}>Сбросить фильтры и поиск</Button>
         </div>
       )}

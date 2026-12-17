@@ -63,7 +63,7 @@ function EditLabelDialog({ label, onClose }: { label: MeetingLabel; onClose: () 
         <form className="lbl-dialog" onSubmit={save} noValidate>
           <Input label="Название*" maxLength={LABEL_MAX} autoFocus {...methods.register('name', {
             validate: (v: string) => {
-              if (!v.trim()) return 'Введите название';
+              if (!v.trim()) return 'Введи название';
               const same = findByName(v);
               return !same || same.id === label.id || 'Метка с таким названием уже есть';
             },

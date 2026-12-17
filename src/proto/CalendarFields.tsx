@@ -36,7 +36,7 @@ export const CalendarFields = ({ withTime = false }: { withTime?: boolean }) => 
     }
     const day = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
     if ((minDate && day(next) < day(minDate)) || (maxDate && day(next) > day(maxDate))) {
-      setDateError('Выберите дату в доступном диапазоне'); return;
+      setDateError('Выбери дату в доступном диапазоне'); return;
     }
     if (withTime) next.setHours(current?.getHours() ?? time.hours, current?.getMinutes() ?? time.minutes, current?.getSeconds() ?? 0, 0);
     ctrl.setValue(next, 0); setDate(dateText(next)); setDateError('');

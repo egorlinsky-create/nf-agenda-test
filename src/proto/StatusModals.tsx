@@ -84,7 +84,7 @@ const CancelTask = ({ req, onClose }: { req: Req; onClose: () => void }) => {
     <Dialog visible type="default" title="Изменить статус на «Отменена»?" onClose={onClose}>
       <FormProvider {...methods}>
         <form className="proto-postpone" onSubmit={methods.handleSubmit((d) => { emitEdit(req.id, { status: 'cancelled', reason: d.reason.trim() }); notifyStatus(req.id, req.type, 'cancelled'); onClose(); })}>
-          <InputText rows={4} maxLength={200} label="Причина отмены" placeholder="Кратко опишите причину. Можно оставить пустым" name="reason" />
+          <InputText rows={4} maxLength={200} label="Причина отмены" placeholder="Кратко опиши причину. Можно оставить пустым" name="reason" />
           <Foot onClose={onClose} />
         </form>
       </FormProvider>

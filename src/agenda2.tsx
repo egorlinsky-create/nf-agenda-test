@@ -258,7 +258,7 @@ const RS: Record<ReminderState, { on: boolean; date: string; time: string; dateE
   off: { on: false, date: '', time: '', saveOff: true },
   filled: { on: true, date: '11.12.2026', time: '10:00' },
   past: { on: true, date: '02.12.2026', time: '10:00', dateErr: 'Дата уже прошла', saveOff: true },
-  empty: { on: true, date: '', time: '', dateErr: 'Укажите дату', timeErr: 'Укажите время' },
+  empty: { on: true, date: '', time: '', dateErr: 'Укажи дату', timeErr: 'Укажи время' },
   late: { on: true, date: '13.12.2026', time: '10:00', dateNote: 'Позже срока выполнения 11.12.2026' },
   error: { on: true, date: '10.12.2026', time: '10:00' },
 };

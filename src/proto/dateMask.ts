@@ -28,8 +28,8 @@ export const validDate = (s: string) => {
   return dt.getDate() === +m[1] && dt.getMonth() === +m[2] - 1 && +m[3] >= 1920;
 };
 export const validTime = (s: string) => { const m = /^(\d{2}):(\d{2})$/.exec(s); return !!m && +m[1] <= 23 && +m[2] <= 59; };
-export const DATE_ERROR = 'Введите дату в формате ДД.ММ.ГГГГ';
-export const TIME_ERROR = 'Введите время от 00:00 до 23:59';
+export const DATE_ERROR = 'Введи дату в формате ДД.ММ.ГГГГ';
+export const TIME_ERROR = 'Введи время от 00:00 до 23:59';
 
 const kindOf = (el: HTMLInputElement): MaskKind | null => (el.placeholder === TIME_PH ? 'time' : el.placeholder === DATE_PH ? 'date' : el.dataset.mask as MaskKind ?? null);
 const setNative = (el: HTMLInputElement, v: string) => Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, v);

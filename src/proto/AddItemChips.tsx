@@ -139,7 +139,7 @@ function CancelDialog({ onClose, onConfirm }: { onClose: () => void; onConfirm: 
     <Dialog visible type="default" title="Изменить статус на «Отменена»?" onClose={onClose}>
       <FormProvider {...methods}>
         <form className="proto-postpone" onSubmit={methods.handleSubmit((d) => onConfirm(d.reason.trim()))}>
-          <InputText rows={4} maxLength={200} label="Причина отмены" placeholder="Кратко опишите причину. Можно оставить пустым" {...methods.register('reason')} />
+          <InputText rows={4} maxLength={200} label="Причина отмены" placeholder="Кратко опиши причину. Можно оставить пустым" {...methods.register('reason')} />
           <div className="proto-postpone-foot">
             <Button size={IButton.Size.Medium} color={IButton.Color.Secondary} onClick={onClose}>Отменить</Button>
             <Button size={IButton.Size.Medium} color={IButton.Color.Primary} type="submit">Изменить</Button>

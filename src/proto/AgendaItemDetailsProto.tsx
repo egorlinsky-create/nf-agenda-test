@@ -155,7 +155,7 @@ export const AgendaItemDetails = ({
   const labels = useLabels();
   const contentTypeOptions = useMemo(() => labels.map((l) => ({ label: l.name, value: l.id })), [labels]);
   const validatePresentationUrl = useMemo(
-    () => httpUrl(t('Введите корректную ссылку (http:// или https://)')),
+    () => httpUrl(t('Введи корректную ссылку (http:// или https://)')),
     [t]
   );
   const renderActivityTypeTag = useMemo<IFinalSelect.DecoratorValueFunc<IAgenda.ActivityType>>(() => (

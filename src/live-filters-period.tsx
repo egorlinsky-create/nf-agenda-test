@@ -147,7 +147,7 @@ const rangeText = (from: string, to: string) => {
 };
 const periodLabel = (p: Period) => {
   const r = rangeOf(p);
-  if (!r) return p.kind === 'custom' ? 'Выберите даты' : 'Без ограничения по датам';
+  if (!r) return p.kind === 'custom' ? 'Выбери даты' : 'Без ограничения по датам';
   const [f, t] = r.map(isoToDate);
   if (p.kind === 'day') return `${p.anchor === TODAY_ISO ? 'Сегодня' : cap(format(f, 'EEEEEE', { locale: ru }))}, ${format(f, 'd MMMM', { locale: ru })}`;
   if (p.kind === 'month') return cap(format(f, 'LLLL yyyy', { locale: ru }));
@@ -758,10 +758,10 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         <span>{`Всего просрочено: ${overdueAll}`}</span>
       </>) : idQ ? (<>
         <div className="pf-empty-title">Нет задачи или встречи с ID {idQ}</div>
-        <span>Проверьте номер. Если его дал коллега, возможно, у вас нет доступа — попросите его у ответственного</span>
+        <span>Проверь номер. Если его дал коллега, возможно, у тебя нет доступа. Попроси его у ответственного</span>
       </>) : (<>
         <div className="pf-empty-title">Ничего не нашлось</div>
-        <span>Попробуйте убрать часть условий</span>
+        <span>Попробуй убрать часть условий</span>
       </>)}
       {range && f.overdue && overdueCount === 0 && overdueAll > 0 && !query
         ? <Button size={IButton.Size.Medium} color={IButton.Color.Secondary} onClick={() => setPeriod((p) => ({ ...p, kind: 'all' }))}>{`Показать все просроченные (${overdueAll})`}</Button>
@@ -975,9 +975,9 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
     const clicked = !s ? calRange[0] : !e ? calRange[1] : s !== calRange[0] ? s : e !== calRange[1] ? e : s;
     setDraft((p) => ({ ...p, anchor: clicked }));
   };
-  const hint = picking ? (pick?.from && !pick?.to ? 'Выберите дату окончания' : 'Выберите дату начала')
-    : dp.kind === 'day' ? 'Выберите день' : dp.kind === 'week' ? 'Выберите неделю'
-    : dp.kind === 'month' ? 'Выберите месяц' : 'Выберите дату начала';
+  const hint = picking ? (pick?.from && !pick?.to ? 'Выбери дату окончания' : 'Выбери дату начала')
+    : dp.kind === 'day' ? 'Выбери день' : dp.kind === 'week' ? 'Выбери неделю'
+    : dp.kind === 'month' ? 'Выбери месяц' : 'Выбери дату начала';
   // «Применить»: незаконченный свой период (одна дата) применяется как «с …»; без дат — нечего применять
   const pending: Period | null = pick ? (pick.from || pick.to ? { ...dp, kind: 'custom', from: pick.from, to: pick.to } : null) : dp;
   const applyDraft = () => { if (!pending || calErr) return; setPeriod(pending); setPeriodMenu(null); setTimeout(() => (document.querySelector('.pf-period-btn') as HTMLElement | null)?.focus(), 0); };
