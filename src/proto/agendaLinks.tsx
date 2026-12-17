@@ -123,10 +123,10 @@ const PickDialog = ({ self, onClose }: { self: any; onClose: () => void }) => {
                   <p className="lk2-nothing-text">{`По запросу «${q.trim()}» ${kind === 'meeting' ? 'встреч' : kind === 'task' ? 'задач' : 'задач и встреч'} нет. Измени запрос${kind === 'all' ? '' : ' или выбери другой тип'}.`}</p>
                 </>
               ) : kind !== 'all' ? (
-                // тип выбран, поиска нет, записей этого типа для привязки нет (текст до макета: решение 17.12)
+                // тип выбран, поиска нет, записей этого типа нет — текст из макета, шаг 8 (17.12)
                 <>
                   <p className="lk2-nothing-title">{kind === 'meeting' ? 'Встреч' : 'Задач'} для привязки нет</p>
-                  <p className="lk2-nothing-text">Выбери другой тип.</p>
+                  <p className="lk2-nothing-text">{kind === 'meeting' ? 'Выбери «Задачи» или сбрось фильтр.' : 'Выбери «Встречи» или сбрось фильтр.'}</p>
                 </>
               ) : <div className="lk2-empty">{w.empty}</div>}
             </div>
