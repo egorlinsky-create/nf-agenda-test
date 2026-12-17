@@ -116,7 +116,7 @@ export function LabelsList({ q, setQ, value, onChange, onModal }: {
         ))}
         {!found.length && !canCreate && <div className="pa-opt-empty">Меток пока нет</div>}
       </div>
-      <div className="pa-pop-note">Новая метка будет доступна во всех встречах</div>
+      <div className="pa-pop-note">Новая метка будет доступна во всех встречах и задачах</div>
       {editing && <EditLabelDialog label={editing} onClose={closeEdit} />}
     </>
   );
