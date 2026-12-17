@@ -31,7 +31,7 @@ const toast = (title: string) => notify.info({ title, type: 'success', icon: 'su
 const WORD = {
   task: { section: 'Связанные встречи и задачи', add: 'Добавить связку', find: 'Найти', pick: 'Привязать задачу или встречу',
     makeHint: 'Новая задача станет подзадачей', pickHint: 'Найти задачу или встречу в списке', empty: 'Открытых задач и предстоящих встреч, которые можно привязать, нет' },
-  meeting: { section: 'Задачи', add: 'Добавить связку', find: 'Найти задачу', pick: 'Привязать задачу',
+  meeting: { section: 'Связанные встречи и задачи', add: 'Добавить связку', find: 'Найти задачу', pick: 'Привязать задачу',
     makeHint: 'Задача сразу попадёт во встречу', pickHint: 'Найти задачу в списке', empty: 'Открытых задач, которые можно привязать, нет' },
 };
 const isClosedStatus = (a: any) => ['completed', 'cancelled'].includes(a.common.status);
@@ -191,8 +191,8 @@ const Section = ({ self }: { self: any }) => {
           <AgendaAddItem defaultOpen lockType={type === 'meeting' ? 'task' : undefined} onAdd={create} onCancel={() => setCreating(false)} />
         </div>
       )}
-      {/* пустое состояние по макету 16691:15669 / 16689:12510 (у встречи; текст для задачи в макете не нарисован) */}
-      {!total && !creating && type === 'meeting' && <div className="lk2-none">Задач пока нет</div>}
+      {/* пустое состояние по макету 16691:15669 (встреча: «Задач пока нет»). Для задачи по той же модели «что пока нет»: она связывается и со встречами, и с задачами */}
+      {!total && !creating && <div className="lk2-none">{type === 'meeting' ? 'Задач пока нет' : 'Встреч и задач пока нет'}</div>}
       {groups.map((g) => <LinkGroup key={g.key} group={g} titled={type === 'task'} />)}
       {dialog && <PickDialog self={self} onClose={() => setDialog(false)} />}
     </section>
