@@ -15,6 +15,8 @@ import { SearchInput } from 'C:/NF/libs/personal-account/connectors/common/filte
 import { ArrowSort, Calendar, Check, Close, DownOutlined, FilterAdjust, SearchOutlined, SortDown, SortUp } from '@finance/icons';
 import { Button, ButtonGroup, IButton } from '@finance/toolkit/button';
 import { Checkbox, UserLogo } from '@finance/toolkit/lib';
+import { RadioButton } from 'C:/NF/libs/toolkit/hook-form/src/lib/RadioButton/RadioButton';
+import { FormProvider, useForm } from 'react-hook-form';
 import { DatePickerFinance, DateRangeFinance, ControllerRange } from '@finance/toolkit/date-picker-finance';
 import { InfoTooltip } from '@finance/toolkit/info-tooltip';
 import { useLabels, labelName, liveLabelIds } from './proto/meetingLabels';
@@ -80,8 +82,8 @@ type Period = { kind: PKind; anchor: string; from: string; to: string };
 const isoD = (d: Date) => format(d, 'yyyy-MM-dd');
 const TODAY_ISO = isoD(DEMO_TODAY);
 const PERIOD0: Period = { kind: 'week', anchor: TODAY_ISO, from: '', to: '' };
-const PREV_LABEL: Record<PKind, string> = { day: 'Предыдущий день', week: 'Предыдущая неделя', month: 'Предыдущий месяц', custom: '', all: '' };
-const NEXT_LABEL: Record<PKind, string> = { day: 'Следующий день', week: 'Следующая неделя', month: 'Следующий месяц', custom: '', all: '' };
+const PREV_LABEL: Record<PKind, string> = { day: 'Предыдущий день', week: 'Предыдущая неделя', month: 'Предыдущий месяц', custom: 'Предыдущий период', all: '' };
+const NEXT_LABEL: Record<PKind, string> = { day: 'Следующий день', week: 'Следующая неделя', month: 'Следующий месяц', custom: 'Следующий период', all: '' };
 const plural = (n: number, one: string, few: string, many: string) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many; };
 // «Ищем только за ноябрь 2026» / «за 9–15 ноября» / «за 10 ноября» / «с 4 ноября»
 const searchScope = (p: Period) => {
@@ -125,8 +127,15 @@ const shiftPeriod = (p: Period, dir: 1 | -1): Period => {
   if (p.kind === 'day') return { ...p, anchor: addDays(p.anchor, dir) };
   if (p.kind === 'week') return { ...p, anchor: addDays(p.anchor, 7 * dir) };
   if (p.kind === 'month') { const a = isoToDate(p.anchor); return { ...p, anchor: isoD(new Date(a.getFullYear(), a.getMonth() + dir, 1)) }; }
+  // свой период листается на свою длину: три дня — на три дня (аннотация 06 в UI-2026)
+  if (p.kind === 'custom' && p.from && p.to) {
+    const len = Math.round((+isoToDate(p.to) - +isoToDate(p.from)) / 864e5) + 1;
+    return { ...p, from: addDays(p.from, len * dir), to: addDays(p.to, len * dir) };
+  }
   return p;
 };
+// стрелок нет у «За всё время» и у своего периода с одной датой: у них нет длины
+const canShift = (p: Period) => p.kind !== 'all' && (p.kind !== 'custom' || (!!p.from && !!p.to));
 const cap = (x: string) => x.charAt(0).toUpperCase() + x.slice(1);
 const withTyped = (c: any, ref: { current: boolean }) => {
   const orig = c.setValue.bind(c);
@@ -199,6 +208,21 @@ const matchPanel = (a: any, p: Panel) => {
   }
   return true;
 };
+
+// «Тип» — один выбор из трёх, Switchers / Radiobutton из ДС. RadioButton берёт имя из react-hook-form, поэтому нужен провайдер;
+// значение живёт в фильтрах, выбор ловим по change на группе
+function KindRadios({ name, value, onPick }: { name: string; value: Tab; onPick: (v: Tab) => void }) {
+  const form = useForm();
+  return (
+    <FormProvider {...form}>
+      <div className="pf-type" role="radiogroup" aria-label="Тип" onChange={(e) => onPick((e.target as HTMLInputElement).value as Tab)}>
+        {(['all', 'task', 'meeting'] as Tab[]).map((v) => (
+          <RadioButton key={v} className="pf-type-row" name={name} value={v} label={KIND_LABEL[v]} checked={value === v} onBlur={async () => {}} onChange={async () => {}} ref={() => {}} />
+        ))}
+      </div>
+    </FormProvider>
+  );
+}
 
 // ---------- Сегментед контрол (нет в DS): «таблетка» скользит к выбранному сегменту ----------
 type SegItem<T> = { value: T; label: React.ReactNode; title?: string; icon?: React.ReactNode; count?: number; tone?: 'danger'; disabled?: boolean };
@@ -562,13 +586,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   const peopleField = (k: 'owner' | 'participant') => fieldBox(k, k === 'owner' ? 'Ответственный' : 'Участники', summary(peopleLabels(f[k === 'owner' ? 'owners' : 'participants'])), peopleBody(k));
   const dateOf = (iso: string) => (iso ? isoToDate(iso) : undefined);
   const isoOf = (d?: Date) => (d ? format(d, 'yyyy-MM-dd') : '');
-  const kindBody = (
-    <div className="pf-copts" role="radiogroup" aria-label="Тип">
-      {(['all', 'task', 'meeting'] as Tab[]).map((v) => (
-        <button key={v} type="button" role="radio" aria-checked={f.kind === v} className={cl('pf-copt', { on: f.kind === v })} onClick={() => setKind(v)}>{KIND_LABEL[v]}</button>
-      ))}
-    </div>
-  );
+  const kindBody = <KindRadios name="pf-kind-panel" value={f.kind} onPick={setKind} />;
   const datesBody = (
     <div className="pf-dates" translate="no">
       <label className="pf-date"><span className="pf-label-xs">Дата с</span>
@@ -817,7 +835,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
         {/* v46 (Р1, Р2 UX-теста): три отдельных элемента — «<», поле периода как кнопка (рамка поля ДС, календарь слева, без шеврона), «>».
             Ссылки «Сегодня» в тулбаре нет — это пресет в выпадашке; «Сбросить» и «Применить» — внизу выпадашки */}
         <div className="pf-period" role="group" aria-label="Период списка">
-          {['day', 'week', 'month'].includes(period.kind) && (
+          {canShift(period) && (
             <span title={PREV_LABEL[period.kind]}><Button color={IButton.Color.Ghost} isSquareButton className="pf-period-arrow" ariaLabel={PREV_LABEL[period.kind]} iconLeft={<DownOutlined width={16} height={16} />} onClick={() => setPeriod((p) => shiftPeriod(p, -1))} /></span>
           )}
           <button type="button" className={cl('pf-period-btn', { open: !!periodMenu })} aria-haspopup="dialog" aria-expanded={!!periodMenu}
@@ -825,7 +843,7 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
             <span className="pf-period-ico" aria-hidden="true"><Calendar width={16} height={16} /></span>
             <span className="pf-period-range" aria-label={`Период: ${PKIND_LABEL[period.kind]}, ${period.kind === 'all' ? 'без ограничений' : periodLabel(period)}`}>{period.kind === 'all' ? 'За всё время' : periodLabel(period)}</span>
           </button>
-          {['day', 'week', 'month'].includes(period.kind) && (
+          {canShift(period) && (
             <span title={NEXT_LABEL[period.kind]}><Button color={IButton.Color.Ghost} isSquareButton className="pf-period-arrow next" ariaLabel={NEXT_LABEL[period.kind]} iconLeft={<DownOutlined width={16} height={16} />} onClick={() => setPeriod((p) => shiftPeriod(p, 1))} /></span>
           )}
         </div>
@@ -894,15 +912,8 @@ export const LiveFilters = ({ data, users }: { data: any[]; users: any[] }) => {
   );
 
   const popBody: Record<string, { title: string; body: React.ReactNode; wide?: boolean }> = {
-    // в панели — вкладки, в выпадашке чипса — список, как в макете 14706:29763
-    kind: { title: 'Тип', body: (
-      <div className="pf-copts" role="radiogroup" aria-label="Тип">
-        {(['task', 'meeting'] as Tab[]).map((v) => (
-          <button key={v} type="button" role="radio" aria-checked={f.kind === v} className={cl('pf-copt', { on: f.kind === v })}
-            onClick={() => { setKind(v); setPop(null); }}>{KIND_CHIP[v]}</button>
-        ))}
-      </div>
-    ) },
+    // те же радиокнопки, что в панели
+    kind: { title: 'Тип', body: <KindRadios name="pf-kind-chip" value={f.kind} onPick={(v) => { setKind(v); setPop(null); }} /> },
     ts: { title: 'Статус задач', body: statusBody('task') },
     ms: { title: 'Статус встреч', body: statusBody('meeting') },
     ow: { title: 'Ответственный', body: peopleBody('owner') },

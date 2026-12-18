@@ -372,6 +372,10 @@
 .pf-field-chev { display: inline-flex; flex: none; transition: transform var(--pf-hover) var(--pf-out); path { fill: var(--c-dropDownColorIconDefault); } }
 .pf-field.open .pf-field-chev { transform: rotate(180deg); }
 .pf-field-body { display: flex; flex-direction: column; gap: var(--n-inputSpacing2x); padding: var(--n-inputSpacing2x); animation: pf-in var(--pf-pop) var(--pf-out); }
+// «Тип»: радиокнопки ДС, ряды того же ритма, что чекбоксы статусов
+.pf-type { display: flex; flex-direction: column; }
+.pf-type-row { min-height: 32px; margin-left: calc(-1 * var(--n-inputSpacingX)); color: var(--c-inputColorTextPrimaryDefault); }
+.pf-type-row span:last-child { font-size: 14px; line-height: 20px; }
 .pf-checks { display: flex; flex-direction: column; gap: 0; }
 .pf-checks-scroll { max-height: 240px; overflow: auto; }
 .pf-cb { width: 100%; box-sizing: border-box; justify-content: flex-start; color: var(--c-inputColorTextPrimaryDefault); }
